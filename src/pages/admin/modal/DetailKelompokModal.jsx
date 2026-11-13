@@ -143,18 +143,21 @@ const DetailKelompokModal = ({ kelompokId, onClose, onGroupDeleted }) => {
 
   useEffect(() => {
     if (!showAvailableMembers) return undefined;
+    // Tunggu admin mengetik dulu, jangan tampilkan semua peserta
+    if (!availableSearch) {
+      setAvailableMembers([]);
+      setAvailableLoading(false);
+      setAvailableError("");
+      return undefined;
+    }
     let isCurrentRequest = true;
     const timeoutId = setTimeout(async () => {
       setAvailableLoading(true);
       setAvailableError("");
       try {
-        const params = new URLSearchParams();
-        if (availableSearch) params.set("search", availableSearch);
-        const query = params.toString();
+        const params = new URLSearchParams({ search: availableSearch });
         const response = await Api.get(
-          `/kelompok/${encodeURIComponent(kelompokId)}/peserta-tersedia${
-            query ? `?${query}` : ""
-          }`
+          `/kelompok/${encodeURIComponent(kelompokId)}/peserta-tersedia?${params}`
         );
         if (!isCurrentRequest) return;
         const payload = response.data;
@@ -346,19 +349,36 @@ const DetailKelompokModal = ({ kelompokId, onClose, onGroupDeleted }) => {
     });
   };
 
-  const handleAssignParticipants = async () => {
+  const handleAssignParticipants = () => {
     if (!selectedParticipantIds.length) return;
+    const movingCount = availableMembers.filter(
+      (participant) =>
+        participant.id_kelompok_saat_ini != null &&
+        selectedParticipantIds.includes(String(participant.id_peserta))
+    ).length;
+    if (!movingCount) return assignParticipants();
+    ConfirmToast(
+      `${movingCount} peserta sudah punya kelompok dan akan dipindahkan ke kelompok ini (keluar dari kelompok lama). Lanjutkan?`,
+      assignParticipants
+    );
+  };
+
+  const assignParticipants = async () => {
     setIsAssigning(true);
     try {
       const participantIds = selectedParticipantIds.map((id) => {
         const numericId = Number(id);
         return Number.isNaN(numericId) ? id : numericId;
       });
-      await Api.post(`/kelompok/${encodeURIComponent(kelompokId)}/peserta`, {
-        id_peserta: participantIds,
-      });
+      const response = await Api.post(
+        `/kelompok/${encodeURIComponent(kelompokId)}/peserta`,
+        { id_peserta: participantIds }
+      );
+      const movedRows = response.data?.data?.moved_rows ?? 0;
       toast.success(
-        `${participantIds.length} peserta berhasil ditambahkan ke kelompok.`
+        `${participantIds.length} peserta berhasil ditambahkan ke kelompok${
+          movedRows ? ` (${movedRows} dipindahkan dari kelompok lama)` : ""
+        }.`
       );
       setSelectedParticipantIds([]);
       setShowAvailableMembers(false);
@@ -612,15 +632,30 @@ const DetailKelompokModal = ({ kelompokId, onClose, onGroupDeleted }) => {
                                         }
                                         className="mt-1"
                                       />
-                                      <span className="min-w-0 text-sm">
-                                        <span className="block font-medium capitalize">
-                                          {participant.nama || "-"}
+                                      <span className="flex min-w-0 flex-1 flex-col gap-1 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                                        <span className="min-w-0">
+                                          <span className="block font-medium capitalize">
+                                            {participant.nama || "-"}
+                                          </span>
+                                          <span className="block break-all text-gray-600">
+                                            {participant.email || "-"}
+                                          </span>
                                         </span>
-                                        <span className="block break-all text-gray-600">
-                                          {participant.email || "-"}
-                                        </span>
-                                        <span className="block text-xs text-gray-500">
-                                          {participant.nama_kelas || "-"}
+                                        <span className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
+                                          <span className="text-xs text-gray-500">
+                                            {participant.nama_kelas || "-"}
+                                          </span>
+                                          {participant.nama_kelompok_saat_ini ? (
+                                            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
+                                              Kelompok saat ini:{" "}
+                                              {participant.nama_kelompok_saat_ini}{" "}
+                                              — akan dipindahkan
+                                            </span>
+                                          ) : (
+                                            <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800">
+                                              Belum punya kelompok
+                                            </span>
+                                          )}
                                         </span>
                                       </span>
                                     </label>
@@ -630,8 +665,9 @@ const DetailKelompokModal = ({ kelompokId, onClose, onGroupDeleted }) => {
                             </ul>
                           ) : (
                             <p className="px-3 py-6 text-center text-sm text-gray-500">
-                              Tidak ada peserta tersedia untuk batch kelompok
-                              ini.
+                              {availableSearch
+                                ? "Peserta tidak ditemukan di batch kelompok ini."
+                                : "Ketik nama, email, atau kelas untuk mencari peserta."}
                             </p>
                           )}
                         </div>

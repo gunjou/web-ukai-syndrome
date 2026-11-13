@@ -22,8 +22,10 @@ const EditPesertaForm = ({
     id_batch: initialData.id_batch || null,
     nama_batch: initialData.nama_batch || "",
   });
+  const [idKelompok, setIdKelompok] = useState(initialData.id_kelompok ?? null);
 
   const [kelasOptions, setKelasOptions] = useState([]);
+  const [kelompokOptions, setKelompokOptions] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Ambil data kelas
@@ -47,6 +49,29 @@ const EditPesertaForm = ({
     fetchKelas();
   }, []);
 
+  // Ambil kelompok sesuai batch kelas yang dipilih
+  useEffect(() => {
+    if (!formData.id_batch) {
+      setKelompokOptions([]);
+      return undefined;
+    }
+    let isCurrent = true;
+    Api.get(`/kelompok/all?id_batch=${encodeURIComponent(formData.id_batch)}`)
+      .then((res) => {
+        if (!isCurrent) return;
+        setKelompokOptions(
+          (res.data?.data || []).map((k) => ({
+            value: k.id_kelompok,
+            label: k.nama_kelompok,
+          })),
+        );
+      })
+      .catch((err) => console.error("Gagal mengambil kelompok:", err));
+    return () => {
+      isCurrent = false;
+    };
+  }, [formData.id_batch]);
+
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({
@@ -56,6 +81,8 @@ const EditPesertaForm = ({
   };
 
   const handleSelectKelas = (selectedOption) => {
+    // Kelompok terikat batch: ganti batch = pilih ulang kelompok
+    if (selectedOption?.value.id_batch !== formData.id_batch) setIdKelompok(null);
     if (!selectedOption) {
       setFormData((prev) => ({
         ...prev,
@@ -87,6 +114,22 @@ const EditPesertaForm = ({
 
     try {
       await Api.put(`/peserta/${initialData.id_user}`, formData);
+      if (idKelompok && idKelompok !== initialData.id_kelompok) {
+        try {
+          await Api.put(
+            `/kelompok/pindah-peserta/${encodeURIComponent(initialData.id_user)}`,
+            { id_kelompok: idKelompok },
+          );
+        } catch (kelompokError) {
+          console.error("Gagal memindahkan kelompok:", kelompokError);
+          toast.error(
+            kelompokError.response?.data?.message ||
+              "Data peserta tersimpan, tetapi gagal memindahkan kelompok.",
+          );
+          fetchUsers();
+          return;
+        }
+      }
       alert(
         `Data peserta berhasil diperbarui!\nNama: ${formData.nama}\nEmail: ${formData.email}`,
       );
@@ -186,6 +229,35 @@ const EditPesertaForm = ({
             disabled
             className="w-full border rounded-md px-3 py-2 bg-gray-100"
           />
+        </div>
+
+        {/* Kelompok (sesuai batch kelas) */}
+        <div>
+          <label className="block text-sm font-medium mb-1">Kelompok</label>
+          <Select
+            options={kelompokOptions}
+            value={
+              kelompokOptions.find((opt) => opt.value === idKelompok) || null
+            }
+            onChange={(opt) => setIdKelompok(opt?.value ?? null)}
+            placeholder={
+              formData.id_batch
+                ? kelompokOptions.length
+                  ? "Pilih kelompok..."
+                  : "Belum ada kelompok di batch ini"
+                : "Pilih kelas terlebih dahulu"
+            }
+            isDisabled={!formData.id_batch}
+            isSearchable
+          />
+          {initialData.id_kelompok &&
+            idKelompok &&
+            idKelompok !== initialData.id_kelompok && (
+              <p className="mt-1 text-xs text-amber-700">
+                Peserta akan dipindahkan dari kelompok{" "}
+                {initialData.nama_kelompok || "lama"}.
+              </p>
+            )}
         </div>
 
         {/* Password (kosongkan jika tidak diubah) */}
