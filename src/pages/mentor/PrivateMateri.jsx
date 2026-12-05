@@ -13,6 +13,7 @@ import {
   Eye,
 } from "lucide-react";
 import Api from "../../utils/Api";
+import { openVideoTab } from "../../utils/videoR2";
 import ModalEditPrivateMateri from "./modal/ModalEditPrivateMateri";
 import toast from "react-hot-toast";
 import ModalCreatePrivateMateri from "./modal/ModalCreatePrivateMateri";
@@ -291,7 +292,7 @@ const PrivateMateri = () => {
                       {/* PREVIEW BUTTON */}
                       <button
                         onClick={() => {
-                          window.open(materi.url_file, "_blank");
+                          openVideoTab("private", materi.id_materi_private, materi.url_file);
                         }}
                         className="
                           w-8

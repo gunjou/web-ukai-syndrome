@@ -9,6 +9,7 @@ import { BsTrash3 } from "react-icons/bs";
 import Api from "../../../utils/Api";
 import { toast } from "react-toastify";
 import { ConfirmToast } from "./ConfirmToast.jsx";
+import { isR2, openVideoPreview } from "../components/VideoR2Panel.jsx";
 
 import TambahMateriPrivateForm from "./TambahMateriPrivateForm.jsx";
 import EditMateriPrivateForm from "./EditMateriPrivateForm.jsx";
@@ -158,6 +159,11 @@ const PrivateMateriModal = ({
                       href={materi.url_file}
                       target="_blank"
                       rel="noopener noreferrer"
+                      onClick={(e) => {
+                        if (!isR2(materi.url_file)) return;
+                        e.preventDefault();
+                        openVideoPreview("private", materi.id_materi_private, materi.url_file);
+                      }}
                       className="inline-flex items-center gap-1 bg-gray-800 text-white px-3 py-1 rounded-full hover:bg-black transition-all text-[10px] font-bold"
                     >
                       {materi.tipe_materi === "video" ? (

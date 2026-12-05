@@ -4,6 +4,7 @@ import { HiDocumentText } from "react-icons/hi";
 import { IoMdDownload } from "react-icons/io";
 import { MdClose } from "react-icons/md";
 import Api from "../../utils/Api";
+import { openVideoTab } from "../../utils/videoR2";
 
 const MateriPrivateListContent = ({ tipe = "document" }) => {
   const [materiList, setMateriList] = useState([]);
@@ -80,7 +81,7 @@ const MateriPrivateListContent = ({ tipe = "document" }) => {
                   setSelectedMateri(materi);
                   setPdfUrl(getEmbedUrl(materi.url_file));
                 } else {
-                  window.open(materi.url_file, "_blank");
+                  openVideoTab("private", materi.id_materi_private, materi.url_file);
                 }
               }}
             >

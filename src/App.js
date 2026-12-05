@@ -15,6 +15,7 @@ import RedirectByRole from "./utils/RedirectByRole";
 import PrivateMentorshipLayout from "./pages/mentor/PrivateMentorshipLayout";
 import PrivateMateri from "./pages/mentor/PrivateMateri";
 import DaftarPayroll from "./pages/admin/DaftarPayroll";
+import DaftarVideoR2 from "./pages/admin/DaftarVideoR2";
 
 // LAZY LOAD (IMPORTANT)
 const LoginPage = lazy(() => import("./pages/LoginPage"));
@@ -179,6 +180,15 @@ function AppRoutes() {
             element={
               <ProtectedRoute allow={["superadmin"]}>
                 <DaftarPayroll />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/video-r2"
+            element={
+              <ProtectedRoute allow={["superadmin"]}>
+                <DaftarVideoR2 />
               </ProtectedRoute>
             }
           />

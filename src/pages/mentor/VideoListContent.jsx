@@ -3,6 +3,7 @@ import React, { useEffect, useState, useRef } from "react";
 import { useParams } from "react-router-dom";
 import { HiArrowLeft } from "react-icons/hi";
 import Api from "../../utils/Api";
+import { isR2, useVideoSrc } from "../../utils/videoR2";
 import thumbnailDefault from "../../assets/logo-1.svg";
 
 // helper untuk format url Google Drive
@@ -20,6 +21,7 @@ const isValidVideoUrl = (url) => {
   if (!url) return false;
   const lower = url.toLowerCase();
   return (
+    isR2(url) ||
     lower.includes("drive.google.com") ||
     lower.endsWith(".mp4") ||
     lower.endsWith(".webm") ||
@@ -34,6 +36,7 @@ const VideoListContent = () => {
   const { folder } = useParams();
   const [videoList, setVideoList] = useState([]);
   const [selectedVideo, setSelectedVideo] = useState(null);
+  const videoSrc = useVideoSrc("materi", selectedVideo?.id_materi, selectedVideo?.url_file);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -352,7 +355,7 @@ const VideoListContent = () => {
                   controlsList="nodownload"
                   disablePictureInPicture
                   className="w-full h-full"
-                  src={selectedVideo.url_file}
+                  src={videoSrc || undefined}
                 >
                   Browser Anda tidak mendukung pemutar video.
                 </video>

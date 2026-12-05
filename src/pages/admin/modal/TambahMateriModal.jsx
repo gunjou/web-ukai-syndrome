@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Select from "react-select";
 import Api from "../../../utils/Api";
 import { toast } from "react-toastify";
+import { VideoSourceInput } from "../components/VideoR2Panel.jsx";
 
 const TambahMateriForm = ({ onClose, onRefresh }) => {
   const [formData, setFormData] = useState({
@@ -55,6 +56,9 @@ const TambahMateriForm = ({ onClose, onRefresh }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (formData.tipe_materi === "video" && !formData.url_file) {
+      return toast.error("Upload video terlebih dahulu atau isi link Google Drive.");
+    }
     setLoading(true);
     console.log("Submitting form data:", formData);
     try {
@@ -222,17 +226,25 @@ const TambahMateriForm = ({ onClose, onRefresh }) => {
         {/* URL File */}
         <div>
           <label className="block text-sm font-medium text-gray-700">
-            URL / File Path
+            {formData.tipe_materi === "video" ? "Sumber Video" : "URL / File Path"}
           </label>
-          <input
-            type="text"
-            name="url_file"
-            value={formData.url_file}
-            onChange={handleChange}
-            required
-            placeholder="https://example.com/file.pdf"
-            className="mt-1 block w-full border px-3 py-2 rounded-md shadow-sm"
-          />
+          {formData.tipe_materi === "video" ? (
+            <VideoSourceInput
+              urlFile={formData.url_file}
+              onChange={(url_file) => setFormData((prev) => ({ ...prev, url_file }))}
+              inputClassName="mt-1 block w-full border px-3 py-2 rounded-md shadow-sm"
+            />
+          ) : (
+            <input
+              type="text"
+              name="url_file"
+              value={formData.url_file}
+              onChange={handleChange}
+              required
+              placeholder="https://example.com/file.pdf"
+              className="mt-1 block w-full border px-3 py-2 rounded-md shadow-sm"
+            />
+          )}
         </div>
 
         {/* Visibility */}

@@ -10,6 +10,7 @@ import Header from "../../components/admin/Header.jsx";
 import TambahMateriForm from "./modal/TambahMateriModal.jsx";
 import EditMateriForm from "./modal/EditMateriForm.jsx";
 import { ConfirmToast } from "./modal/ConfirmToast.jsx";
+import { isR2, openVideoPreview } from "./components/VideoR2Panel.jsx";
 
 import Api, { CDN_ASSET_URL } from "../../utils/Api.jsx";
 
@@ -153,6 +154,11 @@ const DaftarMateri = () => {
               href={materi.url_file}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={(e) => {
+                if (!isR2(materi.url_file)) return;
+                e.preventDefault();
+                openVideoPreview("materi", materi.id_materi, materi.url_file);
+              }}
               className={`group flex items-center justify-between gap-2 w-[130px] rounded-full overflow-hidden transition-all shadow-sm
                 ${
                   materi.tipe_materi === "video"

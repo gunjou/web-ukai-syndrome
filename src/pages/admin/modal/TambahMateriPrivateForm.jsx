@@ -1,6 +1,7 @@
 import { useState } from "react";
 import Api from "../../../utils/Api";
 import { toast } from "react-toastify";
+import { VideoSourceInput } from "../components/VideoR2Panel.jsx";
 
 const TambahMateriPrivateForm = ({ idMentorship, setShowForm, onRefresh }) => {
   const [formData, setFormData] = useState({
@@ -24,6 +25,9 @@ const TambahMateriPrivateForm = ({ idMentorship, setShowForm, onRefresh }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (formData.tipe_materi === "video" && !formData.url_file) {
+      return toast.error("Upload video terlebih dahulu atau isi link Google Drive.");
+    }
     setIsSubmitting(true);
     try {
       // POST /kelas-private/{id_mentorship}/materi
@@ -67,16 +71,24 @@ const TambahMateriPrivateForm = ({ idMentorship, setShowForm, onRefresh }) => {
         {/* URL File */}
         <div className="md:col-span-2">
           <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">
-            URL File (GDrive/YouTube)
+            {formData.tipe_materi === "video" ? "Sumber Video" : "URL File (GDrive/YouTube)"}
           </label>
-          <input
-            type="url"
-            name="url_file"
-            value={formData.url_file}
-            onChange={handleChange}
-            placeholder="https://..."
-            className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-red-500"
-          />
+          {formData.tipe_materi === "video" ? (
+            <VideoSourceInput
+              urlFile={formData.url_file}
+              onChange={(url_file) => setFormData((prev) => ({ ...prev, url_file }))}
+              inputClassName="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-red-500"
+            />
+          ) : (
+            <input
+              type="text"
+              name="url_file"
+              value={formData.url_file}
+              onChange={handleChange}
+              placeholder="https://..."
+              className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-red-500"
+            />
+          )}
         </div>
 
         {/* Tipe Materi */}

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Select from "react-select";
 import Api from "../../../utils/Api";
 import { toast } from "react-toastify";
+import VideoR2Panel, { isR2 } from "../components/VideoR2Panel.jsx";
 
 const EditMateriForm = ({ materi, onClose, onRefresh }) => {
   const [formData, setFormData] = useState({
@@ -208,11 +209,24 @@ const EditMateriForm = ({ materi, onClose, onRefresh }) => {
             name="url_file"
             value={formData.url_file}
             onChange={handleChange}
+            readOnly={isR2(formData.url_file)}
             required
             placeholder="https://example.com/file.pdf"
             className="mt-1 block w-full border px-3 py-2 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
           />
         </div>
+
+        {formData.tipe_materi === "video" && formData.id_materi && (
+          <VideoR2Panel
+            jenis="materi"
+            id={formData.id_materi}
+            urlFile={formData.url_file}
+            onChanged={(url_file) => {
+              setFormData((prev) => ({ ...prev, url_file }));
+              if (onRefresh) onRefresh();
+            }}
+          />
+        )}
 
         {/* Visibility */}
         <div>

@@ -35,6 +35,7 @@ const Header = () => {
     { name: "Private", href: "/private" },
     { name: "Modul", href: "/modul" },
     { name: "Materi", href: "/materi" },
+    { name: "Video R2", href: "/video-r2" },
     { name: "Tryout", href: "/tryout" },
     { name: "Laporan", href: "/laporan" },
     // { name: "Peserta Kelas", href: "/peserta/peserta-kelas" },
