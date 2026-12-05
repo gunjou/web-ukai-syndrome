@@ -8,6 +8,51 @@ export const isR2 = (url) => typeof url === "string" && url.startsWith("r2://");
 
 export const formatGB = (bytes) => `${(bytes / 1024 ** 3).toFixed(2)} GB`;
 
+// Upload per potongan: Cloudflare membatasi tiap request 100 MB / 100 detik, jadi file dikirim
+// per part_size lewat API, lalu R2 menggabungkannya jadi satu video. target = { jenis, id } atau {} (galeri).
+const PART_RETRY = 3;
+
+const sendPart = async (token, n, blob, signal, onPartProgress) => {
+  for (let attempt = 1; ; attempt++) {
+    const form = new FormData();
+    form.append("upload_token", token);
+    form.append("part_number", n);
+    form.append("file", blob, "part");
+    try {
+      return await Api.post("/video/multipart/part", form, {
+        timeout: 0,
+        signal,
+        onUploadProgress: (e) => onPartProgress(e.loaded),
+      });
+    } catch (err) {
+      const status = err.response?.status;
+      // Ulangi hanya untuk gangguan jaringan / server sementara.
+      if (err.code === "ERR_CANCELED" || attempt >= PART_RETRY || (status && status < 500)) throw err;
+      onPartProgress(0);
+      await new Promise((r) => setTimeout(r, 1500 * attempt));
+    }
+  }
+};
+
+export const uploadVideoChunked = async (file, target, { signal, onProgress }) => {
+  const start = await Api.post("/video/multipart/start", { filename: file.name, size: file.size, ...target });
+  const { upload_token: token, part_size: partSize, total_parts: total } = start.data.data;
+  try {
+    for (let n = 1; n <= total; n++) {
+      const from = (n - 1) * partSize;
+      const blob = file.slice(from, Math.min(from + partSize, file.size));
+      await sendPart(token, n, blob, signal, (loaded) =>
+        onProgress(Math.min(99, Math.round(((from + loaded) / file.size) * 100))),
+      );
+    }
+    onProgress(100);
+    return await Api.post("/video/multipart/complete", { upload_token: token }, { timeout: 0 });
+  } catch (err) {
+    Api.post("/video/multipart/abort", { upload_token: token }).catch(() => {}); // buang potongan di R2
+    throw err;
+  }
+};
+
 const errorMessage = (err) => {
   const status = err.response?.status;
   if (status === 507) return "Kuota penyimpanan R2 penuh / tidak cukup untuk file ini.";
@@ -41,16 +86,10 @@ export const R2LibraryUpload = ({ onUploaded }) => {
 
   const handleUpload = async () => {
     if (!file) return toast.error("Pilih file .mp4 terlebih dahulu.");
-    const form = new FormData();
-    form.append("file", file);
     abortRef.current = new AbortController();
     setProgress(0);
     try {
-      const res = await Api.post("/video/library/upload", form, {
-        timeout: 0,
-        signal: abortRef.current.signal,
-        onUploadProgress: (e) => e.total && setProgress(Math.round((e.loaded / e.total) * 100)),
-      });
+      const res = await uploadVideoChunked(file, {}, { signal: abortRef.current.signal, onProgress: setProgress });
       const data = res.data.data;
       toast.success(res.data.message);
       if (data.warning) toast.warning(data.warning, { autoClose: false });
@@ -174,16 +213,13 @@ const VideoR2Panel = ({ jenis, id, urlFile, onChanged }) => {
     if (quota && file.size > quota.remaining_bytes)
       return toast.error(`Kuota tidak cukup. Sisa ${formatGB(quota.remaining_bytes)}.`);
 
-    const form = new FormData();
-    form.append("file", file);
     abortRef.current = new AbortController();
     setLastError("");
     setProgress(0);
     try {
-      const res = await Api.post(`/video/${jenis}/${id}/upload`, form, {
-        timeout: 0,
+      const res = await uploadVideoChunked(file, { jenis, id }, {
         signal: abortRef.current.signal,
-        onUploadProgress: (e) => e.total && setProgress(Math.round((e.loaded / e.total) * 100)),
+        onProgress: setProgress,
       });
       const data = res.data.data;
       toast.success(res.data.message);
