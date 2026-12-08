@@ -16,6 +16,7 @@ import {
   LuCalendarClock,
   LuChevronRight,
   LuLayers,
+  LuPaperclip,
   LuPencil,
 } from "react-icons/lu";
 import { MdOutlineHistory } from "react-icons/md";
@@ -34,6 +35,7 @@ import GroupKelasModal from "./modal/GroupKelasModal.jsx";
 import EditGroupJadwalModal from "./modal/EditGroupJadwalModal.jsx";
 import RescheduleGroupJadwalModal from "./modal/RescheduleGroupJadwalModal.jsx";
 import SwitchMentorGroupModal from "./modal/SwitchMentorGroupModal.jsx";
+import LampiranMateriModal from "./modal/LampiranMateriModal.jsx";
 import { getTargetLabel, getTargetName } from "./jadwalTarget.js";
 
 // ========================================================================
@@ -182,7 +184,7 @@ const DaftarJadwal = () => {
   const [selectedGroup, setSelectedGroup] = useState(null);
 
   // Aksi group (v2) - berlaku untuk semua jadwal dalam 1 group
-  const [groupAction, setGroupAction] = useState(null); // "edit" | "reschedule" | "switch"
+  const [groupAction, setGroupAction] = useState(null); // "edit" | "reschedule" | "switch" | "lampiran"
   const [actionGroup, setActionGroup] = useState(null);
 
   // ========================================================================
@@ -832,6 +834,12 @@ const DaftarJadwal = () => {
                   onClick: () => openGroupAction("reschedule", jadwal),
                 },
                 {
+                  label: "Lampiran materi",
+                  color: "bg-emerald-500 hover:bg-emerald-600",
+                  icon: <LuPaperclip className="h-4 w-4" />,
+                  onClick: () => openGroupAction("lampiran", jadwal),
+                },
+                {
                   label: "Hapus jadwal",
                   color: "bg-red-500 hover:bg-red-600",
                   icon: <BsTrash3 className="h-4 w-4" />,
@@ -1294,6 +1302,10 @@ const DaftarJadwal = () => {
       )}
 
       {/* MODAL - AKSI GROUP (v2) */}
+      {groupAction === "lampiran" && actionGroup && (
+        <LampiranMateriModal group={actionGroup} onClose={closeGroupAction} />
+      )}
+
       {groupAction === "edit" && actionGroup && (
         <EditGroupJadwalModal
           setShowModal={closeGroupAction}
