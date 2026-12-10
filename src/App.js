@@ -22,6 +22,7 @@ const LoginPage = lazy(() => import("./pages/LoginPage"));
 
 // ADMIN
 const HomeAdmin = lazy(() => import("./pages/admin/HomeAdmin"));
+const KomponenUI = lazy(() => import("./pages/admin/KomponenUI"));
 const DaftarAkunPublik = lazy(() => import("./pages/admin/DaftarAkunPublik"));
 const PesertaPage = lazy(() => import("./pages/admin/DaftarPeserta"));
 const DaftarMentor = lazy(() => import("./pages/admin/DaftarMentor"));
@@ -58,6 +59,7 @@ function AppRoutes() {
   const { pathname } = useLocation();
   const isAdminRoute = [
     "/admin-home",
+    "/komponen-ui",
     "/akun-publik",
     "/peserta",
     "/mentor",
@@ -87,6 +89,15 @@ function AppRoutes() {
           <Route path="/login" element={<LoginPage />} />
 
           {/* ================= ADMIN ================= */}
+          <Route
+            path="/komponen-ui"
+            element={
+              <ProtectedRoute allow={["superadmin"]}>
+                <KomponenUI />
+              </ProtectedRoute>
+            }
+          />
+
           <Route
             path="/admin-home"
             element={

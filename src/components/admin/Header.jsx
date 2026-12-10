@@ -1,8 +1,8 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { FiMenu, FiX } from "react-icons/fi";
 import { toast } from "react-toastify";
-import { CDN_ASSET_URL } from "../../utils/Api.jsx";
+import { ReactComponent as LogoSyndrome } from "../../assets/logo-syndrome.svg";
 import ProfileDropdown from "../../pages/admin/components/ProfileDropdown.jsx";
 
 const Header = () => {
@@ -42,6 +42,16 @@ const Header = () => {
     // { name: "Peserta Kelas", href: "/peserta/peserta-kelas" },
     // { name: "Peserta Batch", href: "/batch/peserta-batch" },
     // { name: "Mentor Kelas", href: "/mentor/mentor-kelas" },
+  ];
+
+  // Kelompok menu sidebar (tampilan saja). Menu yang tidak terdaftar di sini tidak hilang:
+  // ia masuk grup "Lainnya".
+  const menuGroups = [
+    { label: "Pengguna", hrefs: ["/akun-publik", "/peserta", "/mentor"] },
+    { label: "Akademik", hrefs: ["/batch", "/kelompok", "/kelas", "/private", "/booster"] },
+    { label: "Konten", hrefs: ["/modul", "/materi", "/video-r2", "/tryout"] },
+    { label: "Jadwal & Kehadiran", hrefs: ["/jadwal", "/jadwal/tukar", "/daftarabsen", "/monitoring-materi"] },
+    { label: "Keuangan & Laporan", hrefs: ["/payroll", "/laporan"] },
   ];
 
   const menuByNickname = {
@@ -126,100 +136,133 @@ const Header = () => {
     }, 0);
   };
 
-  return (
-    <header className="bg-white py-4 px-8 shadow flex justify-between items-center rounded-b-[40px] sticky top-0 z-50">
-      <Link to="/admin-home">
-        <img
-          src={`${CDN_ASSET_URL}/logo_syndrome_kuning.png`}
-          alt="Logo"
-          className="h-10 shrink-0 cursor-pointer"
-        />
+  const groupedItems = useMemo(() => {
+    const known = menuGroups.flatMap((g) => g.hrefs);
+    const groups = menuGroups.map((g) => ({
+      label: g.label,
+      items: g.hrefs
+        .map((href) => filteredNavItems.find((i) => i.href === href))
+        .filter(Boolean),
+    }));
+    groups.push({
+      label: "Lainnya",
+      items: filteredNavItems.filter((i) => !known.includes(i.href)),
+    });
+    return groups.filter((g) => g.items.length);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filteredNavItems]);
+
+  // Sidebar tetap di kiri: tandai <body> agar area halaman bergeser (lihat index.css .has-admin-sidebar)
+  useEffect(() => {
+    document.body.classList.add("has-admin-sidebar");
+    return () => document.body.classList.remove("has-admin-sidebar");
+  }, []);
+
+  const sidebar = (
+    <>
+      <Link
+        to="/admin-home"
+        onClick={() => setIsOpen(false)}
+        className="flex items-center gap-3 px-5 pt-6 pb-4"
+      >
+        <LogoSyndrome aria-hidden="true" className="h-10 w-10 shrink-0 text-accent" />
+        <span className="leading-tight">
+          <span className="block text-[15.5px] font-bold text-white">Syndrome Ukai</span>
+          <span className="block text-xs font-semibold text-[#f3dada]">Admin</span>
+        </span>
       </Link>
 
-      {/* Tombol menu mobile */}
-      <div className="md:hidden ml-auto">
-        <button onClick={() => setIsOpen(!isOpen)}>
-          {isOpen ? <FiX size={24} /> : <FiMenu size={24} />}
-        </button>
-      </div>
-
-      {/* Menu Desktop */}
-      <nav className="mx-4 flex min-w-0 flex-1 flex-wrap justify-center gap-x-2 gap-y-1 font-semibold hidden md:flex">
-        {filteredNavItems.map((item) => (
-          <Link
-            key={item.name}
-            to={item.href}
-            className={`rounded-lg border p-2 flex items-center gap-2 whitespace-nowrap transition-colors duration-200 ${
-              isMenuActive(item)
-                ? "border-yellow-500 bg-yellow-500 text-white"
-                : "border-gray-100 text-gray-700 hover:bg-gray-200"
-            }`}
-          >
-            {item.name}
-          </Link>
+      <nav className="flex-1 overflow-y-auto px-3 pb-4 [scrollbar-width:thin]">
+        {groupedItems.map((group) => (
+          <div key={group.label} className="mt-5">
+            <h6 className="mb-1.5 flex cursor-default select-none items-center gap-2 px-3 text-[10.5px] font-bold uppercase tracking-[.14em] text-[#f3dada]/60 after:h-px after:flex-1 after:bg-[#f3dada]/20">
+              {group.label}
+            </h6>
+            {group.items.map((item) => {
+              const active = isMenuActive(item);
+              return (
+                <Link
+                  key={item.name}
+                  to={item.href}
+                  onClick={() => setIsOpen(false)}
+                  aria-current={active ? "page" : undefined}
+                  className={`relative my-px ml-3 block rounded-[10px] px-3 py-[7px] text-sm font-medium transition-colors ${
+                    active
+                      ? "cursor-default bg-accent font-semibold text-ink shadow-[0_6px_14px_-8px_rgba(0,0,0,.6)] hover:bg-accent-hover"
+                      : "text-white before:absolute before:-left-1.5 before:-top-px before:-bottom-px before:w-px before:bg-white/20 hover:bg-brand-dark/55"
+                  }`}
+                >
+                  {item.name}
+                </Link>
+              );
+            })}
+          </div>
         ))}
       </nav>
 
-      {/* Tombol Profile dan Logout Desktop */}
-      <div className="flex shrink-0 items-center gap-2 hidden md:flex">
-        <ProfileDropdown />
+      <div className="m-3 mt-0 flex items-center gap-2 rounded-2xl [&>div]:min-w-0 [&>div]:flex-1 border border-white/10 bg-brand-dark/55 p-2.5">
+        <ProfileDropdown variant="sidebar" />
         <button
           onClick={confirmLogout}
-          className="py-1 px-4 bg-red-600 hover:bg-red-700 text-white flex items-center justify-center rounded-full border"
+          className="shrink-0 rounded-full border border-white/25 px-3 py-1 text-xs text-white transition-colors hover:border-red-700 hover:bg-red-700"
         >
           Logout
         </button>
       </div>
+    </>
+  );
 
-      {/* Menu Mobile */}
-      <div
-        className={`fixed top-0 right-0 h-full w-64 bg-white shadow-lg transform transition-transform duration-300 z-40 ${
-          isOpen ? "translate-x-0" : "translate-x-full"
+  return (
+    <>
+      {/* Watermark logo di bingkai merah */}
+      <LogoSyndrome
+        aria-hidden="true"
+        className="pointer-events-none fixed -right-28 -top-56 z-0 h-[520px] w-[520px] text-white opacity-[.07]"
+      />
+
+      {/* Sidebar desktop (>= xl 1280px) */}
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[252px] flex-col bg-brand xl:flex">
+        {sidebar}
+      </aside>
+
+      {/* Bar atas tablet & mobile (< xl) */}
+      <header className="sticky top-0 z-40 -mx-4 flex shrink-0 items-center gap-3 bg-brand px-4 py-2.5 xl:hidden">
+        <button
+          onClick={() => setIsOpen(true)}
+          aria-label="Buka menu"
+          className="grid h-10 w-10 place-items-center rounded-[10px] bg-white/10 text-white"
+        >
+          <FiMenu size={20} />
+        </button>
+        <Link to="/admin-home" className="flex items-center gap-2 font-bold text-white">
+          <LogoSyndrome aria-hidden="true" className="h-8 w-8 text-accent" />
+          Syndrome Ukai
+        </Link>
+      </header>
+
+      {/* Drawer tablet & mobile */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 flex w-[272px] flex-col bg-brand shadow-2xl transition-transform duration-200 xl:hidden ${
+          isOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <div className="flex justify-end p-4">
-          <button onClick={() => setIsOpen(false)}>
-            <FiX size={24} />
-          </button>
-        </div>
-        <ul className="flex flex-col space-y-4 px-6 text-gray-700">
-          <li>
-            <ProfileDropdown />
-          </li>
-          {filteredNavItems.map((item) => (
-            <li key={item.name}>
-              <Link
-                to={item.href}
-                onClick={() => setIsOpen(false)}
-                className={`flex items-center gap-2 p-2 w-full text-left ${
-                  isMenuActive(item)
-                    ? "bg-blue-500 text-white"
-                    : "text-gray-700 hover:bg-gray-200"
-                }`}
-              >
-                {item.name}
-              </Link>
-            </li>
-          ))}
-          <li>
-            <button
-              onClick={confirmLogout}
-              className="py-2 px-4 bg-blue-500 text-white w-full text-center rounded-md"
-            >
-              Logout
-            </button>
-          </li>
-        </ul>
-      </div>
+        <button
+          onClick={() => setIsOpen(false)}
+          aria-label="Tutup menu"
+          className="absolute right-3 top-6 grid h-9 w-9 place-items-center rounded-full text-white/80 hover:bg-white/10"
+        >
+          <FiX size={20} />
+        </button>
+        {sidebar}
+      </aside>
 
-      {/* Overlay */}
       {isOpen && (
         <div
-          className="fixed inset-0 bg-black bg-opacity-30 z-30"
+          className="fixed inset-0 z-40 bg-black/50 xl:hidden"
           onClick={() => setIsOpen(false)}
         />
       )}
-    </header>
+    </>
   );
 };
 

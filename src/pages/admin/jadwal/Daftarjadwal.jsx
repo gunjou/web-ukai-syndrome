@@ -886,7 +886,7 @@ const DaftarJadwal = () => {
   // ========================================================================
 
   return (
-    <div className="user relative min-h-screen bg-gradient-to-r from-[#a11d1d] to-[#531d1d] px-4">
+    <div className="user relative min-h-screen bg-brand px-4">
       <Header />
 
       <main className="px-4 py-3 md:px-5 md:py-4">

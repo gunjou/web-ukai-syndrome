@@ -42,7 +42,7 @@ const DetailBooster = () => {
   }, [loadBooster]);
 
   return (
-    <div className="user min-h-screen relative bg-gradient-to-r from-[#a11d1d] to-[#531d1d] px-4">
+    <div className="user min-h-screen relative bg-brand px-4">
       <Header />
       <main className="relative mx-4 mt-8 rounded-[30px] bg-white px-6 pb-6 pt-4 shadow-md">
         <Link to="/booster" className="text-sm font-semibold text-blue-600 hover:underline">

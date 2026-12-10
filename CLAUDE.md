@@ -6,6 +6,7 @@ Panel admin UKAI Syndrome: batch, kelas, kelompok, **booster**, jadwal, absensi,
 - React 19 + CRA (`react-scripts`), react-router-dom 7, axios (`src/utils/Api.jsx`), Tailwind, react-toastify.
 - Backend: Flask `../api-ukai-syndrome` (lihat CLAUDE.md & `docs/BOOSTER.md` di sana untuk endpoint).
 - Route & guard: `src/App.js` (lazy route, `ProtectedRoute allow={[...]}`), menu: `src/components/admin/Header.jsx`.
+- **UI: wajib ikut `docs/UI-STYLE.md` (gaya & keputusan) + `docs/UI-STANDARD.md` (aturan komponen)**; komponen `src/components/ui`, katalog `/komponen-ui`, status `docs/UI-ROADMAP.md`.
 - Halaman admin: `src/pages/admin/` — booster di `DaftarBooster.jsx` + `booster/`; jadwal di `jadwal/` (label target: `jadwal/jadwalTarget.js`).
 
 ## Aturan kerja (wajib)
@@ -21,4 +22,4 @@ Panel admin UKAI Syndrome: batch, kelas, kelompok, **booster**, jadwal, absensi,
 - Jalan: `npm start` (port 3000). Lint file: `npx eslint --no-eslintrc --parser-options=ecmaVersion:2022,sourceType:module,ecmaFeatures:{jsx:true} -c node_modules/eslint-config-react-app/index.js <file>`.
 
 ## Urutan baca
-1. File ini. 2. `docs/PROGRESS.md`. 3. Status bersama fitur booster: `../api-ukai-syndrome/docs/PROGRESS.md`.
+1. File ini. 2. `docs/PROGRESS.md`. 3. Kerja UI: `docs/UI-STYLE.md` → `docs/UI-STANDARD.md`. 4. Status bersama fitur booster: `../api-ukai-syndrome/docs/PROGRESS.md`.

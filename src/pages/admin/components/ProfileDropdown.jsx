@@ -3,7 +3,9 @@ import { FiUser, FiChevronDown } from "react-icons/fi";
 import { toast } from "react-toastify";
 import Api from "../../../utils/Api";
 
-const ProfileDropdown = () => {
+// variant="sidebar": tampilan untuk sidebar admin (teks putih, menu membuka ke atas). Default = tampilan lama.
+const ProfileDropdown = ({ variant } = {}) => {
+  const inSidebar = variant === "sidebar";
   const dropdownRef = useRef(null);
   const [open, setOpen] = useState(false);
   const [showModal, setShowModal] = useState(false);
@@ -73,15 +75,32 @@ const ProfileDropdown = () => {
           e.stopPropagation();
           setOpen(!open);
         }}
-        className="flex items-center gap-2 px-3 py-1 rounded-full hover:bg-gray-100 transition"
+        className={
+          inSidebar
+            ? "flex w-full min-w-0 items-center gap-2 rounded-full py-0.5 pr-2 text-left text-white transition hover:bg-white/10"
+            : "flex items-center gap-2 px-3 py-1 rounded-full hover:bg-gray-100 transition"
+        }
       >
-        <FiUser />
-        <FiChevronDown size={14} />
+        {inSidebar ? (
+          <>
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#f3dada] text-ink">
+              <FiUser />
+            </span>
+            <span className="truncate text-[13px] font-medium">{nama}</span>
+          </>
+        ) : (
+          <FiUser />
+        )}
+        <FiChevronDown size={14} className="shrink-0" />
       </button>
 
       {/* Dropdown */}
       {open && (
-        <div className="absolute right-0 mt-2 w-52 bg-white shadow-lg rounded-md border z-50">
+        <div
+          className={`absolute w-52 bg-white shadow-lg rounded-md border z-50 ${
+            inSidebar ? "bottom-full left-0 mb-2 text-ink" : "right-0 mt-2"
+          }`}
+        >
           <div className="px-4 py-3 border-b">
             <p className="text-sm font-semibold truncate">{nama}</p>
           </div>

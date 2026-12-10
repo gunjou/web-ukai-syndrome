@@ -326,7 +326,7 @@ const TryoutPage = () => {
     ));
 
   return (
-    <div className="bg-gradient-to-r from-[#a11d1d] to-[#531d1d] min-h-screen relative px-4">
+    <div className="bg-brand min-h-screen relative px-4">
       {/* Background Pattern */}
       {/* <img
         src={`${CDN_ASSET_URL}/garis-kanan.png`}

@@ -85,3 +85,27 @@ textarea {
 :focus {
   outline: none !important;
 }
+
+/* UI Fase 0: fokus keyboard terlihat di halaman admin (hanya saat navigasi keyboard) */
+.admin-page :focus-visible {
+  outline: 2px solid #1c80f0 !important;
+  outline-offset: 2px;
+}
+
+/* UI Fase 0: font sama dengan v2-landing (Plus Jakarta Sans), khusus halaman admin */
+.admin-page {
+  font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* UI Fase 1: header lama tidak lagi di alur dokumen → cegah margin kartu pertama "bocor" ke luar latar halaman */
+:where(body.has-admin-sidebar #root > div > *) {
+  display: flow-root;
+}
+
+/* UI Fase 1: sidebar admin tetap di kiri (>= xl 1280px; tablet/iPad pakai drawer), halaman bergeser selebar sidebar */
+@media (min-width: 1280px) {
+  /* #root > div, bukan .admin-page: beberapa rute admin (booster, payroll, video-r2) tidak ada di isAdminRoute */
+  body.has-admin-sidebar #root > div {
+    padding-left: 252px;
+  }
+}

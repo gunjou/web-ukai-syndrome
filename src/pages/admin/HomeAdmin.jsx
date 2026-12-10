@@ -211,7 +211,7 @@ const HomeAdmin = () => {
   };
 
   return (
-    <div className="min-h-screen w-auto bg-gradient-to-r from-[#a11d1d] to-[#531d1d] flex flex-col items-center relative">
+    <div className="min-h-screen w-auto bg-brand flex flex-col items-center relative">
       {/* Header */}
       <div className="w-full flex items-center px-6 py-4 shadow-lg bg-white rounded-b-[40px] relative">
         {/* Logo kiri */}

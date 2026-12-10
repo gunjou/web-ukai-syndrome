@@ -1,8 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import debounce from "lodash/debounce";
-import { BsTrash3 } from "react-icons/bs";
-import { LuPencil } from "react-icons/lu";
-import { AiOutlineClose } from "react-icons/ai";
+import { FiEdit2, FiTrash2 } from "react-icons/fi";
 import { toast } from "react-toastify";
 
 import Api from "../../utils/Api.jsx";
@@ -11,6 +9,10 @@ import TambahPesertaForm from "./modal/TambahPesertaForm.jsx";
 import UploadPesertaBulk from "./modal/UploadPesertaBulk.jsx";
 import EditPesertaForm from "./modal/EditPesertaForm.jsx";
 import { ConfirmToast } from "./modal/ConfirmToast.jsx";
+import {
+  AdminPage, PageHero, PageSheet, Card, Toolbar, SearchInput, SegmentedControl, IconButton,
+  DataTable, Badge, paketTone, ModalShell,
+} from "../../components/ui";
 
 const DaftarAkunPublik = () => {
   const [searchTerm, setSearchTerm] = useState("");
@@ -148,373 +150,167 @@ const DaftarAkunPublik = () => {
     });
   };
 
-  const renderTableRows = () =>
-    sortedData.map((user, index) => (
-      <tr key={user.id_user || index} className="bg-gray-100 hover:bg-gray-300">
-        <td className="px-2 py-2 text-xs sm:text-sm border text-center">
-          {(currentPage - 1) * limit + index + 1}
-        </td>
-        <td className="px-4 py-2 text-xs sm:text-sm border capitalize">
-          {user.nama}
-        </td>
-        <td className="px-2 py-2 text-xs sm:text-sm border">{user.email}</td>
-        <td className="px-2 py-2 text-xs sm:text-sm border">
-          {user.kode_pemulihan ? (
-            <span
-              onClick={() => handleCopyToken(user.kode_pemulihan)}
-              title="Klik untuk menyalin"
-              className="blur-sm hover:blur-none transition-all duration-200 cursor-pointer select-none font-mono"
-            >
-              {user.kode_pemulihan}
-            </span>
-          ) : (
-            "-"
-          )}
-        </td>
-        <td className="px-2 py-2 text-xs sm:text-sm border">
-          {user.no_hp || "-"}
-        </td>
-        <td className="px-2 py-2 text-xs sm:text-sm border">
-          {user.nama_batch || "-"}
-        </td>
-        <td className="px-2 py-2 text-xs sm:text-sm border">
-          {user.nama_paket || "-"}
-        </td>
-        <td className="px-2 py-2 text-xs sm:text-sm border">
-          {user.nama_kelas || "-"}
-        </td>
-        <td className="px-2 py-2 text-xs sm:text-sm border">
-          {user.nama_kelompok || "-"}
-        </td>
-        {/* Kolom aksi */}
-        <td className="px-4 py-2 text-xs sm:text-sm border w-[80px]">
-          <div className="flex justify-center gap-2">
-            {/* Tombol Edit */}
-            <div className="relative group">
-              <button
-                onClick={() => handleEdit(user)}
-                className="p-2 rounded-full bg-blue-500 hover:bg-blue-600 text-white"
-              >
-                <LuPencil className="w-4 h-4" />
-              </button>
-              {/* Tooltip */}
-              <span className="absolute bottom-full z-10 mb-1 left-1/2 -translate-x-1/2 hidden group-hover:block bg-gray-700 text-white text-xs px-2 py-1 rounded shadow-md whitespace-nowrap">
-                Edit data
-              </span>
-            </div>
+  const closeModal = () => {
+    setShowModal(false);
+    setEditMode(false);
+  };
 
-            {/* Tombol Hapus */}
-            <div className="relative group">
-              <button
-                onClick={() => handleDelete(user.id_user)}
-                className="p-2 rounded-full bg-red-500 hover:bg-red-600 text-white"
-              >
-                <BsTrash3 className="w-4 h-4" />
-              </button>
-              {/* Tooltip */}
-              <span className="absolute bottom-full z-10 mb-1 left-1/2 -translate-x-1/2 hidden group-hover:block bg-gray-700 text-white text-xs px-2 py-1 rounded shadow-md whitespace-nowrap">
-                Hapus data
-              </span>
-            </div>
-          </div>
-        </td>
-      </tr>
-    ));
+  const FILTERS = {
+    publik: "Semua (Publik & Alumni)",
+    nonaktif: "Alumni (Batch Nonaktif)",
+    tanpa: "Publik (Tanpa Batch)",
+  };
+  const FILTER_TABS = [
+    { value: "publik", label: "Semua" },
+    { value: "nonaktif", label: "Alumni" },
+    { value: "tanpa", label: "Publik" },
+  ];
+
+  // Kolom tabel (standar DataTable)
+  const columns = [
+    { key: "no", header: "No", numeric: true, muted: true, render: (_, i) => (currentPage - 1) * limit + i + 1 },
+    { key: "nama", header: "Nama", sortable: true, nowrap: true, className: "font-semibold capitalize" },
+    { key: "email", header: "Email", sortable: true, muted: true },
+    {
+      key: "token",
+      header: "Token",
+      render: (u) =>
+        u.kode_pemulihan ? (
+          <span
+            onClick={() => handleCopyToken(u.kode_pemulihan)}
+            title="Klik untuk menyalin"
+            className="cursor-pointer select-none font-mono blur-sm transition-all duration-200 hover:blur-none"
+          >
+            {u.kode_pemulihan}
+          </span>
+        ) : (
+          "-"
+        ),
+    },
+    { key: "no_hp", header: "No HP", nowrap: true, className: "tabular-nums", render: (u) => u.no_hp || "-" },
+    { key: "nama_batch", header: "Batch", sortable: true, nowrap: true, render: (u) => u.nama_batch || "-" },
+    {
+      key: "nama_paket",
+      header: "Paket",
+      sortable: true,
+      render: (u) => (u.nama_paket ? <Badge tone={paketTone(u.nama_paket)}>{u.nama_paket}</Badge> : "-"),
+    },
+    { key: "nama_kelas", header: "Kelas", sortable: true, render: (u) => u.nama_kelas || "-" },
+    { key: "nama_kelompok", header: "Kelompok", sortable: true, render: (u) => u.nama_kelompok || <span className="text-fg-subtle">-</span> },
+    {
+      key: "aksi",
+      header: "Aksi",
+      align: "right",
+      render: (u) => (
+        <div className="inline-flex gap-1.5">
+          <IconButton label="Edit data" onClick={() => handleEdit(u)}>
+            <FiEdit2 />
+          </IconButton>
+          <IconButton label="Hapus data" tone="danger" onClick={() => handleDelete(u.id_user)}>
+            <FiTrash2 />
+          </IconButton>
+        </div>
+      ),
+    },
+  ];
 
   return (
-    <div className="user bg-gradient-to-r from-[#a11d1d] to-[#531d1d] min-h-screen relative px-4">
-      {/* <img
-        src={`${CDN_ASSET_URL}/garis-kanan.png`}
-        className="absolute top-0 right-0 pt-[90px] h-full w-auto opacity-40 z-0"
-        alt=""
-      />
-      <img
-        src={`${CDN_ASSET_URL}/garis-kanan.png`}
-        className="absolute bottom-0 left-0 pt-[90px] h-full w-auto opacity-40 rotate-180 z-0"
-        alt=""
-      /> */}
+    <AdminPage>
       <Header />
-      <div className="bg-white shadow-md rounded-[30px] mx-4 mt-8 pb-4 relative">
-        <div className="grid grid-cols-3 items-center py-2 px-8 gap-4">
-          {/* Filter Bar */}
-          <div className="flex gap-2">
-            <input
-              type="text"
+      <PageHero
+        crumb="Pengguna"
+        title="Akun Publik & Alumni"
+        meta={`${totalData.toLocaleString("id-ID")} akun · ${FILTERS[batchFilter]}`}
+      />
+      <PageSheet>
+        <Card fill>
+          <Toolbar>
+            <SearchInput
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Cari nama, email, kelas, kelompok..."
-              className="border rounded-lg px-4 py-2 flex-[2] min-w-0 text-sm"
+              onClear={() => setSearchTerm("")}
+              aria-label="Cari akun"
+              className="w-full sm:w-80"
             />
-            {/* Dropdown Filter Status */}
-            <select
+            {/* Filter status: Semua / Alumni (batch nonaktif) / Publik (tanpa batch) */}
+            <SegmentedControl
+              label="Filter status akun"
+              options={FILTER_TABS}
               value={batchFilter}
-              onChange={(e) => setBatchFilter(e.target.value)}
-              className="border rounded-lg px-2 py-2 text-sm flex-1 min-w-0 text-gray-700 bg-white cursor-pointer outline-none focus:ring-2 focus:ring-red-400"
-            >
-              <option value="publik">Semua (Publik & Alumni)</option>
-              <option value="nonaktif">Alumni (Batch Nonaktif)</option>
-              <option value="tanpa">Publik (Tanpa Batch)</option>
-            </select>
-          </div>
+              onChange={setBatchFilter}
+            />
+          </Toolbar>
 
-          {/* Kolom tengah (Judul) */}
-          <div className="flex justify-center">
-            <h1 className="text-xl font-bold text-center">
-              Akun Publik dan Alumni
-            </h1>
-          </div>
-
-          {/* Kolom kanan (Button) */}
-          <div className="flex justify-end">
-            {/* <button
-              onClick={() => {
-                setShowModal(true);
-                setEditMode(false);
-                // setFormData({ nama: "", email: "", password: "" });
-              }}
-              className="bg-yellow-500 hover:bg-yellow-700 text-white px-4 py-1 rounded-xl shadow-md flex items-center gap-2"
-            >
-              <AiOutlinePlus size={18} /> Tambah Peserta
-            </button> */}
-          </div>
-        </div>
-
-        {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-12 space-y-2">
-            <div className="w-10 h-10 border-4 border-yellow-500 border-t-transparent rounded-full animate-spin"></div>
-            <p className="text-gray-500 text-sm italic">Memuat data...</p>
-          </div>
-        ) : error ? (
-          <p className="text-center text-red-500 mt-4">{error}</p>
-        ) : (
-          <div className="overflow-x-auto max-h-[66vh]">
-            <table className="min-w-full bg-white border">
-              <thead className="bg-white sticky top-0 z-10">
-                <tr className="bg-gray-200 text-xs sm:text-sm">
-                  <th className="px-2 py-2 border">No</th>
-                  <th
-                    onClick={() => handleSort("nama")}
-                    className="px-4 py-2 border cursor-pointer"
-                  >
-                    Nama{" "}
-                    {sortConfig.key === "nama"
-                      ? sortConfig.direction === "asc"
-                        ? "▲"
-                        : "▼"
-                      : ""}
-                  </th>
-                  <th
-                    onClick={() => handleSort("email")}
-                    className="px-4 py-2 border cursor-pointer"
-                  >
-                    Email{" "}
-                    {sortConfig.key === "email"
-                      ? sortConfig.direction === "asc"
-                        ? "▲"
-                        : "▼"
-                      : ""}
-                  </th>
-                  <th className="px-4 py-2 border">Token</th>
-                  <th className="px-4 py-2 border">No HP</th>
-                  <th
-                    onClick={() => handleSort("nama_batch")}
-                    className="px-4 py-2 border cursor-pointer"
-                  >
-                    Batch{" "}
-                    {sortConfig.key === "nama_batch"
-                      ? sortConfig.direction === "asc"
-                        ? "▲"
-                        : "▼"
-                      : ""}
-                  </th>
-                  <th
-                    onClick={() => handleSort("nama_paket")}
-                    className="px-4 py-2 border cursor-pointer"
-                  >
-                    Paket{" "}
-                    {sortConfig.key === "nama_paket"
-                      ? sortConfig.direction === "asc"
-                        ? "▲"
-                        : "▼"
-                      : ""}
-                  </th>
-                  <th
-                    onClick={() => handleSort("nama_kelas")}
-                    className="px-4 py-2 border cursor-pointer"
-                  >
-                    Kelas{" "}
-                    {sortConfig.key === "nama_kelas"
-                      ? sortConfig.direction === "asc"
-                        ? "▲"
-                        : "▼"
-                      : ""}
-                  </th>
-                  <th
-                    onClick={() => handleSort("nama_kelompok")}
-                    className="px-4 py-2 border cursor-pointer"
-                  >
-                    Kelompok{" "}
-                    {sortConfig.key === "nama_kelompok"
-                      ? sortConfig.direction === "asc"
-                        ? "▲"
-                        : "▼"
-                      : ""}
-                  </th>
-                  <th className="px-4 py-2 border">Aksi</th>
-                </tr>
-              </thead>
-              <tbody>{renderTableRows()}</tbody>
-            </table>
-          </div>
-        )}
-        {/* --- PAGINATION & LIMIT CONTROL --- */}
-        {!isLoading && userData.length > 0 && (
-          <div className="flex flex-col sm:flex-row items-center justify-between px-8 mt-3 gap-4">
-            {/* Sisi Kiri: Info & Selector Limit */}
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2 border px-2 py-1 rounded-lg bg-gray-50">
-                <span className="text-[10px] font-bold text-gray-500 uppercase">
-                  Limit:
-                </span>
-                <select
-                  value={limit}
-                  onChange={(e) => {
-                    const newLimit = Number(e.target.value);
-                    setLimit(newLimit);
-                    setCurrentPage(1); // Reset ke hal 1 setiap ganti limit
-                  }}
-                  className="text-xs bg-transparent focus:outline-none font-semibold text-blue-600 cursor-pointer"
-                >
-                  <option value={5}>5</option>
-                  <option value={10}>10</option>
-                  <option value={20}>20</option>
-                  <option value={50}>50</option>
-                </select>
-              </div>
-
-              <p className="text-xs font-semibold text-gray-600">
-                Menampilkan {(currentPage - 1) * limit + 1} -{" "}
-                {Math.min(currentPage * limit, totalData)} dari {totalData}{" "}
-                peserta
-              </p>
-            </div>
-
-            {/* Sisi Kanan: Navigasi Halaman */}
-            <div className="flex items-center gap-2">
-              <button
-                disabled={currentPage === 1}
-                onClick={() => handlePageChange(currentPage - 1)}
-                className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
-                  currentPage === 1
-                    ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-                    : "bg-white border border-blue-500 text-blue-500 hover:bg-blue-50"
-                }`}
-              >
-                Previous
-              </button>
-
-              <div className="flex items-center gap-1">
-                <span className="flex items-center justify-center w-8 h-8 rounded-full bg-blue-600 text-white text-xs font-bold shadow-md">
-                  {currentPage}
-                </span>
-                <span className="text-gray-400 mx-1 text-xs">dari</span>
-                <span className="text-gray-700 text-xs font-bold">
-                  {totalPage}
-                </span>
-              </div>
-
-              <button
-                disabled={currentPage === totalPage}
-                onClick={() => handlePageChange(currentPage + 1)}
-                className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
-                  currentPage === totalPage
-                    ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-                    : "bg-white border border-blue-500 text-blue-500 hover:bg-blue-50"
-                }`}
-              >
-                Next
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
+          <DataTable
+            columns={columns}
+            rows={sortedData}
+            rowKey={(u, i) => u.id_user || i}
+            loading={isLoading}
+            error={error}
+            empty={{ title: "Tidak ada akun", description: "Coba ubah kata kunci atau filter status." }}
+            sort={sortConfig}
+            onSort={handleSort}
+            minWidth={960}
+            pagination={{
+              page: currentPage,
+              totalPages: totalPage,
+              total: totalData,
+              limit,
+              limits: [5, 10, 20, 50],
+              unit: "akun",
+              onPageChange: handlePageChange,
+              onLimitChange: (newLimit) => {
+                setLimit(newLimit);
+                setCurrentPage(1); // Reset ke hal 1 setiap ganti limit
+              },
+            }}
+          />
+        </Card>
+      </PageSheet>
 
       {showModal && (
-        <div
-          className="fixed inset-0 z-50 bg-black bg-opacity-40 backdrop-blur-sm flex items-center justify-center overflow-y-auto"
-          onClick={() => {
-            setShowModal(false);
-            setEditMode(false);
-            // setFormData({ nama: "", email: "", password: "" });
-          }}
-        >
-          <div
-            className="bg-white rounded-xl shadow-lg w-[90%] max-w-md p-6 relative animate-fade-in-down my-10 max-h-[90vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Tombol close */}
-            <button
-              onClick={() => {
-                setShowModal(false);
-                setEditMode(false);
-                // setFormData({ nama: "", email: "", password: "" });
-              }}
-              className="absolute top-3 right-3 text-gray-600 hover:text-red-500"
-            >
-              <AiOutlineClose size={24} />
-            </button>
-
-            {/* Kalau EDIT → langsung form edit */}
-            {editMode && editData ? (
-              <EditPesertaForm
-                setShowModal={setShowModal}
-                setEditMode={setEditMode}
-                fetchUsers={refreshUsers}
-                initialData={editData}
-              />
-            ) : (
-              <>
-                {/* Kalau TAMBAH → ada Tab */}
-                <div className="flex border-b mb-4">
+        <ModalShell onClose={closeModal}>
+          {/* Kalau EDIT → langsung form edit */}
+          {editMode && editData ? (
+            <EditPesertaForm
+              setShowModal={setShowModal}
+              setEditMode={setEditMode}
+              fetchUsers={refreshUsers}
+              initialData={editData}
+            />
+          ) : (
+            <>
+              {/* Kalau TAMBAH → ada Tab */}
+              <div role="tablist" className="mb-4 mr-8 flex border-b border-line">
+                {[
+                  ["single", "Tambah Peserta"],
+                  ["bulk", "Upload Bulk"],
+                ].map(([key, label]) => (
                   <button
-                    className={`flex-1 py-2 text-center font-medium ${
-                      activeTab === "single"
-                        ? "border-b-2 border-blue-600 text-blue-600"
-                        : "text-gray-600"
+                    key={key}
+                    role="tab"
+                    aria-selected={activeTab === key}
+                    className={`-mb-px flex-1 border-b-2 py-2 text-center text-sm font-semibold transition-colors ${
+                      activeTab === key ? "border-brand text-brand" : "border-transparent text-fg-muted hover:text-fg"
                     }`}
-                    onClick={() => setActiveTab("single")}
+                    onClick={() => setActiveTab(key)}
                   >
-                    Tambah Peserta
+                    {label}
                   </button>
-                  <button
-                    className={`flex-1 py-2 text-center font-medium ${
-                      activeTab === "bulk"
-                        ? "border-b-2 border-blue-600 text-blue-600"
-                        : "text-gray-600"
-                    }`}
-                    onClick={() => setActiveTab("bulk")}
-                  >
-                    Upload Bulk
-                  </button>
-                </div>
+                ))}
+              </div>
 
-                {activeTab === "single" ? (
-                  <TambahPesertaForm
-                    setShowModal={setShowModal}
-                    fetchUsers={refreshUsers}
-                  />
-                ) : (
-                  <UploadPesertaBulk
-                    setShowModal={setShowModal}
-                    fetchUsers={refreshUsers}
-                  />
-                )}
-              </>
-            )}
-          </div>
-        </div>
+              {activeTab === "single" ? (
+                <TambahPesertaForm setShowModal={setShowModal} fetchUsers={refreshUsers} />
+              ) : (
+                <UploadPesertaBulk setShowModal={setShowModal} fetchUsers={refreshUsers} />
+              )}
+            </>
+          )}
+        </ModalShell>
       )}
-    </div>
+    </AdminPage>
   );
 };
 

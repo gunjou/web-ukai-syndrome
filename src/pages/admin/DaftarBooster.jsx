@@ -100,7 +100,7 @@ const DaftarBooster = () => {
   };
 
   return (
-    <div className="user min-h-screen relative bg-gradient-to-r from-[#a11d1d] to-[#531d1d] px-4">
+    <div className="user min-h-screen relative bg-brand px-4">
       <Header />
       <main className="relative mx-4 mt-8 rounded-[30px] bg-white pb-6 shadow-md">
         <div className="flex flex-col items-center justify-between gap-4 px-6 py-4 md:flex-row">

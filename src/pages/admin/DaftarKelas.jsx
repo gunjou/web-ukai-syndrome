@@ -224,7 +224,7 @@ const DaftarKelas = () => {
     ));
 
   return (
-    <div className="user bg-gradient-to-r from-[#a11d1d] to-[#531d1d] min-h-screen relative px-4">
+    <div className="user bg-brand min-h-screen relative px-4">
       {/* <img
         src={`${CDN_ASSET_URL}/garis-kanan.png`}
         className="absolute top-0 right-0 pt-[90px] h-full w-auto opacity-40 z-0"
