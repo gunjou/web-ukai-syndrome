@@ -2,13 +2,14 @@
 
 ## Sekarang
 - Status: **dukungan Booster selesai** & lolos uji browser (2026-12-09/10). Data uji 0.
-- Di-commit 2026-12-10 (lokal, belum push). File yang sengaja tidak di-commit user tetap dibiarkan.
+- Di-commit 2026-12-10 (sudah di-push ke origin/main 2026-12-10). File yang sengaja tidak di-commit user tetap dibiarkan.
 - ⚠️ `src/utils/Api.jsx` diubah ke `http://127.0.0.1:5001` untuk dev lokal — **jangan ikut di-commit/deploy**.
-- Langkah persis berikutnya: push & deploy (dengan izin).
+- Langkah persis berikutnya: deploy manual oleh user setelah backend.
 
 ## Todo
 - [x] Commit 2026-12-10
-- [ ] Push & deploy (dengan izin)
+- [x] Push 2026-12-10
+- [ ] Deploy (manual oleh user)
 - [ ] Belum diuji di UI (risiko minor): bulk upload peserta/jadwal booster; tampilan booster di Daftar Absen, Tukar Jadwal, Payroll
 - [ ] Ditunda, hanya bila client minta: Monitoring Materi & tunggakan tryout booster, laporan/rekap tryout booster
 
