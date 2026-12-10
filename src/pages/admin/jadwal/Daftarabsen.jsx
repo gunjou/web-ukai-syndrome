@@ -121,6 +121,8 @@ const DaftarAbsen = () => {
             item.nama_kelas,
             item.nama_kelompok,
             item.nama_mentorship,
+            item.nama_booster,
+            item.nama_booster_kelompok,
           ]),
         ]
           .filter(Boolean)

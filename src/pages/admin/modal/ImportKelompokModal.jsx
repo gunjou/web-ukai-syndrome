@@ -38,7 +38,15 @@ const formatValue = (value) => {
   return String(value);
 };
 
-const ImportKelompokModal = ({ batchData, onClose, onSuccess }) => {
+// resource/title/columnHint opsional: default = perilaku import kelompok (tidak berubah)
+const ImportKelompokModal = ({
+  batchData,
+  onClose,
+  onSuccess,
+  resource = "kelompok",
+  title = "Import Anggota Kelompok",
+  columnHint = "Kolom wajib: nama_kelompok. Isi email dan/atau nama peserta.",
+}) => {
   const [file, setFile] = useState(null);
   const [batchId, setBatchId] = useState("");
   const [validationResult, setValidationResult] = useState(null);
@@ -114,9 +122,10 @@ const ImportKelompokModal = ({ batchData, onClose, onSuccess }) => {
     try {
       const params = new URLSearchParams();
       if (batchId) params.set("id_batch", batchId);
+      params.set("format", format);
       const query = params.toString();
       const response = await Api.get(
-        `/kelompok/bulk/template${query ? `?${query}` : ""}`,
+        `/${resource}/bulk/template${query ? `?${query}` : ""}`,
         { responseType: "blob" }
       );
       const extension = format === "xlsx" ? "xlsx" : "csv";
@@ -129,7 +138,7 @@ const ImportKelompokModal = ({ batchData, onClose, onSuccess }) => {
       const link = document.createElement("a");
 
       link.href = url;
-      link.download = `template_import_kelompok.${extension}`;
+      link.download = `template_import_${resource}.${extension}`;
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -167,7 +176,7 @@ const ImportKelompokModal = ({ batchData, onClose, onSuccess }) => {
     formData.append("id_batch", batchId);
     formData.append("dry_run", String(dryRun));
 
-    const response = await Api.post("/kelompok/bulk/import", formData);
+    const response = await Api.post(`/${resource}/bulk/import`, formData);
     return response.data;
   };
 
@@ -261,7 +270,7 @@ const ImportKelompokModal = ({ batchData, onClose, onSuccess }) => {
       >
         <div className="mb-5 flex items-center justify-between">
           <h2 id="import-kelompok-title" className="text-xl font-bold">
-            Import Anggota Kelompok
+            {title}
           </h2>
           <button
             type="button"
@@ -301,7 +310,7 @@ const ImportKelompokModal = ({ batchData, onClose, onSuccess }) => {
               className="block w-full rounded-lg border p-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-gray-100 file:px-3 file:py-2"
             />
             <span className="block text-xs font-normal text-gray-500">
-              Kolom wajib: nama_kelompok. Isi email dan/atau nama peserta.
+              {columnHint}
             </span>
           </label>
           {file && (

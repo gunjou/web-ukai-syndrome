@@ -155,6 +155,7 @@ const DaftarJadwal = () => {
   const [jadwalData, setJadwalData] = useState([]);
   const [kelasOptions, setKelasOptions] = useState([]);
   const [kelompokOptions, setKelompokOptions] = useState([]);
+  const [boosterOptions, setBoosterOptions] = useState([]);
 
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -235,7 +236,10 @@ const DaftarJadwal = () => {
           params.set("type_pertemuan", meetingType);
         }
 
-        if (destinationId && meetingType === "ONLINE") {
+        // Nilai "b:<id_booster>" = filter booster (termasuk kelompok booster-nya)
+        if (String(destinationId).startsWith("b:")) {
+          params.set("id_booster", String(destinationId).slice(2));
+        } else if (destinationId && meetingType === "ONLINE") {
           params.set("id_paketkelas", destinationId);
         } else if (destinationId && meetingType === "OFFLINE") {
           params.set("id_kelompok", destinationId);
@@ -294,10 +298,17 @@ const DaftarJadwal = () => {
   // ========================================================================
 
   const fetchFilterOptions = useCallback(async () => {
-    const [kelasResult, kelompokResult] = await Promise.allSettled([
+    const [kelasResult, kelompokResult, boosterResult] = await Promise.allSettled([
       Api.get("/paket-kelas?limit=999"),
       Api.get("/kelompok/all"),
+      Api.get("/booster/all"),
     ]);
+
+    if (boosterResult.status === "fulfilled") {
+      setBoosterOptions(boosterResult.value?.data?.data || []);
+    } else {
+      console.error("Gagal mengambil data booster:", boosterResult.reason);
+    }
 
     if (kelasResult.status === "fulfilled") {
       const result = kelasResult.value?.data;
@@ -955,6 +966,19 @@ const DaftarJadwal = () => {
                           {kelas.nama_kelas}
                         </option>
                       ))}
+                      {boosterOptions.length > 0 && (
+                        <optgroup label="Booster">
+                          {boosterOptions.map((booster) => (
+                            <option
+                              key={`b-${booster.id_booster}`}
+                              value={`b:${booster.id_booster}`}
+                            >
+                              {booster.nama_booster}
+                              {booster.nama_batch ? ` (${booster.nama_batch})` : ""}
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
                     </select>
                     <svg
                       className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400"
@@ -990,6 +1014,19 @@ const DaftarJadwal = () => {
                             : ""}
                         </option>
                       ))}
+                      {boosterOptions.length > 0 && (
+                        <optgroup label="Booster">
+                          {boosterOptions.map((booster) => (
+                            <option
+                              key={`b-${booster.id_booster}`}
+                              value={`b:${booster.id_booster}`}
+                            >
+                              {booster.nama_booster}
+                              {booster.nama_batch ? ` (${booster.nama_batch})` : ""}
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
                     </select>
                     <svg
                       className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400"

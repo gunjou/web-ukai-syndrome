@@ -109,7 +109,11 @@ const GroupSummary = ({ title, group }) => (
                   </td>
                   <td className="px-2 py-2">{schedule.nama_mentor || "-"}</td>
                   <td className="px-2 py-2">
-                    {schedule.nama_kelas || schedule.nama_kelompok || "-"}
+                    {schedule.nama_kelas ||
+                      schedule.nama_kelompok ||
+                      schedule.nama_booster_kelompok ||
+                      schedule.nama_booster ||
+                      "-"}
                   </td>
                   <td className="px-2 py-2">{schedule.topik || "-"}</td>
                 </tr>

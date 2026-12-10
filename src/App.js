@@ -27,6 +27,8 @@ const PesertaPage = lazy(() => import("./pages/admin/DaftarPeserta"));
 const DaftarMentor = lazy(() => import("./pages/admin/DaftarMentor"));
 const DaftarBatch = lazy(() => import("./pages/admin/DaftarBatch"));
 const DaftarKelompok = lazy(() => import("./pages/admin/DaftarKelompok"));
+const DaftarBooster = lazy(() => import("./pages/admin/DaftarBooster"));
+const DetailBooster = lazy(() => import("./pages/admin/booster/DetailBooster"));
 const DaftarKelas = lazy(() => import("./pages/admin/DaftarKelas"));
 const DaftarJadwal = lazy(() => import("./pages/admin/jadwal/Daftarjadwal"));
 const PertukaranJadwalAdmin = lazy(() =>
@@ -135,6 +137,24 @@ function AppRoutes() {
             element={
               <ProtectedRoute allow={["superadmin"]}>
                 <DaftarKelompok />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/booster"
+            element={
+              <ProtectedRoute allow={["superadmin"]}>
+                <DaftarBooster />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/booster/:idBooster"
+            element={
+              <ProtectedRoute allow={["superadmin"]}>
+                <DetailBooster />
               </ProtectedRoute>
             }
           />

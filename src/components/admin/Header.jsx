@@ -26,6 +26,7 @@ const Header = () => {
     { name: "Mentor", href: "/mentor" },
     { name: "Batch", href: "/batch" },
     { name: "Kelompok", href: "/kelompok" },
+    { name: "Booster", href: "/booster" },
     { name: "Kelas", href: "/kelas" },
     { name: "Jadwal", href: "/jadwal" },
     { name: "Tukar Jadwal", href: "/jadwal/tukar" },
@@ -58,7 +59,12 @@ const Header = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nickname, navItems]);
 
-  const isMenuActive = (item) => location.pathname === item.href;
+  // Halaman turunan (mis. /booster/12) ikut menyorot menu induknya,
+  // kecuali path itu sendiri punya menu (mis. /jadwal/tukar tetap hanya "Tukar Jadwal").
+  const hasExactMenu = navItems.some((item) => item.href === location.pathname);
+  const isMenuActive = (item) =>
+    location.pathname === item.href ||
+    (!hasExactMenu && location.pathname.startsWith(`${item.href}/`));
 
   const confirmLogout = () => {
     const toastId = toast(

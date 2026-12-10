@@ -93,12 +93,15 @@ const DetailPayrollModal = ({ idMentor, bulanAwal }) => {
         <div key={kelas.id_jadwal} className="flex flex-col">
           <div className="flex items-center gap-1.5">
             <span
-              className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${kelas.target_type === "KELOMPOK" ? "bg-purple-100 text-purple-600" : "bg-blue-100 text-blue-600"}`}
+              className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${kelas.target_type === "KELOMPOK" ? "bg-purple-100 text-purple-600" : kelas.target_type?.startsWith("BOOSTER") ? "bg-orange-100 text-orange-600" : "bg-blue-100 text-blue-600"}`}
             >
-              {kelas.target_type}
+              {kelas.target_type === "BOOSTER_KELOMPOK" ? "KEL. BOOSTER" : kelas.target_type}
             </span>
             <span className="font-semibold text-gray-800">
-              {kelas.nama_kelas ?? kelas.nama_kelompok}
+              {kelas.nama_kelas ??
+                kelas.nama_kelompok ??
+                kelas.nama_booster_kelompok ??
+                kelas.nama_booster}
             </span>
             {!kelas.check_in_at && sesi.check_in_at && (
               <span className="text-[9px] italic text-gray-400">

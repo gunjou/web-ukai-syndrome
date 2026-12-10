@@ -1,0 +1,24 @@
+# web-ukai-syndrome — frontend admin (React CRA)
+
+Panel admin UKAI Syndrome: batch, kelas, kelompok, **booster**, jadwal, absensi, tukar jadwal, tryout, payroll, laporan. Juga memuat UI mentor & peserta lama (`Mentor.js`, `User.js`) — aplikasi mentor baru ada di `../web-ukai-mentor`.
+
+## Arsitektur
+- React 19 + CRA (`react-scripts`), react-router-dom 7, axios (`src/utils/Api.jsx`), Tailwind, react-toastify.
+- Backend: Flask `../api-ukai-syndrome` (lihat CLAUDE.md & `docs/BOOSTER.md` di sana untuk endpoint).
+- Route & guard: `src/App.js` (lazy route, `ProtectedRoute allow={[...]}`), menu: `src/components/admin/Header.jsx`.
+- Halaman admin: `src/pages/admin/` — booster di `DaftarBooster.jsx` + `booster/`; jadwal di `jadwal/` (label target: `jadwal/jadwalTarget.js`).
+
+## Aturan kerja (wajib)
+- **Konfirmasi dulu** sebelum apa pun yang mengubah kode/alur/data (edit, commit, uji yang menulis DB). Membaca file boleh.
+- Fitur yang sudah jalan tidak boleh berubah perilaku; perubahan baru dibuat sebagai fallback/cabang tambahan.
+- Jangan salin kode antar aplikasi (web-ukai-syndrome ↔ web-ukai-mentor ↔ web-ukai-peserta); memanggil API boleh.
+- Tidak menambah dependency tanpa persetujuan. Jangan tampilkan isi `.env`.
+- Data uji (prefix `__T…`) wajib dihapus permanen setelah uji (sisa 0).
+- Respons singkat, Bahasa Indonesia, **setiap respons diakhiri opsi langkah berikutnya** (1/2/3).
+- Setelah tiap tugas: perbarui `docs/PROGRESS.md` (Sekarang + Todo).
+
+## Perintah
+- Jalan: `npm start` (port 3000). Lint file: `npx eslint --no-eslintrc --parser-options=ecmaVersion:2022,sourceType:module,ecmaFeatures:{jsx:true} -c node_modules/eslint-config-react-app/index.js <file>`.
+
+## Urutan baca
+1. File ini. 2. `docs/PROGRESS.md`. 3. Status bersama fitur booster: `../api-ukai-syndrome/docs/PROGRESS.md`.
