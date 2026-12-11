@@ -3,6 +3,14 @@
 ## Produksi (VPS) — sejak 2026-12-11
 - **admin.ukaisyndrome.id** = versi baru: clone terpisah `~/Project/ukai-syndrome/web-ukai-admin`, nginx `/etc/nginx/sites-available/ukai-admin` (root `web-ukai-admin/build`, SPA fallback, HTTPS certbot).
 - **tmp.ukaisyndrome.id** = versi lama, **jangan disentuh**: folder `~/Project/ukai-syndrome/web-ukai-syndrome/build`, blok di file nginx `ukaisyndrome` (berisi juga landing & app).
+
+### Dua branch, dua domain
+| Domain | Folder VPS | Branch | Deploy |
+|---|---|---|---|
+| admin.ukaisyndrome.id | `web-ukai-admin` | `main` | `./deploy.sh` (di repo) |
+| tmp.ukaisyndrome.id | `web-ukai-syndrome` | `legacy` (dibuat dari `de5cad2`, sebelum restyle besar) | `./deploy.sh` milik VPS (tidak di-git): `reset --hard origin/legacy`, build ke `build-new` lalu tukar |
+- Perbaikan **tidak** otomatis menyeberang: bug di kedua versi → perbaiki di masing-masing branch (cherry-pick bila cocok).
+- Jangan merge `main` ke `legacy` atau sebaliknya; jangan jalankan deploy legacy dengan `origin/main` (tmp akan berubah jadi versi baru).
 - Keduanya memakai backend/DB yang sama. CORS Flask terbuka (`CORS(api)`), upload langsung ke domain API → nginx admin tidak perlu `client_max_body_size`.
 - `.env` di `web-ukai-admin` disalin dari folder lama (tidak di-git).
 - **Update:** `cd ~/Project/ukai-syndrome/web-ukai-admin && ./deploy.sh` (pull → npm ci → build ke `build-new` → cek URL lokal → tukar; nginx tidak perlu reload). Rollback: `mv build build-new && mv build-old build`.

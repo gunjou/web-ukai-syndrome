@@ -22,6 +22,9 @@ Panel admin UKAI Syndrome (**khusus admin**): batch, kelas, kelompok, **booster*
 - Respons singkat, Bahasa Indonesia, **setiap respons diakhiri opsi langkah berikutnya** (1/2/3).
 - Setelah tiap tugas: perbarui `docs/PROGRESS.md` (Sekarang + Todo).
 
+## Branch & deploy
+- `main` → admin.ukaisyndrome.id (versi baru). `legacy` → tmp.ukaisyndrome.id (versi lama, sebelum restyle). Kerja default di `main`; sentuh `legacy` hanya bila diminta. Rincian: `docs/DEPLOY.md`.
+
 ## Perintah
 - Jalan: `npm start` (port 3000). Lint file: `npx eslint --no-eslintrc --parser-options=ecmaVersion:2022,sourceType:module,ecmaFeatures:{jsx:true} -c node_modules/eslint-config-react-app/index.js <file>`.
 

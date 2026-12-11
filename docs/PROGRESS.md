@@ -1,7 +1,7 @@
 # Progres — web-ukai-syndrome (admin)
 
 ## Sekarang
-- **Live 2026-12-11:** admin.ukaisyndrome.id (clone `web-ukai-admin` di VPS), versi lama tetap di tmp.ukaisyndrome.id. Update pakai `./deploy.sh` (lihat `docs/DEPLOY.md`).
+- **Live 2026-12-11:** admin.ukaisyndrome.id (clone `web-ukai-admin` di VPS), versi lama tetap di tmp.ukaisyndrome.id. Update pakai `./deploy.sh` (lihat `docs/DEPLOY.md`). **Branch:** `main` = admin (versi baru), `legacy` = tmp (versi lama, dari `de5cad2`); perbaikan tidak menyeberang otomatis.
 - **Checkpoint 2026-12-11 (terbaru)** — di `origin/main` commit `1bd9f5d`: pemilih Bulan/Tanggal/Rentang/Jam seragam (`components/ui/MonthPicker.jsx`, `DatePicker.jsx`), Payroll rapi, login admin baru (gaya v2-landing, satu layar), `alert()` → toast. Login sungguhan sudah dicoba user: berhasil.
 - Logout sesi habis (`Api.jsx`: `/login?sesi=habis`, tanpa `alert()`, hanya hapus token+user; token rusak 422 `{msg}` juga logout) sudah di-commit **tanpa** URL lokal. ⚠️ Working tree `Api.jsx` tetap `http://127.0.0.1:5001` untuk dev → jangan di-commit.
 - **Langkah berikutnya:** (1) uji simpan Jadwal & Check-out pakai `__T` (sekalian 422 validasi tidak memicu logout) lalu hapus sampai 0; (2) deploy manual (`docs/DEPLOY.md`).
@@ -42,7 +42,7 @@
 - [x] Commit & push 2026-12-10
 - [x] Commit 2026-12-11 di branch `refactor/admin-only` (`4341f8c`, `4df0c1b`)
 - [x] Merge ke main + push 2026-12-11 (`c8fda67`)
-- [x] Deploy ke admin.ukaisyndrome.id 2026-12-11; `deploy.sh` dibuat (belum di-commit/dijalankan)
+- [x] Deploy ke admin.ukaisyndrome.id 2026-12-11; `deploy.sh` dibuat & sudah dijalankan OK (`6041f39`); branch `legacy` untuk tmp + deploy.sh VPS diperbarui ke `origin/legacy`
 - [ ] Ditunda, hanya bila client minta: tunggakan tryout booster, laporan/rekap tryout booster
 
 ## Selesai
