@@ -4,12 +4,12 @@
 - **Checkpoint 2026-12-11 (akhir)** — restyle admin (style saja, perilaku/API tetap) **selesai untuk semua grup menu**: Pengguna, Akademik, Konten, Jadwal & Kehadiran, **Keuangan & Laporan** (Payroll + Laporan + 5 modal, plus fix fungsi Laporan & uji unduh).
 - **Gaya terkunci:** `docs/UI-STYLE.md` § "Gaya modal & kartu jadwal" + `UI-STANDARD.md` §7a. Jangan buat variasi baru; pakai `Modal icon eyebrow`, `JadwalTicket`, `JadwalOption`/`DateChip`.
 - **2026-12-11 Admin-only + struktur feature-based** (branch `refactor/admin-only`): kode peserta/mentor (63 file) + 15 file mati dihapus, 24 dependency tak terpakai dicopot, `src/` disusun ulang (lihat CLAUDE.md § Struktur). Login non-admin ditolak. Build OK, 20 menu dicek di Chrome.
-- **Langkah persis berikutnya:** commit restrukturisasi di branch `refactor/admin-only` (tunggu perintah) → merge ke main → uji simpan Jadwal pakai `__T`.
+- **Langkah persis berikutnya:** merge `refactor/admin-only` ke main + push (tunggu perintah) → uji simpan Jadwal pakai `__T`. Commit: `4341f8c` (restyle), `4df0c1b` (admin-only + struktur).
 - Backup Payroll/Laporan sebelum restyle: `/private/tmp/claude-501/s/747759115385/scratchpad/backup_keuangan/` (bisa hilang saat reboot).
 - Cara uji: lint per file; Chrome 1440 + iframe 390px (`scrollWidth` ≤ 390 = aman); **tanpa simpan** di data real kecuali pakai `__T`.
 - Backup sesi sebelumnya: `/private/tmp/claude-501/s/250023180005/scratchpad/` (bisa hilang saat reboot).
 - ⚠️ `src/services/Api.jsx` = `http://127.0.0.1:5001` untuk dev lokal — **jangan ikut di-commit/deploy**.
-- ⚠️ Perubahan sejak push 2026-12-10 **belum di-commit**.
+- ⚠️ Sudah di-commit di branch `refactor/admin-only`, **belum di-merge/push**. `src/services/Api.jsx` versi di commit = `process.env`; URL lokal hanya di working tree.
 
 ## Todo
 ### Migrasi UI (lanjutan)
@@ -42,7 +42,8 @@
 
 ### Rilis
 - [x] Commit & push 2026-12-10
-- [ ] Commit perubahan 2026-12-10/11 (tunggu perintah user)
+- [x] Commit 2026-12-11 di branch `refactor/admin-only` (`4341f8c`, `4df0c1b`)
+- [ ] Merge ke main + push (tunggu perintah user)
 - [ ] Deploy (manual oleh user)
 - [ ] Ditunda, hanya bila client minta: tunggakan tryout booster, laporan/rekap tryout booster
 
