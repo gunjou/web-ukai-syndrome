@@ -1,9 +1,9 @@
 # web-ukai-syndrome — frontend admin (React CRA)
 
-Panel admin UKAI Syndrome (**khusus admin**): batch, kelas, kelompok, **booster**, jadwal, absensi, tukar jadwal, tryout, payroll, laporan. Mentor & peserta punya aplikasi sendiri (`../web-ukai-mentor`, `../web-ukai-peserta`); login akun non-admin ditolak di sini. Tanpa halaman beranda: setelah login → menu pertama (`adminHomePath` di `src/app/RedirectByRole.jsx`: nickname `tryout` → `/tryout`, lainnya → `/peserta`).
+Panel admin UKAI Syndrome (**khusus admin**): batch, kelas, kelompok, **booster**, jadwal, absensi, tukar jadwal, tryout, payroll, laporan. Mentor & peserta punya aplikasi sendiri (`../web-ukai-mentor`, `../web-ukai-peserta`); login akun non-admin ditolak di sini. Login (`features/auth/pages/LoginPage.jsx`) khusus admin; sesi habis → `/login?sesi=habis`. Tanpa halaman beranda: setelah login → menu pertama (`adminHomePath` di `src/app/RedirectByRole.jsx`: nickname `tryout` → `/tryout`, lainnya → `/peserta`).
 
 ## Arsitektur
-- React 19 + CRA (`react-scripts`), react-router-dom 7, axios (`src/services/Api.jsx`), Tailwind. Notifikasi/konfirmasi buatan sendiri: `src/components/ui/Notify.jsx` (`toast.*`, `confirm()`, `<Toaster/>` di App) — react-toastify tidak dipakai lagi.
+- React 19 + CRA (`react-scripts`), react-router-dom 7, axios (`src/services/Api.jsx`), Tailwind. Notifikasi/konfirmasi buatan sendiri: `src/components/ui/Notify.jsx` (`toast.*`, `confirm()`, `<Toaster/>` di App) — react-toastify tidak dipakai lagi. Tidak ada `alert()`/`confirm()` bawaan browser. Isian waktu: `DatePicker`/`DateRangePicker`/`TimePicker`/`MonthPicker` (`components/ui`).
 - Backend: Flask `../api-ukai-syndrome` (lihat CLAUDE.md & `docs/BOOSTER.md` di sana untuk endpoint).
 - Route & guard: `src/app/App.js` (lazy route, `ProtectedRoute allow={[...]}`), menu: `src/components/layout/Header.jsx`.
 - **UI: wajib ikut `docs/UI-STYLE.md` (gaya & keputusan) + `docs/UI-STANDARD.md` (aturan komponen)**; komponen `src/components/ui`, katalog `/komponen-ui`, status `docs/UI-ROADMAP.md`.

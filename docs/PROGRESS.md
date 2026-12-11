@@ -1,15 +1,12 @@
 # Progres — web-ukai-syndrome (admin)
 
 ## Sekarang
-- **Checkpoint 2026-12-11 (akhir)** — restyle admin (style saja, perilaku/API tetap) **selesai untuk semua grup menu**: Pengguna, Akademik, Konten, Jadwal & Kehadiran, **Keuangan & Laporan** (Payroll + Laporan + 5 modal, plus fix fungsi Laporan & uji unduh).
-- **Gaya terkunci:** `docs/UI-STYLE.md` § "Gaya modal & kartu jadwal" + `UI-STANDARD.md` §7a. Jangan buat variasi baru; pakai `Modal icon eyebrow`, `JadwalTicket`, `JadwalOption`/`DateChip`.
-- **2026-12-11 Admin-only + struktur feature-based** (branch `refactor/admin-only`): kode peserta/mentor (63 file) + 15 file mati dihapus, 24 dependency tak terpakai dicopot, `src/` disusun ulang (lihat CLAUDE.md § Struktur). Login non-admin ditolak. Build OK, 20 menu dicek di Chrome.
-- **Langkah persis berikutnya:** uji simpan Jadwal pakai `__T` → deploy (manual user, ikuti `docs/DEPLOY.md`). Sudah di `origin/main` (`c8fda67`).
-- Backup Payroll/Laporan sebelum restyle: `/private/tmp/claude-501/s/747759115385/scratchpad/backup_keuangan/` (bisa hilang saat reboot).
-- Cara uji: lint per file; Chrome 1440 + iframe 390px (`scrollWidth` ≤ 390 = aman); **tanpa simpan** di data real kecuali pakai `__T`.
-- Backup sesi sebelumnya: `/private/tmp/claude-501/s/250023180005/scratchpad/` (bisa hilang saat reboot).
-- ⚠️ `src/services/Api.jsx` = `http://127.0.0.1:5001` untuk dev lokal — **jangan ikut di-commit/deploy**.
-- ✅ Di-push ke origin/main 2026-12-11. `src/services/Api.jsx` versi di commit = `process.env`; URL lokal hanya di working tree (jangan di-commit).
+- **Checkpoint 2026-12-11 (terbaru)** — di `origin/main` commit `1bd9f5d`: pemilih Bulan/Tanggal/Rentang/Jam seragam (`components/ui/MonthPicker.jsx`, `DatePicker.jsx`), Payroll rapi, login admin baru (gaya v2-landing, satu layar), `alert()` → toast. Login sungguhan sudah dicoba user: berhasil.
+- Logout sesi habis (`Api.jsx`: `/login?sesi=habis`, tanpa `alert()`, hanya hapus token+user; token rusak 422 `{msg}` juga logout) sudah di-commit **tanpa** URL lokal. ⚠️ Working tree `Api.jsx` tetap `http://127.0.0.1:5001` untuk dev → jangan di-commit.
+- **Langkah berikutnya:** (1) uji simpan Jadwal & Check-out pakai `__T` (sekalian 422 validasi tidak memicu logout) lalu hapus sampai 0; (2) deploy manual (`docs/DEPLOY.md`).
+- Belum diuji simpan dengan pemilih tanggal/jam baru: form Jadwal, Check-out, Batch, Materi, Tryout (format kirim tetap `YYYY-MM-DD` / `HH:MM`).
+- **Gaya terkunci:** `docs/UI-STYLE.md` + `UI-STANDARD.md` (termasuk aturan MonthPicker/DatePicker/DateRangePicker/TimePicker). Jangan buat variasi baru.
+- Cara uji: lint per file; Chrome 1440 & 1280 (+ ≤500px); **tanpa simpan** di data real kecuali pakai `__T`.
 
 ## Todo
 ### Migrasi UI (lanjutan)

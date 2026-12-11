@@ -41,6 +41,7 @@ Baca ini + `docs/UI-STANDARD.md` (aturan pakai komponen) sebelum menyentuh UI. R
 - `Form.jsx`: Field, Input, Textarea, **Select** (listbox custom), SearchInput, **FilterSelect** (pil), SegmentedControl, Checkbox, Radio, Switch, FileInput, reactSelectStyles
 - `Dropdown.jsx`: Listbox (portal, flip ke atas, cari otomatis >8 opsi, keyboard ↑↓ Enter Esc) — dasar Select/FilterSelect
 - `Table.jsx`: **DataTable** (kolom deklaratif, loading/error/empty, kartu di mobile, sort, pagination), Table/Th/Td/Tr, Pagination
+- `DatePicker.jsx` (DatePicker, DateRangePicker, TimePicker) & `MonthPicker.jsx`: satu kalender/panel portal untuk semua isian waktu; tidak ada lagi `<input type="date|time|month">`.
 - `Button.jsx`, `Feedback.jsx` (Badge, paketTone, Alert, Spinner, LoadingState, EmptyState, Skeleton), `Overlay.jsx` (Modal `icon/eyebrow/nested`, ConfirmDialog, ModalShell `nested/bare`, DropdownMenu); kartu jadwal di `features/jadwal/components/GroupJadwalInfo.jsx` (JadwalTicket, JadwalOption, DateChip, TargetChips)
 - Panel dropdown standar: kartu putih polos, `rounded-2xl`, bayangan netral, hover `surface`, terpilih tebal + ✓ `accent-dark`.
 
@@ -69,3 +70,7 @@ Baca ini + `docs/UI-STANDARD.md` (aturan pakai komponen) sebelum menyentuh UI. R
 - `w-full` bawaan controlClass menang → pakai `!w-auto` bila perlu kontrol sempit.
 - Card `overflow-hidden` memotong dropdown → Listbox pakai portal.
 - Hot reload CSS kadang basi — reload penuh halaman.
+
+## Halaman login
+- Mengikuti gaya v2-landing (gaya saja, kode tidak disalin): latar `brand` + pola titik memudar, logo + "Syndrome Ukai", kartu putih `rounded-xl` berkepala "etiket" (label kecil kapital `accent-dark` + garis putus), tombol kuning `rounded-lg`. Satu layar tanpa scroll (`h-dvh`).
+- Isian email+password = satu grup bertumpuk; fokus = cincin kuning pada bingkai + label/ikon baris aktif `accent-dark`. **Tanpa** garis aksen di samping, tanpa jam/hiasan. Font Plus Jakarta Sans dipasang langsung (login di luar `.admin-page`). Copyright: "Outlook Project".

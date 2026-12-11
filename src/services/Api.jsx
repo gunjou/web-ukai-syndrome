@@ -55,6 +55,16 @@ Api.interceptors.response.use(
       return Promise.reject(error);
     }
 
+    // Token rusak / tanda tangan tidak valid: flask_jwt_extended menjawab 422 berisi { msg } saja.
+    // 422 lain dari aplikasi (validasi) selalu punya status/message → tidak boleh memicu logout.
+    const data = response?.data;
+    const isJwt422 =
+      response?.status === 422 && data && typeof data.msg === "string" && data.status === undefined && data.message === undefined;
+    if (isJwt422) {
+      handleForceLogout();
+      return Promise.reject(error);
+    }
+
     if (response?.status === 401) {
       const isExpired =
         response.data?.message?.includes("expired") ||
@@ -63,7 +73,7 @@ Api.interceptors.response.use(
       if (isExpired && !originalRequest._retry) {
         // ... logika refresh token Anda tetap di sini
       } else if (!originalRequest._retry) {
-        handleForceLogout("Sesi telah habis. Silakan login kembali.");
+        handleForceLogout();
       }
     }
 
@@ -75,18 +85,17 @@ Api.interceptors.response.use(
 // FORCE LOGOUT
 // ============================================================================
 
-const handleForceLogout = (message) => {
-  // Gunakan flag agar alert tidak muncul berkali-kali
-  // jika banyak request gagal bersamaan.
-
+const handleForceLogout = () => {
+  // Flag agar banyak request gagal bersamaan hanya memicu satu pengalihan.
   if (!window.isLoggingOut) {
     window.isLoggingOut = true;
 
-    alert(message);
+    // Hapus sesi saja; email yang diingat ("Ingat email saya") tetap ada.
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
 
-    localStorage.clear();
-
-    window.location.href = "/login";
+    // Pesan ditampilkan di kartu login (lihat LoginPage), bukan alert().
+    window.location.href = "/login?sesi=habis";
   }
 };
 
