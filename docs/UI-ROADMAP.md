@@ -11,11 +11,11 @@ Acuan (pola yang sudah teruji di sistem enterprise, bukan selera):
 ## Kondisi sekarang (temuan)
 | # | Masalah | Bukti |
 |---|---------|-------|
-| 1 | 18 menu tombol di header, membungkus 2 baris | `components/admin/Header.jsx` |
+| 1 | 18 menu tombol di header, membungkus 2 baris | `components/layout/Header.jsx` |
 | 2 | Warna tanpa makna: kuning = menu aktif & tombol tambah; latar merah bentrok dengan tombol hapus merah | screenshot /peserta |
 | 3 | Token brand di `tailwind.config.js` ada tapi hampir tak dipakai (1–5×) | grep |
 | 4 | 6 variasi radius, font Poppins didefinisikan tapi body pakai font sistem | grep, `index.css` |
-| 5 | Fokus keyboard dimatikan global (`:focus { outline: none !important }`) | `src/index.css` |
+| 5 | Fokus keyboard dimatikan global (`:focus { outline: none !important }`) | `src/styles/index.css` |
 | 6 | Tombol aksi tabel hanya ikon, tanpa label/tooltip | /peserta |
 | 7 | 2 library toast (toastify 69 file, hot-toast 7 file) → notifikasi beda rupa | grep |
 | 8 | ~79 file modal ditulis manual, tampilan tidak seragam | grep `fixed inset-0` |
@@ -84,7 +84,7 @@ Sudah `Modal`/`ModalShell` (19 file): halaman Pengguna, Akademik (Batch/Kelas/Pr
 **B. Bertoken, kerangka sendiri:** ✅ semua dipindah ke `ModalShell`/`Modal` (2026-12-11): BoosterFormModal, AnggotaPanel (bare), KelompokTab, DetailKelompok (bare 2xl), ImportKelompok, AssignKelas (bare nested), KelasMentor/KelasModul assign (nested), form DaftarKelompok (nested), UploadSoal (Modal nested), DeleteSoal → `confirm()`.
 
 **C. Sengaja khusus — biarkan:**
-`modal/EditTryoutModal.jsx` & `LihatSoalModal.jsx` & `SoalEditorParts.jsx` (lembar ujian layar penuh di HP), `jadwal/Daftarabsen.jsx` (form z-70 + preview foto/peta z-80, sudah sesuai aturan lapisan), overlay memuat di `DaftarMateri.jsx`/`DaftarModul.jsx` (bukan modal).
+`modal/EditTryoutModal.jsx` & `LihatSoalModal.jsx` & `SoalEditorParts.jsx` (lembar ujian layar penuh di HP), `features/jadwal/pages/Daftarabsen.jsx` (form z-70 + preview foto/peta z-80, sudah sesuai aturan lapisan), overlay memuat di `DaftarMateri.jsx`/`DaftarModul.jsx` (bukan modal).
 
 ## Fase 3 — Tabel data (dampak terbesar untuk admin, 3–5 hari)
 Mulai dari halaman Peserta sebagai contoh, lalu ke tabel lain:
@@ -105,13 +105,13 @@ Terapkan Fase 2–3 ke: Mentor → Batch/Kelas/Kelompok → Jadwal/Tukar Jadwal/
 - Hapus class Tailwind mati / warna tak bertoken yang tersisa.
 
 ## Di luar cakupan
-Dark mode, redesign UI mentor & peserta lama (`Mentor.js`, `User.js`), ganti library toast/modal, animasi baru.
+Dark mode, redesign UI mentor & peserta lama (`Mentor.js (dihapus 2026-12-11)`, `User.js (dihapus 2026-12-11)`), ganti library toast/modal, animasi baru.
 
 ## Cara verifikasi tiap fase
 Screenshot sebelum/sesudah per halaman, klik semua aksi utama (tambah, edit, hapus-batal, filter, paginasi) untuk memastikan perilaku sama.
 
 ## Palet warna resmi (v3, 2026-12-10) — ikut v2-landing-ukaisyndrome
-Sumber: `../v2-landing-ukaisyndrome/src/index.css` (@theme) → disalin ke `tailwind.config.js` dengan nama token yang sama, supaya satu brand lintas layanan. Warna dipakai **datar** (tanpa gradien), seperti landing.
+Sumber: `../v2-landing-ukaisyndrome/src/styles/index.css` (@theme) → disalin ke `tailwind.config.js` dengan nama token yang sama, supaya satu brand lintas layanan. Warna dipakai **datar** (tanpa gradien), seperti landing.
 
 | Token | Hex | Pakai untuk |
 |-------|-----|-------------|

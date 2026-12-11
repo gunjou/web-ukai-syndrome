@@ -13,7 +13,7 @@ Baca ini + `docs/UI-STANDARD.md` (aturan pakai komponen) sebelum menyentuh UI. R
 - Logo: `src/assets/logo-syndrome.svg` (dari v2-landing, `fill=currentColor`), polos tanpa tile. Nama brand: **"Syndrome Ukai"** (urutan ini).
 - Watermark logo putih opacity .07 di pojok sidebar/hero — user suka, pertahankan.
 
-## Palet (tailwind.config.js, sumber: `../v2-landing-ukaisyndrome/src/index.css`, flat)
+## Palet (tailwind.config.js, sumber: `../v2-landing-ukaisyndrome/src/styles/index.css`, flat)
 | Token | Hex | Pakai |
 |---|---|---|
 | brand / brand-dark | #a11d1d / #531d1d | sidebar, hero, identitas — bukan status |
@@ -24,14 +24,14 @@ Baca ini + `docs/UI-STANDARD.md` (aturan pakai komponen) sebelum menyentuh UI. R
 | surface / line | #f7f6f5 / #e9e6e3 | latar sheet, hover / border |
 | success / info / danger / warning (+50) | #16a34a / #2673c0 / #d02a3a / #c9690c | status & Badge |
 - Teks di atas merah: `#f3dada`/putih. **Teks putih di atas kuning dilarang** (kontras 1.9:1).
-- Focus ring global: outline 2px `#1c80f0` (`src/index.css`).
+- Focus ring global: outline 2px `#1c80f0` (`src/styles/index.css`).
 
 ## Layout "bingkai brand"
 - Sidebar merah 252px + hero merah = satu bingkai berbentuk L; sheet terang (`surface`, sudut kiri-atas membulat) dengan kartu yang menimpa hero (`-mt-12`).
 - Kategori menu sidebar: label kecil kapital pudar, jelas tidak bisa diklik. Menu aktif: pill kuning teks gelap, hover tetap kuning.
 - Halaman = tinggi layar (`h-[100dvh]`), hanya daftar yang scroll.
-- CSS penting (`src/index.css`): `body.has-admin-sidebar` (diset Header), padding-left 252px ≥1280px pada `#root > div`, `:where(...)` flow-root (spesifisitas 0 — jangan diubah, memperbaiki margin-collapse).
-- Halaman baru admin wajib masuk `isAdminRoute` di `src/App.js` (font + kelas `.admin-page`).
+- CSS penting (`src/styles/index.css`): `body.has-admin-sidebar` (diset Header), padding-left 252px ≥1280px pada `#root > div`, `:where(...)` flow-root (spesifisitas 0 — jangan diubah, memperbaiki margin-collapse).
+- Halaman baru admin wajib masuk `isAdminRoute` di `src/app/App.js` (font + kelas `.admin-page`).
 
 ## Breakpoint
 <768 HP: bar atas + drawer, data kartu 1 kolom · 768–1023 tablet tegak: kartu 2 kolom · 1024–1279: drawer, tabel rapat, kolom Aksi sticky kanan · ≥1280: sidebar tetap, tabel penuh. Semua otomatis lewat `AdminPage` + `DataTable`.
@@ -41,7 +41,7 @@ Baca ini + `docs/UI-STANDARD.md` (aturan pakai komponen) sebelum menyentuh UI. R
 - `Form.jsx`: Field, Input, Textarea, **Select** (listbox custom), SearchInput, **FilterSelect** (pil), SegmentedControl, Checkbox, Radio, Switch, FileInput, reactSelectStyles
 - `Dropdown.jsx`: Listbox (portal, flip ke atas, cari otomatis >8 opsi, keyboard ↑↓ Enter Esc) — dasar Select/FilterSelect
 - `Table.jsx`: **DataTable** (kolom deklaratif, loading/error/empty, kartu di mobile, sort, pagination), Table/Th/Td/Tr, Pagination
-- `Button.jsx`, `Feedback.jsx` (Badge, paketTone, Alert, Spinner, LoadingState, EmptyState, Skeleton), `Overlay.jsx` (Modal `icon/eyebrow/nested`, ConfirmDialog, ModalShell `nested/bare`, DropdownMenu); kartu jadwal di `pages/admin/jadwal/modal/GroupJadwalInfo.jsx` (JadwalTicket, JadwalOption, DateChip, TargetChips)
+- `Button.jsx`, `Feedback.jsx` (Badge, paketTone, Alert, Spinner, LoadingState, EmptyState, Skeleton), `Overlay.jsx` (Modal `icon/eyebrow/nested`, ConfirmDialog, ModalShell `nested/bare`, DropdownMenu); kartu jadwal di `features/jadwal/components/GroupJadwalInfo.jsx` (JadwalTicket, JadwalOption, DateChip, TargetChips)
 - Panel dropdown standar: kartu putih polos, `rounded-2xl`, bayangan netral, hover `surface`, terpilih tebal + ✓ `accent-dark`.
 
 ## Gaya modal & kartu jadwal (DIKUNCI 2026-12-11 — jangan buat variasi)

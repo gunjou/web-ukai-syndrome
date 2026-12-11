@@ -3,21 +3,20 @@
 ## Sekarang
 - **Checkpoint 2026-12-11 (akhir)** — restyle admin (style saja, perilaku/API tetap) **selesai untuk semua grup menu**: Pengguna, Akademik, Konten, Jadwal & Kehadiran, **Keuangan & Laporan** (Payroll + Laporan + 5 modal, plus fix fungsi Laporan & uji unduh).
 - **Gaya terkunci:** `docs/UI-STYLE.md` § "Gaya modal & kartu jadwal" + `UI-STANDARD.md` §7a. Jangan buat variasi baru; pakai `Modal icon eyebrow`, `JadwalTicket`, `JadwalOption`/`DateChip`.
-- **Langkah persis berikutnya:** commit (tanpa `Api.jsx`, tunggu perintah) → hapus file tak terpakai (`EditJadwalForm.jsx` + 5 halaman lama) → uji simpan Jadwal pakai `__T`.
+- **2026-12-11 Admin-only + struktur feature-based** (branch `refactor/admin-only`): kode peserta/mentor (63 file) + 15 file mati dihapus, 24 dependency tak terpakai dicopot, `src/` disusun ulang (lihat CLAUDE.md § Struktur). Login non-admin ditolak. Build OK, 20 menu dicek di Chrome.
+- **Langkah persis berikutnya:** commit restrukturisasi di branch `refactor/admin-only` (tunggu perintah) → merge ke main → uji simpan Jadwal pakai `__T`.
 - Backup Payroll/Laporan sebelum restyle: `/private/tmp/claude-501/s/747759115385/scratchpad/backup_keuangan/` (bisa hilang saat reboot).
 - Cara uji: lint per file; Chrome 1440 + iframe 390px (`scrollWidth` ≤ 390 = aman); **tanpa simpan** di data real kecuali pakai `__T`.
 - Backup sesi sebelumnya: `/private/tmp/claude-501/s/250023180005/scratchpad/` (bisa hilang saat reboot).
-- ⚠️ `src/utils/Api.jsx` = `http://127.0.0.1:5001` untuk dev lokal — **jangan ikut di-commit/deploy**.
+- ⚠️ `src/services/Api.jsx` = `http://127.0.0.1:5001` untuk dev lokal — **jangan ikut di-commit/deploy**.
 - ⚠️ Perubahan sejak push 2026-12-10 **belum di-commit**.
 
 ## Todo
 ### Migrasi UI (lanjutan)
-- [ ] Hapus `jadwal/modal/EditJadwalForm.jsx` (v1, tak diimpor)
 - [ ] Uji simpan Jadwal pakai `__T`: Tambah manual, Import bulk + rollback, Edit satuan, Edit Group, Reschedule ×2, Switch ×2, Lampiran (lampirkan/lepas/buat)
 - [x] Keuangan & Laporan: Payroll, Laporan (2026-12-11)
 - [x] `window.confirm`/`alert` di halaman aktif sudah habis (2026-12-11); sisa hanya di 5 file tak diimpor di bawah
 - [x] Spinner lama → skeleton (Payroll, Laporan) 2026-12-11
-- [ ] Hapus halaman tak diimpor: `pages/admin/SoalPage.jsx`, `MateriPage.jsx`, `PendaftaranPage.jsx`, `PaketPage.jsx`, `VideoPage.jsx` (tak ada import di `src`) — perlu persetujuan
 - [ ] Halaman booster belum ber-font admin (payroll sudah di `isAdminRoute`)
 - [ ] Hapus `public/mockup-*.html` & `public/mockup-logo.svg` sebelum deploy
 
@@ -48,6 +47,7 @@
 - [ ] Ditunda, hanya bila client minta: tunggakan tryout booster, laporan/rekap tryout booster
 
 ## Selesai
+- 2026-12-11 Admin-only: hapus `User.js`, `Mentor.js`, `pages/users|mentor`, `components/users|mentor`, 5 halaman lama, `EditJadwalForm.jsx`, util/CSS mati; ProtectedRoute/RedirectByRole/Login khusus admin; struktur `app/ components/ features/ services/ hooks/ styles/`; dependency 39→14.
 - 2026-12-11 Uji unduh OK: Laporan Excel (2 sheet, 13 baris) & PDF, Payroll rekap XLSX & slip PDF. Fix ringkasan export Laporan: rata-rata/tertinggi/terendah tanpa pengerjaan ongoing.
 - 2026-12-11 Fix Laporan: tanggal akhir inklusif (kirim `23:59:59`), Filter pakai draf (berlaku saat Terapkan), Reset lengkap + tutup modal, export & ringkasan ikut pencarian, Rekap ambil peserta dari data halaman (dulu muat semua ±192rb baris), Statistik/Leaderboard otomatis pilih tryout dari filter.
 - 2026-12-11 **Keuangan & Laporan**: Payroll (StatCard honor, DataTable, avatar inisial, footer total) + Detail Payroll → `Modal` 2xl (DateChip, Badge status dari `STATUS_SESI.tone`); Laporan (DataTable, menu "Lainnya", badge jumlah filter, `confirm()`/toast ganti `window.confirm`/`alert`) + 4 modal → `Modal` (Filter, Rekap, Leaderboard tanpa emoji/gradien/framer-motion, Statistik + modal pilihan jawaban `nested`, warna grafik dari token). Dicek 1440 & 390px.
