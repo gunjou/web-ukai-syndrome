@@ -8,19 +8,6 @@ import { getErrorMessage, formatDate } from "./boosterShared";
 
 // Konfigurasi relasi booster: endpoint backend sama polanya (GET/POST /booster/<id>/<jenis>, DELETE /booster/<jenis>/<id_relasi>)
 export const RELASI = {
-  mentor: {
-    label: "Mentor",
-    key: "id_mentor",
-    rowId: "id_booster_mentor",
-    optionsUrl: "/mentor?page=1&limit=999",
-    optionId: "id_user",
-    optionLabel: (item) => `${item.nama}${item.email ? ` (${item.email})` : ""}`,
-    columns: [
-      ["Nama", (row) => row.nama],
-      ["Nickname", (row) => row.nickname || "-"],
-      ["Email", (row) => row.email || "-"],
-    ],
-  },
   modul: {
     label: "Modul",
     key: "id_modul",

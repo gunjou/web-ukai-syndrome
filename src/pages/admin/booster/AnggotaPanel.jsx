@@ -8,7 +8,7 @@ import { getErrorMessage } from "./boosterShared";
 
 /**
  * Daftar anggota + pemilih "peserta tersedia" (pilih banyak lalu tambahkan).
- * Dipakai untuk peserta booster dan anggota kelompok booster.
+ * Dipakai untuk peserta booster.
  * - rows: anggota saat ini; rowIdKey: id baris relasi untuk DELETE
  * - tersediaUrl / assignUrl / deleteUrl(row): endpoint
  * - pindahKey: field "<nama tempat saat ini>" pada peserta tersedia (akan dipindah)

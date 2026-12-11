@@ -82,7 +82,7 @@ const DaftarBooster = () => {
 
   const handleDelete = (booster) => {
     ConfirmToast(
-      `Hapus booster "${booster.nama_booster}" beserta seluruh peserta, kelompok, mentor, modul, dan tryout-nya?`,
+      `Hapus booster "${booster.nama_booster}" beserta seluruh peserta, modul, dan tryout-nya?`,
       async () => {
         try {
           await Api.delete(`/booster/${booster.id_booster}`);
@@ -308,7 +308,7 @@ const DaftarBooster = () => {
         <ImportKelompokModal
           resource="booster"
           title="Import Peserta Booster"
-          columnHint="Kolom wajib: nama_booster dan email. nama_kelompok opsional (kelompok booster)."
+          columnHint="Kolom wajib: nama_booster dan email."
           batchData={batchData}
           onClose={() => setShowImportModal(false)}
           onSuccess={() => {

@@ -4,14 +4,11 @@ import { toast } from "react-toastify";
 import Header from "../../../components/admin/Header.jsx";
 import Api from "../../../utils/Api.jsx";
 import AnggotaPanel from "./AnggotaPanel.jsx";
-import KelompokTab from "./KelompokTab.jsx";
 import RelasiTab from "./RelasiTab.jsx";
 import { getErrorMessage } from "./boosterShared";
 
 const TABS = [
   ["peserta", "Peserta"],
-  ["kelompok", "Kelompok"],
-  ["mentor", "Mentor"],
   ["modul", "Modul"],
   ["tryout", "Tryout"],
 ];
@@ -100,8 +97,7 @@ const DetailBooster = () => {
                   onChanged={loadBooster}
                 />
               )}
-              {activeTab === "kelompok" && <KelompokTab idBooster={idBooster} />}
-              {["mentor", "modul", "tryout"].includes(activeTab) && (
+              {["modul", "tryout"].includes(activeTab) && (
                 <RelasiTab key={activeTab} idBooster={idBooster} jenis={activeTab} />
               )}
             </div>

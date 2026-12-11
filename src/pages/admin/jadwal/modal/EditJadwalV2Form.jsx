@@ -3,13 +3,13 @@ import { AiOutlineClose } from "react-icons/ai";
 import { toast } from "react-toastify";
 
 import Api from "../../../../utils/Api";
-import BoosterTargetFields, { useBoosterMentorOptions } from "../BoosterTargetFields.jsx";
+import BoosterTargetFields from "../BoosterTargetFields.jsx";
 
 // ========================================================================
 // MODAL - EDIT 1 JADWAL (v2)
 // Bisa ganti tipe pertemuan & target:
 // - ONLINE  -> Kelas, Kelas Private, atau Booster
-// - OFFLINE -> Kelompok, Kelas Private, Booster, atau Kelompok Booster
+// - OFFLINE -> Kelompok, Kelas Private, atau Booster
 //   (Kelas tetap muncul untuk jadwal OFFLINE lama yang memakai kelas)
 // Endpoint: GET/PUT /jadwal/v2/:id
 // ========================================================================
@@ -19,10 +19,9 @@ const TARGET_LABEL = {
   KELOMPOK: "Kelompok",
   PRIVATE: "Kelas Private",
   BOOSTER: "Booster",
-  BOOSTER_KELOMPOK: "Kelompok Booster",
 };
 
-const isBoosterKind = (kind) => kind === "BOOSTER" || kind === "BOOSTER_KELOMPOK";
+const isBoosterKind = (kind) => kind === "BOOSTER";
 
 const toTime = (value) => (value ? String(value).substring(0, 5) : "");
 
@@ -35,7 +34,6 @@ const extractRows = (payload) => {
 
 const getTargetKindFromData = (data) => {
   if (data?.id_mentorship) return "PRIVATE";
-  if (data?.id_booster_kelompok) return "BOOSTER_KELOMPOK";
   if (data?.id_booster) return "BOOSTER";
   if (data?.id_kelompok) return "KELOMPOK";
   return "KELAS";
@@ -69,7 +67,7 @@ const EditJadwalV2Form = ({
     type_pertemuan: initialData?.type_pertemuan || "ONLINE",
     target_kind: getTargetKindFromData(initialData),
     target_id: "",
-    // booster terpilih (untuk BOOSTER = target_id; untuk BOOSTER_KELOMPOK = induk kelompok)
+    // booster terpilih (sama dengan target_id untuk BOOSTER)
     id_booster: "",
     id_mentor: initialData?.id_mentor || "",
     tanggal: initialData?.tanggal || "",
@@ -119,17 +117,6 @@ const EditJadwalV2Form = ({
       if (data) {
         const kind = getTargetKindFromData(data);
 
-        // Kelompok booster: ambil booster induknya untuk mengisi pilihan booster
-        let idBoosterInduk = data.id_booster || "";
-        if (kind === "BOOSTER_KELOMPOK") {
-          try {
-            const kelompokRes = await Api.get(`/booster/kelompok/${data.id_booster_kelompok}`);
-            idBoosterInduk = kelompokRes.data?.data?.id_booster || "";
-          } catch (error) {
-            console.error("Gagal memuat kelompok booster:", error);
-          }
-        }
-
         setOriginalKind(kind);
         setFormData({
           type_pertemuan: data.type_pertemuan || "ONLINE",
@@ -141,11 +128,9 @@ const EditJadwalV2Form = ({
                 ? data.id_kelompok
                 : kind === "BOOSTER"
                   ? data.id_booster
-                  : kind === "BOOSTER_KELOMPOK"
-                    ? data.id_booster_kelompok
                     : data.id_paketkelas) || "",
           ),
-          id_booster: String(idBoosterInduk || ""),
+          id_booster: String(data.id_booster || ""),
           id_mentor: data.id_mentor || "",
           tanggal: data.tanggal || "",
           waktu_mulai: toTime(data.waktu_mulai),
@@ -168,7 +153,7 @@ const EditJadwalV2Form = ({
   const targetKinds = useMemo(() => {
     if (formData.type_pertemuan === "ONLINE") return ["KELAS", "PRIVATE", "BOOSTER"];
 
-    const kinds = ["KELOMPOK", "PRIVATE", "BOOSTER", "BOOSTER_KELOMPOK"];
+    const kinds = ["KELOMPOK", "PRIVATE", "BOOSTER"];
     if (originalKind === "KELAS") kinds.splice(1, 0, "KELAS");
     return kinds;
   }, [formData.type_pertemuan, originalKind]);
@@ -222,13 +207,8 @@ const EditJadwalV2Form = ({
     fetchMentor();
   }, [mentorKelasId]);
 
-  // Target booster: mentor dibatasi ke mentor booster tsb
-  const boosterMentorOptions = useBoosterMentorOptions(
-    isBoosterKind(formData.target_kind) ? formData.id_booster : "",
-  );
-  const visibleMentorOptions = isBoosterKind(formData.target_kind)
-    ? boosterMentorOptions || []
-    : mentorOptions;
+  // Booster: semua mentor bisa mengajar (seperti kelompok)
+  const visibleMentorOptions = mentorOptions;
 
   // ========================================================================
   // HANDLER
@@ -257,8 +237,8 @@ const EditJadwalV2Form = ({
         type === "ONLINE"
           ? ["KELAS", "PRIVATE", "BOOSTER"]
           : originalKind === "KELAS"
-            ? ["KELOMPOK", "KELAS", "PRIVATE", "BOOSTER", "BOOSTER_KELOMPOK"]
-            : ["KELOMPOK", "PRIVATE", "BOOSTER", "BOOSTER_KELOMPOK"];
+            ? ["KELOMPOK", "KELAS", "PRIVATE", "BOOSTER"]
+            : ["KELOMPOK", "PRIVATE", "BOOSTER"];
       const keepTarget = allowed.includes(prev.target_kind);
 
       return {
@@ -278,9 +258,8 @@ const EditJadwalV2Form = ({
         : {
             ...prev,
             target_kind: kind,
-            // Booster -> Kelompok Booster: booster terpilih dipertahankan
-            target_id: kind === "BOOSTER" && isBoosterKind(prev.target_kind) ? prev.id_booster : "",
-            id_booster: isBoosterKind(kind) ? prev.id_booster : "",
+            target_id: "",
+            id_booster: "",
           },
     );
     clearError("target_id");
@@ -289,14 +268,7 @@ const EditJadwalV2Form = ({
   const handleBoosterChange = (changes) => {
     setFormData((prev) => {
       const idBooster = changes.id_booster ?? prev.id_booster;
-      return {
-        ...prev,
-        id_booster: idBooster,
-        target_id:
-          prev.target_kind === "BOOSTER"
-            ? idBooster
-            : changes.id_booster_kelompok ?? (changes.id_booster !== undefined ? "" : prev.target_id),
-      };
+      return { ...prev, id_booster: idBooster, target_id: idBooster };
     });
     clearError("target_id", "id_mentor");
   };
@@ -326,13 +298,6 @@ const EditJadwalV2Form = ({
 
     if (!formData.target_id) {
       newErrors.target_id = `${TARGET_LABEL[formData.target_kind]} harus dipilih`;
-    }
-    if (
-      isBoosterKind(formData.target_kind) &&
-      boosterMentorOptions &&
-      !boosterMentorOptions.some((m) => String(m.id_user) === String(formData.id_mentor))
-    ) {
-      newErrors.id_mentor = "Mentor harus terdaftar di booster ini";
     }
     if (!formData.id_mentor) newErrors.id_mentor = "Mentor harus dipilih";
     if (!formData.tanggal) newErrors.tanggal = "Tanggal harus diisi";
@@ -369,7 +334,6 @@ const EditJadwalV2Form = ({
         id_kelompok: formData.target_kind === "KELOMPOK" ? targetId : null,
         id_mentorship: formData.target_kind === "PRIVATE" ? targetId : null,
         id_booster: formData.target_kind === "BOOSTER" ? targetId : null,
-        id_booster_kelompok: formData.target_kind === "BOOSTER_KELOMPOK" ? targetId : null,
         id_mentor: parseInt(formData.id_mentor, 10),
         type_pertemuan: formData.type_pertemuan,
         tanggal: formData.tanggal,
@@ -488,17 +452,9 @@ const EditJadwalV2Form = ({
               {/* TARGET */}
               {isBoosterKind(formData.target_kind) ? (
                 <BoosterTargetFields
-                  kind={formData.target_kind}
                   idBooster={formData.id_booster}
-                  idBoosterKelompok={
-                    formData.target_kind === "BOOSTER_KELOMPOK" ? formData.target_id : ""
-                  }
                   onChange={handleBoosterChange}
-                  errors={
-                    formData.target_kind === "BOOSTER"
-                      ? { id_booster: errors.target_id }
-                      : { id_booster_kelompok: errors.target_id }
-                  }
+                  errors={{ id_booster: errors.target_id }}
                 />
               ) : (
               <div>
