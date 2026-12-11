@@ -1,5 +1,13 @@
 # Checklist deploy — web-ukai-syndrome (admin)
 
+## Produksi (VPS) — sejak 2026-12-11
+- **admin.ukaisyndrome.id** = versi baru: clone terpisah `~/Project/ukai-syndrome/web-ukai-admin`, nginx `/etc/nginx/sites-available/ukai-admin` (root `web-ukai-admin/build`, SPA fallback, HTTPS certbot).
+- **tmp.ukaisyndrome.id** = versi lama, **jangan disentuh**: folder `~/Project/ukai-syndrome/web-ukai-syndrome/build`, blok di file nginx `ukaisyndrome` (berisi juga landing & app).
+- Keduanya memakai backend/DB yang sama. CORS Flask terbuka (`CORS(api)`), upload langsung ke domain API → nginx admin tidak perlu `client_max_body_size`.
+- `.env` di `web-ukai-admin` disalin dari folder lama (tidak di-git).
+- **Update:** `cd ~/Project/ukai-syndrome/web-ukai-admin && ./deploy.sh` (pull → npm ci → build ke `build-new` → cek URL lokal → tukar; nginx tidak perlu reload). Rollback: `mv build build-new && mv build-old build`.
+
+
 Deploy manual (repo tidak punya Docker/CI). Hasil build = folder statis `build/`.
 
 ## 1. Sebelum build
