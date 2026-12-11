@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { FiEdit2 } from "react-icons/fi";
-import { Modal, Button, Field, Input, Textarea, Select, Alert, toast } from "../../../components/ui";
+import { TimePicker, DatePicker, Modal, Button, Field, Input, Textarea, Select, Alert, toast } from "../../../components/ui";
 
 import Api from "../../../services/Api";
 import GroupJadwalInfo from "./GroupJadwalInfo.jsx";
@@ -143,15 +143,15 @@ const EditGroupJadwalModal = ({ setShowModal, fetchJadwal, group }) => {
         </Field>
 
         <Field label="Tanggal" required error={errors.tanggal} htmlFor="eg-tanggal">
-          <Input id="eg-tanggal" type="date" name="tanggal" value={formData.tanggal} onChange={handleInputChange} invalid={!!errors.tanggal} />
+          <DatePicker id="eg-tanggal" name="tanggal" value={formData.tanggal} onChange={handleInputChange} invalid={!!errors.tanggal} />
         </Field>
 
         <div className="grid grid-cols-2 gap-3">
           <Field label="Waktu mulai" required error={errors.waktu_mulai} htmlFor="eg-mulai">
-            <Input id="eg-mulai" type="time" name="waktu_mulai" value={formData.waktu_mulai} onChange={handleInputChange} invalid={!!errors.waktu_mulai} />
+            <TimePicker id="eg-mulai" name="waktu_mulai" value={formData.waktu_mulai} onChange={handleInputChange} invalid={!!errors.waktu_mulai} />
           </Field>
           <Field label="Waktu selesai" required error={errors.waktu_selesai} htmlFor="eg-selesai">
-            <Input id="eg-selesai" type="time" name="waktu_selesai" value={formData.waktu_selesai} onChange={handleInputChange} invalid={!!errors.waktu_selesai} />
+            <TimePicker id="eg-selesai" name="waktu_selesai" value={formData.waktu_selesai} onChange={handleInputChange} invalid={!!errors.waktu_selesai} />
           </Field>
         </div>
 

@@ -3,7 +3,7 @@ import { FiDownload, FiFileText } from "react-icons/fi";
 import {
   Modal,
   Button,
-  Input,
+  MonthPicker,
   Badge,
   Alert,
   StatCard,
@@ -181,10 +181,7 @@ const DetailPayrollModal = ({ open, onClose, idMentor, namaMentor, bulanAwal }) 
     >
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <label className="flex items-center gap-2">
-            <span className="text-[13px] font-semibold text-fg-muted">Periode</span>
-            <Input type="month" value={bulanAktif} onChange={(e) => setBulan(e.target.value)} className="!w-auto" />
-          </label>
+          <MonthPicker value={bulanAktif} onChange={(e) => setBulan(e.target.value)} label="Periode payroll" />
           {ringkasan && !loading && (
             <div className="flex flex-wrap gap-1.5">
               {STATUS_SESI.map((status) => (

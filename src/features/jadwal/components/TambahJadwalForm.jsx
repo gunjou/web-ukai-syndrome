@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { FiPlus } from "react-icons/fi";
 import { FiDownload, FiFileText, FiX } from "react-icons/fi";
-import {
+import { TimePicker, DatePicker,
   Modal, Button, IconButton, Field, Input, Textarea, Select, SegmentedControl, Badge, Alert, StatCard,
   Table, Th, Td, Tr, Skeleton, SkeletonText, toast,
 } from "../../../components/ui";
@@ -719,15 +719,15 @@ const TambahJadwalForm = ({
               </Field>
 
               <Field label="Tanggal" required error={errors.tanggal} htmlFor="tj-tanggal">
-                <Input id="tj-tanggal" type="date" name="tanggal" value={formData.tanggal} onChange={handleInputChange} invalid={!!errors.tanggal} />
+                <DatePicker id="tj-tanggal" name="tanggal" value={formData.tanggal} onChange={handleInputChange} invalid={!!errors.tanggal} />
               </Field>
 
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Waktu mulai" required error={errors.waktu_mulai} htmlFor="tj-mulai">
-                  <Input id="tj-mulai" type="time" name="waktu_mulai" value={formData.waktu_mulai} onChange={handleInputChange} invalid={!!errors.waktu_mulai} />
+                  <TimePicker id="tj-mulai" name="waktu_mulai" value={formData.waktu_mulai} onChange={handleInputChange} invalid={!!errors.waktu_mulai} />
                 </Field>
                 <Field label="Waktu selesai" required error={errors.waktu_selesai} htmlFor="tj-selesai">
-                  <Input id="tj-selesai" type="time" name="waktu_selesai" value={formData.waktu_selesai} onChange={handleInputChange} invalid={!!errors.waktu_selesai} />
+                  <TimePicker id="tj-selesai" name="waktu_selesai" value={formData.waktu_selesai} onChange={handleInputChange} invalid={!!errors.waktu_selesai} />
                 </Field>
               </div>
 

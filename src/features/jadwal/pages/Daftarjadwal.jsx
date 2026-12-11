@@ -10,8 +10,8 @@ import { AiOutlinePlus, AiOutlineSwap } from "react-icons/ai";
 import { BsTrash3 } from "react-icons/bs";
 import { LuCalendarClock, LuChevronRight, LuLayers, LuPaperclip, LuPencil } from "react-icons/lu";
 import { MdOutlineHistory } from "react-icons/md";
-import {
-  AdminPage, PageHero, PageSheet, Card, Toolbar, SearchInput, FilterSelect, SegmentedControl, Input, Switch, Button, IconButton,
+import { DateRangePicker, MonthPicker,
+  AdminPage, PageHero, PageSheet, Card, Toolbar, SearchInput, FilterSelect, SegmentedControl, Switch, Button, IconButton,
   DataTable, Badge, toast,
 } from "../../../components/ui";
 
@@ -450,27 +450,6 @@ const DaftarJadwal = () => {
     setFilterMonth(event.target.value);
   };
 
-  const handleStartDateChange = (event) => {
-    const startDate = event.target.value;
-
-    setFilterStartDate(startDate);
-
-    if (filterEndDate && startDate > filterEndDate) {
-      setFilterEndDate("");
-    }
-  };
-
-  const handleEndDateChange = (event) => {
-    const endDate = event.target.value;
-
-    if (filterStartDate && endDate < filterStartDate) {
-      toast.warning("Tanggal akhir tidak boleh lebih kecil dari tanggal awal.");
-      return;
-    }
-
-    setFilterEndDate(endDate);
-  };
-
   // ========================================================================
   // RESET FILTER
   // ========================================================================
@@ -831,20 +810,19 @@ const DaftarJadwal = () => {
               ]}
             />
             {periodMode === "month" ? (
-              <Input type="month" value={filterMonth} onChange={handleMonthChange} aria-label="Bulan" className="w-full sm:w-44" />
+              <MonthPicker value={filterMonth} onChange={handleMonthChange} label="Bulan jadwal" className="w-full sm:w-auto" />
             ) : (
-              <div className="flex w-full items-center gap-2 sm:w-auto">
-                <Input type="date" value={filterStartDate} onChange={handleStartDateChange} aria-label="Tanggal awal" className="min-w-0 flex-1 sm:w-[9.5rem] sm:flex-none" />
-                <span className="text-xs text-fg-subtle">s/d</span>
-                <Input
-                  type="date"
-                  value={filterEndDate}
-                  min={filterStartDate || undefined}
-                  onChange={handleEndDateChange}
-                  aria-label="Tanggal akhir"
-                  className="min-w-0 flex-1 sm:w-[9.5rem] sm:flex-none"
-                />
-              </div>
+              <DateRangePicker
+                start={filterStartDate}
+                end={filterEndDate}
+                onChange={(s, e) => {
+                  setFilterStartDate(s);
+                  setFilterEndDate(e);
+                }}
+                label="Rentang jadwal"
+                placeholder="Pilih rentang"
+                className="w-full sm:w-auto"
+              />
             )}
             <span title="Aktif: jadwal yang belum selesai tampil lebih dulu, lalu yang sudah selesai. Nonaktif: urut kronologis.">
               <Switch checked={sortUpcoming} onChange={setSortUpcoming} label="Upcoming" />

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { FiRepeat, FiEye, FiRefreshCw, FiCalendar, FiClock, FiMessageSquare } from "react-icons/fi";
 import { Navigate } from "react-router-dom";
 
-import {
+import { DateRangePicker,
   AdminPage, PageHero, PageSheet, Card, Toolbar, Tabs, FilterSelect, Input, Button, IconButton, DataTable, Badge, Alert, Modal,
   Skeleton, SkeletonText,
 } from "../../../components/ui";
@@ -448,11 +448,13 @@ const PertukaranJadwalAdmin = () => {
                   <option value="">Semua</option>
                   {ACTIONS.map((action) => <option key={action} value={action}>{action}</option>)}
                 </FilterSelect>
-                <div className="flex w-full items-center gap-2 sm:w-auto">
-                  <Input type="date" value={filterForm.start_date || ""} onChange={setField("start_date")} aria-label="Dari tanggal" className="min-w-0 flex-1 sm:w-[9.5rem] sm:flex-none" />
-                  <span className="text-xs text-fg-subtle">s/d</span>
-                  <Input type="date" value={filterForm.end_date || ""} onChange={setField("end_date")} aria-label="Sampai tanggal" className="min-w-0 flex-1 sm:w-[9.5rem] sm:flex-none" />
-                </div>
+                <DateRangePicker
+                  start={filterForm.start_date || ""}
+                  end={filterForm.end_date || ""}
+                  onChange={(s, e) => setFilterForm({ ...filterForm, start_date: s, end_date: e })}
+                  label="Rentang tanggal"
+                  className="w-full sm:w-auto"
+                />
               </>
             )}
           </Toolbar>

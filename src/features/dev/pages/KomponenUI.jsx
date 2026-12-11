@@ -2,7 +2,8 @@ import { useState } from "react";
 import ReactSelect from "react-select";
 import { FiEdit2, FiTrash2, FiPlus, FiDownload, FiEye, FiPrinter, FiMoreHorizontal, FiRefreshCw } from "react-icons/fi";
 import Header from "../../../components/layout/Header";
-import {
+import { TimePicker,
+  DatePicker,
   Button, IconButton, Field, Input, Textarea, Select, SearchInput, FilterSelect, SegmentedControl, StatusSelect, Checkbox, Radio, Switch, FileInput, reactSelectStyles,
   Badge, paketTone, Alert, Spinner, Skeleton, toast, confirm as confirmDialog, SkeletonText, TableSkeleton, CardSkeleton,
   PageHero, PageSheet, Card, CardHeader, Toolbar, Tabs, StatCard,
@@ -36,6 +37,8 @@ const Row = ({ children }) => <div className="flex flex-wrap items-center gap-3"
 export default function KomponenUI() {
   const [tab, setTab] = useState("aktif");
   const [page, setPage] = useState(1);
+  const [tgl, setTgl] = useState("");
+  const [jam, setJam] = useState("08:00");
   const [limit, setLimit] = useState(20);
   const [sw, setSw] = useState(true);
   const [st, setSt] = useState("open");
@@ -114,8 +117,8 @@ export default function KomponenUI() {
             <Field label="Kelas (react-select)">
               <ReactSelect styles={reactSelectStyles} isMulti placeholder="Pilih kelas…" options={[{ value: 1, label: "Dislokasi" }, { value: 2, label: "Alzheimer" }]} />
             </Field>
-            <Field label="Tanggal" htmlFor="k-tgl"><Input id="k-tgl" type="date" /></Field>
-            <Field label="Jam" htmlFor="k-jam"><Input id="k-jam" type="time" /></Field>
+            <Field label="Tanggal" htmlFor="k-tgl"><DatePicker id="k-tgl" value={tgl} onChange={(e) => setTgl(e.target.value)} /></Field>
+            <Field label="Jam" htmlFor="k-jam"><TimePicker id="k-jam" value={jam} onChange={(e) => setJam(e.target.value)} /></Field>
             <Field label="Password" hint="Default: 123456" htmlFor="k-pw"><Input id="k-pw" disabled defaultValue="123456" /></Field>
             <Field label="Upload file" hint="CSV / XLSX, maks 5 MB"><FileInput /></Field>
             <Field label="Catatan" className="md:col-span-2" htmlFor="k-cat"><Textarea id="k-cat" placeholder="Tulis catatan…" /></Field>

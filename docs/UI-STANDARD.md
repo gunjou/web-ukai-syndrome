@@ -40,6 +40,10 @@ Mobile: search & FilterSelect selebar layar (bertumpuk), SegmentedControl bisa d
 | Filter daftar | `FilterSelect` |
 | Ubah status langsung di baris tabel (Open/Hold/Close) | `StatusSelect` — pil berwarna, `options: [{ value, label, tone: success/warning/danger/neutral }]`, `onChange(e)` → `e.target.value`; perubahan tetap lewat `confirm()` bila berdampak |
 | Daftar aksi (Export, Cetak, Hapus massal) | `DropdownMenu` (aksi berbahaya `tone: "danger"` di paling bawah) |
+| Pilih bulan/periode (`YYYY-MM`) | `MonthPicker` — ‹ Bulan Tahun › + panel grid 12 bulan & "Bulan ini"; `onChange(e)` → `e.target.value`. Jangan `<input type="month">` |
+| Tanggal (form & filter 1 hari) | `DatePicker` — gaya Input (`variant="field"`) atau pil toolbar (`variant="pill"`); kalender sama dengan rentang; `onChange(e)` → `e.target.name/value`; `required` tetap divalidasi form. Jangan `<input type="date">` |
+| Jam (`HH:MM`) | `TimePicker` — bisa diketik (`0830`, `8.30`, `13:30`; Enter/blur menyimpan, salah → kembali ke nilai lama) atau panel kolom Jam + Menit (ikon jam / ↓) (`step` default 5, check-out `step={1}`); `onChange(e)` → `e.target.name/value`. Jangan `<input type="time">` |
+| Filter rentang tanggal | `DateRangePicker` — pil + kalender (klik awal lalu akhir) + preset; `onChange(start, end)`, "" saat dihapus. Jangan 2 `<input type="date">` |
 
 Semua dropdown (`Select`, `FilterSelect`, `DropdownMenu`) memakai panel yang sama: kartu putih membulat polos (tanpa garis/aksen warna), opsi di-hover tersorot `surface`, opsi terpilih teks tebal `fg` + ✓ `accent-dark`. **Merah tidak dipakai untuk status aktif/terpilih** (merah = error/bahaya); filter aktif = `accent-50` + border kuning. Panel muncul lewat portal (tidak terpotong kartu), membuka ke atas bila ruang bawah sempit, > 8 opsi otomatis ada kolom cari. Keyboard: ↑ ↓ Enter Esc. Jangan pakai `<select>` bawaan browser di halaman yang sudah dimigrasi.
 

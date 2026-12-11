@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { FiCheck, FiFilter } from "react-icons/fi";
-import {
+import { DateRangePicker,
   Modal,
   Button,
   Field,
@@ -86,11 +86,13 @@ export default function FilterLaporanModal({
               ]}
             />
           </Field>
-          <Field label="Tanggal mulai">
-            <Input type="date" value={draft.tanggalMulai ?? ""} onChange={set("tanggalMulai")} />
-          </Field>
-          <Field label="Tanggal akhir">
-            <Input type="date" value={draft.tanggalAkhir ?? ""} onChange={set("tanggalAkhir")} />
+          <Field label="Rentang tanggal">
+            <DateRangePicker
+              start={draft.tanggalMulai ?? ""}
+              end={draft.tanggalAkhir ?? ""}
+              onChange={(s, e) => setDraft({ ...draft, tanggalMulai: s, tanggalAkhir: e })}
+              className="w-full"
+            />
           </Field>
           <Field label="Rentang nilai">
             <div className="flex items-center gap-2">

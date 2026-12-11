@@ -10,7 +10,7 @@ import {
   StatCard,
   DataTable,
   SearchInput,
-  Input,
+  MonthPicker,
   Button,
   IconButton,
   Badge,
@@ -175,7 +175,7 @@ const DaftarPayroll = () => {
     const chips = STATUS_SESI.filter((status) => item[status.field] > 0);
     if (chips.length === 0) return <span className="text-fg-subtle">-</span>;
     return (
-      <div className="flex flex-wrap justify-end gap-1 lg:justify-start">
+      <div className="flex flex-wrap justify-end gap-1 lg:max-w-[190px] lg:justify-start 2xl:max-w-none">
         {chips.map((status) => (
           <Badge key={status.key} tone={status.tone}>
             {item[status.field]} {status.label}
@@ -192,7 +192,7 @@ const DaftarPayroll = () => {
       header: "Mentor",
       primary: true,
       render: (item) => (
-        <div className="flex min-w-0 items-center gap-3">
+        <div className="flex min-w-0 max-w-[230px] items-center gap-3 2xl:max-w-[320px]" title={item.nama_mentor}>
           <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-dark text-xs font-bold text-[#f3dada]">
             {initials(item.nama_mentor)}
           </span>
@@ -207,15 +207,24 @@ const DaftarPayroll = () => {
       key: "sesi",
       header: "Sesi",
       render: (item) => (
-        <span className="whitespace-nowrap tabular-nums">
-          <span className="font-semibold text-fg">{item.jumlah_sesi} sesi</span>
-          <span className="text-fg-subtle"> · {item.jumlah_kelas} kelas</span>
+        <span className="block whitespace-nowrap leading-tight tabular-nums">
+          <span className="block font-semibold text-fg">{item.jumlah_sesi} sesi</span>
+          <span className="block text-xs text-fg-subtle">{item.jumlah_kelas} kelas</span>
         </span>
       ),
     },
     { key: "status", header: "Status Sesi", render: renderStatusChips },
-    { key: "jam_jadwal", header: "Jam Jadwal", numeric: true, muted: true, className: "whitespace-nowrap", render: (item) => item.total_jam_jadwal_label },
-    { key: "jam_dibayar", header: "Jam Dibayar", numeric: true, className: "whitespace-nowrap font-semibold", render: (item) => item.total_jam_dibayar_label },
+    {
+      key: "jam",
+      header: "Jam dibayar",
+      numeric: true,
+      render: (item) => (
+        <span className="ml-auto block max-w-[150px] leading-tight">
+          <span className="block whitespace-nowrap font-semibold text-fg">{item.total_jam_dibayar_label}</span>
+          <span className="block text-xs text-fg-subtle">dari {item.total_jam_jadwal_label} jadwal</span>
+        </span>
+      ),
+    },
     {
       key: "honor",
       header: "Honor",
@@ -276,13 +285,13 @@ const DaftarPayroll = () => {
           <div className="col-span-2 rounded-2xl border border-[#fde68a] bg-accent-50 p-4 lg:col-span-1">
             <p className="text-[12.5px] font-semibold text-accent-dark">Total honor</p>
             {meta ? (
-              <p className="mt-1 text-2xl font-extrabold tabular-nums text-fg sm:text-[28px]">{formatRupiah(meta.total_honor)}</p>
+              <p className="mt-1 whitespace-nowrap text-2xl font-extrabold tabular-nums text-fg 2xl:text-[28px]">{formatRupiah(meta.total_honor)}</p>
             ) : (
               <Skeleton className="mt-2 h-7 w-40" />
             )}
           </div>
           {meta
-            ? stats.map((s) => <StatCard key={s.label} label={s.label} value={s.value} />)
+            ? stats.map((s) => <StatCard key={s.label} label={s.label} value={<span className="block whitespace-nowrap text-xl xl:text-[22px] 2xl:text-2xl">{s.value}</span>} />)
             : [0, 1, 2].map((i) => (
                 <div key={i} className="rounded-2xl border border-line bg-white p-4">
                   <Skeleton className="h-3 w-20" />
@@ -299,10 +308,7 @@ const DaftarPayroll = () => {
               placeholder="Cari nama atau nickname mentor…"
               className="w-full sm:w-80"
             />
-            <label className="flex w-full items-center gap-2 sm:w-auto">
-              <span className="text-[13px] font-semibold text-fg-muted">Bulan</span>
-              <Input type="month" value={bulanAktif} onChange={handleBulanChange} className="!w-auto flex-1 sm:flex-none" />
-            </label>
+            <MonthPicker value={bulanAktif} onChange={handleBulanChange} label="Periode payroll" className="w-full sm:w-auto" />
           </Toolbar>
           <DataTable
             columns={columns}
@@ -310,7 +316,7 @@ const DaftarPayroll = () => {
             rowKey={(r) => r.id_mentor}
             loading={isLoading}
             error={error}
-            minWidth={1080}
+            minWidth={900}
             empty={{ title: "Belum ada sesi mentor", description: "Coba pilih bulan lain atau ubah kata kunci pencarian." }}
           />
           {!isLoading && !error && payrollData.length > 0 && meta && (

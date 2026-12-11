@@ -2,7 +2,7 @@ import { useState } from "react";
 import Api from "../../../services/Api";
 import { toast } from "../../../components/ui/Notify";
 import { FiCalendar } from "react-icons/fi";
-import { Field, Input, FormHeader, FormSection, FormFooter, Button } from "../../../components/ui";
+import { DatePicker, Field, Input, FormHeader, FormSection, FormFooter, Button } from "../../../components/ui";
 
 const TambahBatchForm = ({ onClose, onRefresh }) => {
   const [formData, setFormData] = useState({
@@ -65,10 +65,10 @@ const TambahBatchForm = ({ onClose, onRefresh }) => {
         </FormSection>
         <FormSection step="02" title="Periode">
           <Field label="Tanggal mulai" required>
-            <Input type="date" name="tanggal_mulai" value={formData.tanggal_mulai} onChange={handleChange} required />
+            <DatePicker name="tanggal_mulai" value={formData.tanggal_mulai} onChange={handleChange} required />
           </Field>
           <Field label="Tanggal selesai" required>
-            <Input type="date" name="tanggal_selesai" value={formData.tanggal_selesai} onChange={handleChange} required />
+            <DatePicker name="tanggal_selesai" value={formData.tanggal_selesai} onChange={handleChange} required />
           </Field>
           {hari !== null && (
             <p className={`text-[13px] sm:col-span-2 ${hari > 0 ? "text-fg-muted" : "font-medium text-danger"}`}>

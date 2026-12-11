@@ -4,7 +4,7 @@ import Select from "react-select";
 import Api from "../../../services/Api";
 import { toast } from "../../../components/ui/Notify";
 import { FiFileText } from "react-icons/fi";
-import { FormHeader, FormFooter, Button, controlClass, reactSelectStyles } from "../../../components/ui";
+import { TimePicker, DatePicker, FormHeader, FormFooter, Button, controlClass, reactSelectStyles } from "../../../components/ui";
 import { VideoSourceInput } from "./VideoR2Panel.jsx";
 
 const TambahMateriForm = ({ onClose, onRefresh }) => {
@@ -94,13 +94,11 @@ const TambahMateriForm = ({ onClose, onRefresh }) => {
           <label className="mb-1.5 block text-[13px] font-semibold text-fg">
             Tanggal
           </label>
-          <input
-            type="date"
+          <DatePicker
             name="tanggal"
             value={formData.tanggal}
             onChange={handleChange}
             required
-            className={controlClass}
           />
         </div>
 
@@ -216,13 +214,11 @@ const TambahMateriForm = ({ onClose, onRefresh }) => {
               <label className="mb-1.5 block text-[13px] font-semibold text-fg">
                 Waktu (HH:MM)
               </label>
-              <input
-                type="time"
+              <TimePicker
                 name="time"
                 value={formData.time}
                 onChange={handleChange}
                 required={formData.tipe_video === "terjeda"}
-                className={controlClass}
               />
             </div>
           )}

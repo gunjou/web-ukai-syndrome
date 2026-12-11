@@ -1,6 +1,7 @@
 // Video materi di R2 disimpan sebagai "r2://<key>" dan harus ditukar ke URL sementara lewat backend.
 import { useEffect, useState } from "react";
 import Api from "./Api";
+import { toast } from "../components/ui/Notify";
 
 export const isR2 = (url) => typeof url === "string" && url.startsWith("r2://");
 
@@ -33,6 +34,6 @@ export const openVideoTab = async (jenis, id, url) => {
     tab.location.href = await fetchPlayUrl(jenis, id);
   } catch (err) {
     tab?.close();
-    alert(err.response?.data?.message || "Gagal membuka video.");
+    toast.error(err.response?.data?.message || "Gagal membuka video.");
   }
 };

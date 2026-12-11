@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { FiEdit2 } from "react-icons/fi";
-import {
+import { TimePicker, DatePicker,
   Modal, Button, Field, Input, Textarea, Select, SegmentedControl, Skeleton, SkeletonText, toast,
 } from "../../../components/ui";
 
@@ -518,15 +518,15 @@ const EditJadwalV2Form = ({
           </Field>
 
           <Field label="Tanggal" required error={errors.tanggal} htmlFor="ej-tanggal">
-            <Input id="ej-tanggal" type="date" name="tanggal" value={formData.tanggal} onChange={handleInputChange} invalid={!!errors.tanggal} />
+            <DatePicker id="ej-tanggal" name="tanggal" value={formData.tanggal} onChange={handleInputChange} invalid={!!errors.tanggal} />
           </Field>
 
           <div className="grid grid-cols-2 gap-3">
             <Field label="Waktu mulai" required error={errors.waktu_mulai} htmlFor="ej-mulai">
-              <Input id="ej-mulai" type="time" name="waktu_mulai" value={formData.waktu_mulai} onChange={handleInputChange} invalid={!!errors.waktu_mulai} />
+              <TimePicker id="ej-mulai" name="waktu_mulai" value={formData.waktu_mulai} onChange={handleInputChange} invalid={!!errors.waktu_mulai} />
             </Field>
             <Field label="Waktu selesai" required error={errors.waktu_selesai} htmlFor="ej-selesai">
-              <Input id="ej-selesai" type="time" name="waktu_selesai" value={formData.waktu_selesai} onChange={handleInputChange} invalid={!!errors.waktu_selesai} />
+              <TimePicker id="ej-selesai" name="waktu_selesai" value={formData.waktu_selesai} onChange={handleInputChange} invalid={!!errors.waktu_selesai} />
             </Field>
           </div>
 

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { FiLogOut, FiInfo } from "react-icons/fi";
-import { FormHeader, Field, Input, Alert, Button, FormFooter } from "../../../components/ui";
+import { TimePicker, FormHeader, Field, Alert, Button, FormFooter } from "../../../components/ui";
 import { toast } from "../../../components/ui/Notify";
 import Api from "../../../services/Api";
 import { getTargetLabel, getTargetName } from "../jadwalTarget.js";
@@ -140,7 +140,7 @@ const CheckoutGroupMentorForm = ({ group, onClose, onSuccess }) => {
       </div>
 
       <Field label="Jam check-out" htmlFor="jam-checkout-group" required>
-        <Input id="jam-checkout-group" type="time" value={waktuCheckOut} onChange={(e) => setWaktuCheckOut(e.target.value)} disabled={isSubmitting} className="font-mono" />
+        <TimePicker id="jam-checkout-group" value={waktuCheckOut} onChange={(e) => setWaktuCheckOut(e.target.value)} disabled={isSubmitting} step={1} label="Jam check-out" />
       </Field>
       <p className="mt-2 flex items-start gap-1.5 text-xs text-fg-subtle">
         <FiInfo className="mt-0.5 shrink-0" />

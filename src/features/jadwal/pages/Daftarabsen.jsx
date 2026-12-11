@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { FiLayers } from "react-icons/fi";
 import { FiMapPin, FiEye, FiFileText, FiLogOut, FiRefreshCw, FiX, FiImage } from "react-icons/fi";
-import {
-  AdminPage, PageHero, PageSheet, Card, Toolbar, SearchInput, SegmentedControl, Input, Button, IconButton,
+import { DatePicker,
+  AdminPage, PageHero, PageSheet, Card, Toolbar, SearchInput, SegmentedControl, Button, IconButton,
   DataTable, Alert, Badge, Modal, ModalShell, Skeleton, EmptyState, StatusSelect,
 } from "../../../components/ui";
 import Header from "../../../components/layout/Header.jsx";
@@ -551,13 +551,13 @@ const DaftarAbsen = () => {
               aria-label="Cari absensi"
               className="w-full sm:w-80"
             />
-            <Input
-              type="date"
+            <DatePicker
               value={selectedDate}
               onChange={(event) => setSelectedDate(event.target.value)}
-              aria-label="Tanggal absensi"
-              title="Pilih tanggal absensi"
-              className="w-full sm:w-44"
+              label="Tanggal absensi"
+              variant="pill"
+              clearable={false}
+              className="w-full sm:w-auto"
             />
             <SegmentedControl
               label="Tipe"

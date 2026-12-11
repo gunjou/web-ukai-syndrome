@@ -1,5 +1,6 @@
 import React from "react";
 import { FiClock, FiFileText, FiRepeat, FiCalendar } from "react-icons/fi";
+import { TimePicker, DatePicker } from "../../../components/ui";
 
 // Bagian tampilan bersama Tambah/Edit Tryout. Tidak menyimpan state; nilai & setter dari modal pemanggil.
 
@@ -118,8 +119,8 @@ export const PeriodeField = ({ label, dot, date, time, onDate, onTime, required 
       {required && <span className="text-danger">*</span>}
     </p>
     <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,7.5rem)] gap-2">
-      <input type="date" value={date} onChange={(e) => onDate(e.target.value)} aria-label={`Tanggal ${label.toLowerCase()}`} className={ctl} />
-      <input type="time" value={time} onChange={(e) => onTime(e.target.value)} aria-label={`Jam ${label.toLowerCase()}`} className={ctl} />
+      <DatePicker value={date} onChange={(e) => onDate(e.target.value)} label={`Tanggal ${label.toLowerCase()}`} />
+      <TimePicker value={time} onChange={(e) => onTime(e.target.value)} label={`Jam ${label.toLowerCase()}`} />
     </div>
   </div>
 );

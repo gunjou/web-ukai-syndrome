@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { FiCalendar } from "react-icons/fi";
-import { Modal, Button, Field, Input, Alert, toast } from "../../../components/ui";
+import { TimePicker, DatePicker, Modal, Button, Field, Alert, toast } from "../../../components/ui";
 import { JadwalTicket } from "./GroupJadwalInfo.jsx";
 
 import Api from "../../../services/Api";
@@ -9,9 +9,8 @@ import Api from "../../../services/Api";
 export const RescheduleFields = ({ formData, errors, onChange }) => (
   <>
     <Field label="Tanggal reschedule" required error={errors.tanggal_reschedule} htmlFor="tanggal_reschedule">
-      <Input
+      <DatePicker
         id="tanggal_reschedule"
-        type="date"
         name="tanggal_reschedule"
         value={formData.tanggal_reschedule}
         onChange={onChange}
@@ -20,9 +19,8 @@ export const RescheduleFields = ({ formData, errors, onChange }) => (
     </Field>
     <div className="grid grid-cols-2 gap-3">
       <Field label="Waktu mulai" required error={errors.waktu_mulai_reschedule} htmlFor="waktu_mulai_reschedule">
-        <Input
+        <TimePicker
           id="waktu_mulai_reschedule"
-          type="time"
           name="waktu_mulai_reschedule"
           value={formData.waktu_mulai_reschedule}
           onChange={onChange}
@@ -30,9 +28,8 @@ export const RescheduleFields = ({ formData, errors, onChange }) => (
         />
       </Field>
       <Field label="Waktu selesai" required error={errors.waktu_selesai_reschedule} htmlFor="waktu_selesai_reschedule">
-        <Input
+        <TimePicker
           id="waktu_selesai_reschedule"
-          type="time"
           name="waktu_selesai_reschedule"
           value={formData.waktu_selesai_reschedule}
           onChange={onChange}
