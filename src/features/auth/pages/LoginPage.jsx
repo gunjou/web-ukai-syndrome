@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { FiEye, FiEyeOff } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
+import { adminHomePath } from "../../../app/RedirectByRole";
 import Api from "../../../services/Api";
 
 // ---- LocalStorage Safe ----
@@ -78,7 +79,7 @@ export default function LoginPage() {
         safeLocalStorage.remove("remember");
       }
 
-      navigate("/admin-home");
+      navigate(adminHomePath({ nickname }));
     } catch (err) {
       const errorData = err.response?.data;
       if (errorData && errorData.status) {

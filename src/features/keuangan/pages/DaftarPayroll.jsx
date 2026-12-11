@@ -28,7 +28,7 @@ import {
   STATUS_SESI,
 } from "../formatPayroll.js";
 
-import { initials } from "../../jadwal/components/GroupJadwalInfo.jsx";
+import { initials } from "../../../utils/format";
 import DetailPayrollModal from "../components/DetailPayrollModal.jsx";
 
 const DaftarPayroll = () => {

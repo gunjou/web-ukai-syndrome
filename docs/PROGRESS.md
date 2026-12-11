@@ -4,12 +4,12 @@
 - **Checkpoint 2026-12-11 (akhir)** — restyle admin (style saja, perilaku/API tetap) **selesai untuk semua grup menu**: Pengguna, Akademik, Konten, Jadwal & Kehadiran, **Keuangan & Laporan** (Payroll + Laporan + 5 modal, plus fix fungsi Laporan & uji unduh).
 - **Gaya terkunci:** `docs/UI-STYLE.md` § "Gaya modal & kartu jadwal" + `UI-STANDARD.md` §7a. Jangan buat variasi baru; pakai `Modal icon eyebrow`, `JadwalTicket`, `JadwalOption`/`DateChip`.
 - **2026-12-11 Admin-only + struktur feature-based** (branch `refactor/admin-only`): kode peserta/mentor (63 file) + 15 file mati dihapus, 24 dependency tak terpakai dicopot, `src/` disusun ulang (lihat CLAUDE.md § Struktur). Login non-admin ditolak. Build OK, 20 menu dicek di Chrome.
-- **Langkah persis berikutnya:** merge `refactor/admin-only` ke main + push (tunggu perintah) → uji simpan Jadwal pakai `__T`. Commit: `4341f8c` (restyle), `4df0c1b` (admin-only + struktur).
+- **Langkah persis berikutnya:** uji simpan Jadwal pakai `__T` → deploy (manual user, ikuti `docs/DEPLOY.md`). Sudah di `origin/main` (`c8fda67`).
 - Backup Payroll/Laporan sebelum restyle: `/private/tmp/claude-501/s/747759115385/scratchpad/backup_keuangan/` (bisa hilang saat reboot).
 - Cara uji: lint per file; Chrome 1440 + iframe 390px (`scrollWidth` ≤ 390 = aman); **tanpa simpan** di data real kecuali pakai `__T`.
 - Backup sesi sebelumnya: `/private/tmp/claude-501/s/250023180005/scratchpad/` (bisa hilang saat reboot).
 - ⚠️ `src/services/Api.jsx` = `http://127.0.0.1:5001` untuk dev lokal — **jangan ikut di-commit/deploy**.
-- ⚠️ Sudah di-commit di branch `refactor/admin-only`, **belum di-merge/push**. `src/services/Api.jsx` versi di commit = `process.env`; URL lokal hanya di working tree.
+- ✅ Di-push ke origin/main 2026-12-11. `src/services/Api.jsx` versi di commit = `process.env`; URL lokal hanya di working tree (jangan di-commit).
 
 ## Todo
 ### Migrasi UI (lanjutan)
@@ -18,7 +18,7 @@
 - [x] `window.confirm`/`alert` di halaman aktif sudah habis (2026-12-11); sisa hanya di 5 file tak diimpor di bawah
 - [x] Spinner lama → skeleton (Payroll, Laporan) 2026-12-11
 - [ ] Halaman booster belum ber-font admin (payroll sudah di `isAdminRoute`)
-- [ ] Hapus `public/mockup-*.html` & `public/mockup-logo.svg` sebelum deploy
+- [x] `public/mockup-*` dikeluarkan dari repo 2026-12-11 (backup di scratchpad `backup_mockup/`)
 
 ### Belum diuji (menulis DB / unduh)
 - [ ] Simpan soal lewat editor `RichText` (pakai `__T`); upload gambar soal; assign kelas tryout
@@ -43,11 +43,13 @@
 ### Rilis
 - [x] Commit & push 2026-12-10
 - [x] Commit 2026-12-11 di branch `refactor/admin-only` (`4341f8c`, `4df0c1b`)
-- [ ] Merge ke main + push (tunggu perintah user)
-- [ ] Deploy (manual oleh user)
+- [x] Merge ke main + push 2026-12-11 (`c8fda67`)
+- [ ] Deploy (manual oleh user) — checklist: `docs/DEPLOY.md`
 - [ ] Ditunda, hanya bila client minta: tunggakan tryout booster, laporan/rekap tryout booster
 
 ## Selesai
+- 2026-12-11 Profil admin (sidebar): kartu avatar inisial + nama + label peran; menu Ubah Password & Logout (tombol Logout terpisah dihapus). Modal Ubah Password → `Modal` (lihat/sembunyikan, cek kecocokan live, pesan error dari server). Fix: klik di dalam modal dulu ikut menutup modal. `initials()` pindah ke `src/utils/format.js`. Belum diuji simpan password.
+- 2026-12-11 Hapus beranda `/admin-home` (`HomeAdmin`): login/root/logo → menu pertama per nickname (`adminHomePath`); `/admin-home` lama dialihkan. Login tetap khusus role admin.
 - 2026-12-11 Admin-only: hapus `User.js`, `Mentor.js`, `pages/users|mentor`, `components/users|mentor`, 5 halaman lama, `EditJadwalForm.jsx`, util/CSS mati; ProtectedRoute/RedirectByRole/Login khusus admin; struktur `app/ components/ features/ services/ hooks/ styles/`; dependency 39→14.
 - 2026-12-11 Uji unduh OK: Laporan Excel (2 sheet, 13 baris) & PDF, Payroll rekap XLSX & slip PDF. Fix ringkasan export Laporan: rata-rata/tertinggi/terendah tanpa pengerjaan ongoing.
 - 2026-12-11 Fix Laporan: tanggal akhir inklusif (kirim `23:59:59`), Filter pakai draf (berlaku saat Terapkan), Reset lengkap + tutup modal, export & ringkasan ikut pencarian, Rekap ambil peserta dari data halaman (dulu muat semua ±192rb baris), Statistik/Leaderboard otomatis pilih tryout dari filter.

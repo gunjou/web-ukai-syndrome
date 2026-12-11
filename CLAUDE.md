@@ -1,6 +1,6 @@
 # web-ukai-syndrome — frontend admin (React CRA)
 
-Panel admin UKAI Syndrome (**khusus admin**): batch, kelas, kelompok, **booster**, jadwal, absensi, tukar jadwal, tryout, payroll, laporan. Mentor & peserta punya aplikasi sendiri (`../web-ukai-mentor`, `../web-ukai-peserta`); login akun non-admin ditolak di sini.
+Panel admin UKAI Syndrome (**khusus admin**): batch, kelas, kelompok, **booster**, jadwal, absensi, tukar jadwal, tryout, payroll, laporan. Mentor & peserta punya aplikasi sendiri (`../web-ukai-mentor`, `../web-ukai-peserta`); login akun non-admin ditolak di sini. Tanpa halaman beranda: setelah login → menu pertama (`adminHomePath` di `src/app/RedirectByRole.jsx`: nickname `tryout` → `/tryout`, lainnya → `/peserta`).
 
 ## Arsitektur
 - React 19 + CRA (`react-scripts`), react-router-dom 7, axios (`src/services/Api.jsx`), Tailwind. Notifikasi/konfirmasi buatan sendiri: `src/components/ui/Notify.jsx` (`toast.*`, `confirm()`, `<Toaster/>` di App) — react-toastify tidak dipakai lagi.
@@ -9,8 +9,8 @@ Panel admin UKAI Syndrome (**khusus admin**): batch, kelas, kelompok, **booster*
 - **UI: wajib ikut `docs/UI-STYLE.md` (gaya & keputusan) + `docs/UI-STANDARD.md` (aturan komponen)**; komponen `src/components/ui`, katalog `/komponen-ui`, status `docs/UI-ROADMAP.md`.
 - Struktur `src/` (feature-based):
   - `app/` App + routes, guard (`ProtectedRoute`, `RedirectByRole`) · `components/ui/` komponen desain · `components/layout/` Header, ProfileDropdown
-  - `features/<fitur>/pages|components` — fitur = grup menu: `auth`, `dashboard`, `pengguna`, `akademik`, `booster`, `konten`, `jadwal`, `keuangan`, `laporan`, `dev`. Helper khusus fitur di akar fiturnya (mis. `features/jadwal/jadwalTarget.js`, `features/keuangan/formatPayroll.js`).
-  - `services/` klien API (`Api.jsx`, `ApiExternal.jsx`, `ApiUpload.js`, `videoR2.js`) · `hooks/` · `styles/index.css` · `assets/`
+  - `features/<fitur>/pages|components` — fitur = grup menu: `auth`, `pengguna`, `akademik`, `booster`, `konten`, `jadwal`, `keuangan`, `laporan`, `dev`. Helper khusus fitur di akar fiturnya (mis. `features/jadwal/jadwalTarget.js`, `features/keuangan/formatPayroll.js`).
+  - `services/` klien API (`Api.jsx`, `ApiExternal.jsx`, `ApiUpload.js`, `videoR2.js`) · `hooks/` · `utils/` helper umum (`format.js`: `initials`) · `styles/index.css` · `assets/`
   - Halaman baru: taruh di fitur yang sesuai grup menunya; komponen dipakai ≥2 fitur → `components/`.
 
 ## Aturan kerja (wajib)

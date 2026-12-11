@@ -4,6 +4,7 @@ import { FiMenu, FiX } from "react-icons/fi";
 import { confirm } from "../ui/Notify";
 import { ReactComponent as LogoSyndrome } from "../../assets/logo-syndrome.svg";
 import ProfileDropdown from "./ProfileDropdown.jsx";
+import { adminHomePath } from "../../app/RedirectByRole";
 
 const IS_DEV = process.env.NODE_ENV === "development";
 
@@ -124,7 +125,7 @@ const Header = () => {
   const sidebar = (
     <>
       <Link
-        to="/admin-home"
+        to={adminHomePath(user)}
         onClick={() => setIsOpen(false)}
         className="flex items-center gap-3 px-5 pt-6 pb-4"
       >
@@ -163,14 +164,8 @@ const Header = () => {
         ))}
       </nav>
 
-      <div className="m-3 mt-0 flex items-center gap-2 rounded-2xl [&>div]:min-w-0 [&>div]:flex-1 border border-white/10 bg-brand-dark/55 p-2.5">
-        <ProfileDropdown variant="sidebar" />
-        <button
-          onClick={confirmLogout}
-          className="shrink-0 rounded-full border border-white/25 px-3 py-1 text-xs text-white transition-colors hover:border-red-700 hover:bg-red-700"
-        >
-          Logout
-        </button>
+      <div className="m-3 mt-0 rounded-2xl border border-white/10 bg-brand-dark/55 p-1.5">
+        <ProfileDropdown onLogout={confirmLogout} />
       </div>
     </>
   );
@@ -197,7 +192,7 @@ const Header = () => {
         >
           <FiMenu size={20} />
         </button>
-        <Link to="/admin-home" className="flex items-center gap-2 font-bold text-white">
+        <Link to={adminHomePath(user)} className="flex items-center gap-2 font-bold text-white">
           <LogoSyndrome aria-hidden="true" className="h-8 w-8 text-accent" />
           Syndrome Ukai
         </Link>

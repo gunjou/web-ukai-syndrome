@@ -21,7 +21,6 @@ import DaftarVideoR2 from "../features/konten/pages/DaftarVideoR2";
 const LoginPage = lazy(() => import("../features/auth/pages/LoginPage"));
 
 // ADMIN
-const HomeAdmin = lazy(() => import("../features/dashboard/pages/HomeAdmin"));
 const KomponenUI = lazy(() => import("../features/dev/pages/KomponenUI"));
 const DaftarAkunPublik = lazy(() => import("../features/pengguna/pages/DaftarAkunPublik"));
 const PesertaPage = lazy(() => import("../features/pengguna/pages/DaftarPeserta"));
@@ -46,7 +45,6 @@ const LaporanPage = lazy(() => import("../features/laporan/pages/LaporanPage"));
 function AppRoutes() {
   const { pathname } = useLocation();
   const isAdminRoute = [
-    "/admin-home",
     "/komponen-ui",
     "/akun-publik",
     "/peserta",
@@ -74,7 +72,7 @@ function AppRoutes() {
     <div className={isAdminRoute ? "admin-page" : ""}>
       <Suspense
         fallback={
-          isAdminRoute && pathname !== "/admin-home" ? (
+          isAdminRoute ? (
             <PageSkeleton header={<Header />} />
           ) : (
             <div className="text-center p-10">Loading...</div>
@@ -98,14 +96,8 @@ function AppRoutes() {
             }
           />
 
-          <Route
-            path="/admin-home"
-            element={
-              <ProtectedRoute allow={["superadmin"]}>
-                <HomeAdmin />
-              </ProtectedRoute>
-            }
-          />
+          {/* beranda lama dihapus; bookmark lama diarahkan ke menu pertama */}
+          <Route path="/admin-home" element={<RedirectByRole />} />
 
           <Route
             path="/akun-publik"

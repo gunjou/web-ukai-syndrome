@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { FiClock } from "react-icons/fi";
 import { getTargetLabel, getTargetName } from "../jadwalTarget.js";
+import { initials } from "../../../utils/format";
 
 // ========================================================================
 // INFO RINGKAS 1 GROUP JADWAL (dipakai di modal-modal aksi group v2)
@@ -70,8 +71,6 @@ export const TargetChips = ({ names, empty = "-" }) => {
   );
 };
 
-export const initials = (name = "") =>
-  name.replace(/^(apt|dr|drs)\.?\s+/i, "").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
 
 // Kartu "tiket" 1 jadwal/group: blok tanggal di kiri, jam + tipe, mentor (avatar), daftar kelas.
 // tone="accent" = jadwal terpilih/tujuan.
