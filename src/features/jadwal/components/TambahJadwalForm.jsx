@@ -5,7 +5,7 @@ import { TimePicker, DatePicker,
   Modal, Button, IconButton, Field, Input, Textarea, Select, SegmentedControl, Badge, Alert, StatCard,
   Table, Th, Td, Tr, Skeleton, SkeletonText, toast,
 } from "../../../components/ui";
-import BoosterTargetFields, { useBoosterMentorOptions } from "./BoosterTargetFields.jsx";
+import BoosterTargetFields from "./BoosterTargetFields.jsx";
 import { JadwalTicket } from "./GroupJadwalInfo.jsx";
 import Api from "../../../services/Api";
 
@@ -20,7 +20,6 @@ const TARGET_LABEL = {
   KELOMPOK: "Kelompok",
   PRIVATE: "Kelas Private",
   BOOSTER: "Booster",
-  BOOSTER_KELOMPOK: "Kelompok Booster",
 };
 
 const TARGET_FIELD = {
@@ -28,15 +27,14 @@ const TARGET_FIELD = {
   KELOMPOK: "id_kelompok",
   PRIVATE: "id_mentorship",
   BOOSTER: "id_booster",
-  BOOSTER_KELOMPOK: "id_booster_kelompok",
 };
 
-const isBoosterKind = (kind) => kind === "BOOSTER" || kind === "BOOSTER_KELOMPOK";
+const isBoosterKind = (kind) => kind === "BOOSTER";
 
-// Kelompok booster hanya OFFLINE; booster (seluruh peserta) ONLINE maupun OFFLINE
+// Booster (seluruh peserta) bisa ONLINE maupun OFFLINE
 const getTargetKinds = (type) =>
   type === "OFFLINE"
-    ? ["KELOMPOK", "PRIVATE", "BOOSTER", "BOOSTER_KELOMPOK"]
+    ? ["KELOMPOK", "PRIVATE", "BOOSTER"]
     : ["KELAS", "PRIVATE", "BOOSTER"];
 
 // ========================================================================
@@ -74,7 +72,6 @@ const TambahJadwalForm = ({
     id_kelompok: "",
     id_mentorship: "",
     id_booster: "",
-    id_booster_kelompok: "",
     target_kind: "KELAS",
     id_mentor: "",
     tanggal: "",
@@ -88,23 +85,12 @@ const TambahJadwalForm = ({
   const [errors, setErrors] = useState({});
   const [boosterLabel, setBoosterLabel] = useState("");
 
-  // Target booster: pilihan mentor dibatasi ke mentor booster tsb
-  const boosterMentorOptions = useBoosterMentorOptions(
-    isBoosterKind(formData.target_kind) ? formData.id_booster : "",
-  );
-  const visibleMentorOptions =
-    isBoosterKind(formData.target_kind) ? boosterMentorOptions || [] : mentorOptions;
-
-  useEffect(() => {
-    if (!boosterMentorOptions || !formData.id_mentor) return;
-    if (!boosterMentorOptions.some((m) => String(m.id_user) === String(formData.id_mentor))) {
-      setFormData((prev) => ({ ...prev, id_mentor: "" }));
-    }
-  }, [boosterMentorOptions, formData.id_mentor]);
+  // Booster: semua mentor bisa mengajar (seperti kelompok)
+  const visibleMentorOptions = mentorOptions;
 
   const handleBoosterChange = (changes) => {
     setFormData((prev) => ({ ...prev, ...changes }));
-    setErrors((prev) => ({ ...prev, id_booster: "", id_booster_kelompok: "" }));
+    setErrors((prev) => ({ ...prev, id_booster: "" }));
   };
 
   // ========================================================================
@@ -227,9 +213,7 @@ const TambahJadwalForm = ({
       id_paketkelas: "",
       id_kelompok: "",
       id_mentorship: "",
-      // booster tetap dipertahankan saat pindah Booster <-> Kelompok Booster
-      id_booster: isBoosterKind(kind) ? prev.id_booster : "",
-      id_booster_kelompok: "",
+      id_booster: "",
     }));
     setErrors((prev) => ({
       ...prev,
@@ -248,9 +232,7 @@ const TambahJadwalForm = ({
 
     const targetField = TARGET_FIELD[formData.target_kind];
 
-    if (formData.target_kind === "BOOSTER_KELOMPOK" && !formData.id_booster) {
-      newErrors.id_booster = "Booster harus dipilih";
-    } else if (!formData[targetField]) {
+    if (!formData[targetField]) {
       newErrors[targetField] = `${TARGET_LABEL[formData.target_kind]} harus dipilih`;
     }
 
@@ -305,7 +287,6 @@ const TambahJadwalForm = ({
         id_kelompok: null,
         id_mentorship: null,
         id_booster: null,
-        id_booster_kelompok: null,
         [targetField]: parseInt(formData[targetField], 10),
         id_mentor: parseInt(formData.id_mentor, 10),
         tanggal: formData.tanggal,
@@ -573,7 +554,6 @@ const TambahJadwalForm = ({
     KELOMPOK: kelompokOptions.find((k) => String(k.id_kelompok) === String(formData.id_kelompok))?.nama_kelompok,
     PRIVATE: privateOptions.find((k) => String(k.id_mentorship) === String(formData.id_mentorship))?.nama_mentorship,
     BOOSTER: boosterLabel,
-    BOOSTER_KELOMPOK: boosterLabel,
   }[formData.target_kind];
   const busy = isSubmitting || isBulkValidating || isBulkCommitting;
   const canCommit = bulkImportId && bulkStatus === "VALID" && bulkErrors.length === 0 && !isBulkValidating && !isBulkCommitting;
@@ -700,9 +680,7 @@ const TambahJadwalForm = ({
 
               {isBoosterKind(formData.target_kind) && (
                 <BoosterTargetFields
-                  kind={formData.target_kind}
                   idBooster={formData.id_booster}
-                  idBoosterKelompok={formData.id_booster_kelompok}
                   onChange={handleBoosterChange}
                   onLabel={setBoosterLabel}
                   errors={errors}
@@ -745,7 +723,7 @@ const TambahJadwalForm = ({
             <div className="space-y-4">
               <Alert tone="info" title="Import jadwal bulk">
                 Upload file CSV atau XLSX sesuai template. Seluruh data divalidasi dulu; jika ada satu data salah, tidak ada jadwal yang dimasukkan.
-                Jadwal booster: isi kolom nama_booster (seluruh peserta booster) atau nama_booster + nama_kelompok_booster (khusus OFFLINE). Mentor harus terdaftar di booster.
+                Jadwal booster: isi kolom nama_booster (seluruh peserta booster, ONLINE atau OFFLINE).
               </Alert>
 
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line px-4 py-3">

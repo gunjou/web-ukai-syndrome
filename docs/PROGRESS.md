@@ -1,6 +1,7 @@
 # Progres — web-ukai-syndrome (admin)
 
 ## Sekarang
+- **2026-12-11: booster tanpa mentor & tanpa kelompok** — tab Mentor & Kelompok di Detail Booster dihapus (`KelompokTab.jsx` dihapus), form jadwal target Booster saja (ONLINE/OFFLINE, semua mentor), label `BOOSTER_KELOMPOK` dihapus dari helper target/payroll/absen/tukar. Lint OK. Di-commit & push 2026-12-11; uji browser dilakukan user.
 - **Live 2026-12-11:** admin.ukaisyndrome.id (clone `web-ukai-admin` di VPS), versi lama tetap di tmp.ukaisyndrome.id. Update pakai `./deploy.sh` (lihat `docs/DEPLOY.md`). **Branch:** `main` = admin (versi baru), `legacy` = tmp (versi lama, dari `de5cad2`); perbaikan tidak menyeberang otomatis.
 - **Checkpoint 2026-12-11 (terbaru)** — di `origin/main` commit `1bd9f5d`: pemilih Bulan/Tanggal/Rentang/Jam seragam (`components/ui/MonthPicker.jsx`, `DatePicker.jsx`), Payroll rapi, login admin baru (gaya v2-landing, satu layar), `alert()` → toast. Login sungguhan sudah dicoba user: berhasil.
 - Logout sesi habis (`Api.jsx`: `/login?sesi=habis`, tanpa `alert()`, hanya hapus token+user; token rusak 422 `{msg}` juga logout) sudah di-commit **tanpa** URL lokal. ⚠️ Working tree `Api.jsx` tetap `http://127.0.0.1:5001` untuk dev → jangan di-commit.

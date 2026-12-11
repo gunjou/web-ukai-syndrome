@@ -197,7 +197,7 @@ const DaftarJadwal = () => {
           params.set("type_pertemuan", meetingType);
         }
 
-        // Nilai "b:<id_booster>" = filter booster (termasuk kelompok booster-nya)
+        // Nilai "b:<id_booster>" = filter booster
         if (String(destinationId).startsWith("b:")) {
           params.set("id_booster", String(destinationId).slice(2));
         } else if (destinationId && meetingType === "ONLINE") {

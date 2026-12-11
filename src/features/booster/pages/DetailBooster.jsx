@@ -4,7 +4,6 @@ import { toast } from "../../../components/ui/Notify";
 import Header from "../../../components/layout/Header.jsx";
 import Api from "../../../services/Api.jsx";
 import AnggotaPanel from "../components/AnggotaPanel.jsx";
-import KelompokTab from "../components/KelompokTab.jsx";
 import RelasiTab from "../components/RelasiTab.jsx";
 import { getErrorMessage } from "../boosterShared";
 import { FiArrowLeft } from "react-icons/fi";
@@ -12,8 +11,6 @@ import { AdminPage, PageHero, PageSheet, Card, Tabs, TableSkeleton, EmptyState }
 
 const TABS = [
   ["peserta", "Peserta"],
-  ["kelompok", "Kelompok"],
-  ["mentor", "Mentor"],
   ["modul", "Modul"],
   ["tryout", "Tryout"],
 ];
@@ -90,8 +87,7 @@ const DetailBooster = () => {
                     onChanged={loadBooster}
                   />
                 )}
-                {activeTab === "kelompok" && <KelompokTab idBooster={idBooster} />}
-                {["mentor", "modul", "tryout"].includes(activeTab) && (
+                {["modul", "tryout"].includes(activeTab) && (
                   <RelasiTab key={activeTab} idBooster={idBooster} jenis={activeTab} />
                 )}
               </div>

@@ -54,7 +54,7 @@ const formatTanggal = (v) => {
   return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : v || "-";
 };
 
-const targetName = (j) => j.nama_kelas || j.nama_kelompok || j.nama_booster_kelompok || j.nama_booster || "-";
+const targetName = (j) => j.nama_kelas || j.nama_kelompok || j.nama_booster || "-";
 
 // Kartu satu sisi pertukaran: mentor + waktu grup + daftar kelas (6 dulu, sisanya bisa dibuka).
 const SideCard = ({ role, mentor, group, highlight }) => {

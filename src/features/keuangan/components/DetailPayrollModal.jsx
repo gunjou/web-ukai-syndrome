@@ -106,7 +106,7 @@ const DetailPayrollModal = ({ open, onClose, idMentor, namaMentor, bulanAwal }) 
     type === "KELOMPOK"
       ? ["warning", "KELOMPOK"]
       : type?.startsWith("BOOSTER")
-        ? ["accent", type === "BOOSTER_KELOMPOK" ? "KEL. BOOSTER" : type]
+        ? ["accent", type]
         : ["info", type];
 
   const renderKelas = (sesi) => (
@@ -118,7 +118,7 @@ const DetailPayrollModal = ({ open, onClose, idMentor, namaMentor, bulanAwal }) 
             <div className="flex flex-wrap items-center gap-1.5">
               <Badge tone={tone} className="!px-2 !text-[10px]">{label}</Badge>
               <span className="font-semibold text-fg">
-                {kelas.nama_kelas ?? kelas.nama_kelompok ?? kelas.nama_booster_kelompok ?? kelas.nama_booster}
+                {kelas.nama_kelas ?? kelas.nama_kelompok ?? kelas.nama_booster}
               </span>
               {!kelas.check_in_at && sesi.check_in_at && (
                 <span className="text-[11px] text-fg-subtle">(tidak absen)</span>
