@@ -1,31 +1,84 @@
 # Progres — web-ukai-syndrome (admin)
 
 ## Sekarang
-- Status: **checkpoint UI 2026-12-10** — restyle admin (style saja). Selesai: sidebar Style 2, library komponen + `/komponen-ui`, kategori Pengguna (Akun Publik, Peserta, Mentor) pakai DataTable, dropdown custom, responsive HP/tablet/desktop. Lolos lint; dicek di Chrome 1440/1100/820/606.
-- Panduan untuk model berikutnya: `docs/UI-STYLE.md` (gaya, palet, keputusan, resep migrasi) + `docs/UI-STANDARD.md` (aturan komponen).
-- ⚠️ `src/utils/Api.jsx` diubah ke `http://127.0.0.1:5001` untuk dev lokal — **jangan ikut di-commit/deploy**.
-- Langkah persis berikutnya: pilih — tab aktif merah→netral/kuning, rapikan modal form Peserta/Mentor, atau migrasi kategori Akademik.
+- **Checkpoint 2026-12-11 (akhir)** — restyle admin (style saja, perilaku/API tetap) **selesai untuk semua grup menu**: Pengguna, Akademik, Konten, Jadwal & Kehadiran, **Keuangan & Laporan** (Payroll + Laporan + 5 modal, plus fix fungsi Laporan & uji unduh).
+- **Gaya terkunci:** `docs/UI-STYLE.md` § "Gaya modal & kartu jadwal" + `UI-STANDARD.md` §7a. Jangan buat variasi baru; pakai `Modal icon eyebrow`, `JadwalTicket`, `JadwalOption`/`DateChip`.
+- **Langkah persis berikutnya:** commit (tanpa `Api.jsx`, tunggu perintah) → hapus file tak terpakai (`EditJadwalForm.jsx` + 5 halaman lama) → uji simpan Jadwal pakai `__T`.
+- Backup Payroll/Laporan sebelum restyle: `/private/tmp/claude-501/s/747759115385/scratchpad/backup_keuangan/` (bisa hilang saat reboot).
+- Cara uji: lint per file; Chrome 1440 + iframe 390px (`scrollWidth` ≤ 390 = aman); **tanpa simpan** di data real kecuali pakai `__T`.
+- Backup sesi sebelumnya: `/private/tmp/claude-501/s/250023180005/scratchpad/` (bisa hilang saat reboot).
+- ⚠️ `src/utils/Api.jsx` = `http://127.0.0.1:5001` untuk dev lokal — **jangan ikut di-commit/deploy**.
+- ⚠️ Perubahan sejak push 2026-12-10 **belum di-commit**.
 
 ## Todo
-- [ ] UI/UX admin (style saja) — `docs/UI-ROADMAP.md`. ✅ Fase 0, 1 (sidebar), 2 (komponen + /komponen-ui + DataTable/Listbox/DropdownMenu), 3a (Pengguna), responsive.
-  - [ ] Tab aktif (`Tabs`, tab modal Tambah Peserta) masih merah → ubah ke gelap/kuning (aturan: merah ≠ aktif)
-  - [ ] Modal form Peserta/Mentor → Field/Input/Select + reactSelectStyles; cek di HP
-  - [ ] Cek /komponen-ui setelah update, DropdownMenu terbuka, kartu Akun Publik/Mentor di mobile, HP asli 390px (DevTools)
-  - [ ] Fase 3b kategori Akademik: Batch, Kelompok, Kelas, Private, Booster; lalu Konten, Jadwal & Kehadiran, Keuangan & Laporan
-  - [ ] Halaman booster/payroll/video-r2 belum ber-font admin (belum di `isAdminRoute`)
-  - [ ] Hapus `public/mockup-*.html` & `public/mockup-logo.svg` sebelum deploy
-- [x] Commit 2026-12-10
-- [x] Push 2026-12-10
+### Migrasi UI (lanjutan)
+- [ ] Hapus `jadwal/modal/EditJadwalForm.jsx` (v1, tak diimpor)
+- [ ] Uji simpan Jadwal pakai `__T`: Tambah manual, Import bulk + rollback, Edit satuan, Edit Group, Reschedule ×2, Switch ×2, Lampiran (lampirkan/lepas/buat)
+- [x] Keuangan & Laporan: Payroll, Laporan (2026-12-11)
+- [x] `window.confirm`/`alert` di halaman aktif sudah habis (2026-12-11); sisa hanya di 5 file tak diimpor di bawah
+- [x] Spinner lama → skeleton (Payroll, Laporan) 2026-12-11
+- [ ] Hapus halaman tak diimpor: `pages/admin/SoalPage.jsx`, `MateriPage.jsx`, `PendaftaranPage.jsx`, `PaketPage.jsx`, `VideoPage.jsx` (tak ada import di `src`) — perlu persetujuan
+- [ ] Halaman booster belum ber-font admin (payroll sudah di `isAdminRoute`)
+- [ ] Hapus `public/mockup-*.html` & `public/mockup-logo.svg` sebelum deploy
+
+### Belum diuji (menulis DB / unduh)
+- [ ] Simpan soal lewat editor `RichText` (pakai `__T`); upload gambar soal; assign kelas tryout
+- [ ] Ubah status kehadiran peserta, check-out admin (tunggal & grup), export PDF absensi
+- [ ] Form check-out grup belum dilihat di browser (tak ada data pending saat uji)
+- [ ] Cek /komponen-ui setelah update, Akun Publik & Edit Mentor di 390px
+- [ ] Lihat langsung: Edit Group & Daftar Kelas dengan tiket baru, Switch group (asal+tujuan), Tukar Jadwal dengan >6 kelas & alasan terisi, pratinjau kelompok booster terisi
+- [ ] Overlay preview foto/peta Absensi (z-80) belum ikut aturan Esc lapisan atas
+- [ ] Bulk upload peserta/jadwal booster; tampilan booster di Tukar Jadwal, Payroll
+
+### Butuh backend / persetujuan
+- [ ] List tryout: field `total_soal` (`api/query/q_tryout.py`) → tandai tryout tanpa soal / "kunci lengkap"
+- [ ] Monitoring Materi: ringkasan & filter hanya halaman aktif → butuh agregat dari backend
+- [ ] Pencarian tryout: `_` jadi wildcard, hasil kurang relevan (backend lama)
+- [ ] Edit Kelas: wali kelas tak terisi (list tanpa `id_user`)
+- [ ] Editor soal pakai `execCommand` (deprecated) → TipTap bila bermasalah (dependency baru)
+- [ ] HTML soal dirender tanpa sanitasi (konten admin, perilaku lama)
+
+### Ditunda (belum pasti kapan)
+- [ ] Statistik & Leaderboard Laporan bergantung pada Go v2 via `ApiExternal` (`/api/v2/tryout/:id/statistics|distribution|questions|leaderboard`, `/question/:id/choices`). Opsi: (1) tetap Go — isi `REACT_APP_EXTERNAL_API_URL`; (2) pindah ke Flask — tambah endpoint distribusi, analisis soal, pilihan jawaban (Flask baru punya leaderboard attempt-pertama & statistik ringkas, format beda); (3) campuran. Belum diuji berisi data.
+
+### Rilis
+- [x] Commit & push 2026-12-10
+- [ ] Commit perubahan 2026-12-10/11 (tunggu perintah user)
 - [ ] Deploy (manual oleh user)
-- [ ] Belum diuji di UI (risiko minor): bulk upload peserta/jadwal booster; tampilan booster di Daftar Absen, Tukar Jadwal, Payroll
-- [ ] Ditunda, hanya bila client minta: Monitoring Materi & tunggakan tryout booster, laporan/rekap tryout booster
+- [ ] Ditunda, hanya bila client minta: tunggakan tryout booster, laporan/rekap tryout booster
 
 ## Selesai
-- 2026-12-10 UI checkpoint: palet & font landing, sidebar bingkai brand, `src/components/ui`, `/komponen-ui`, Pengguna → DataTable, dropdown custom tanpa aksen, responsive (drawer <1280, kartu <1024)
+- 2026-12-11 Uji unduh OK: Laporan Excel (2 sheet, 13 baris) & PDF, Payroll rekap XLSX & slip PDF. Fix ringkasan export Laporan: rata-rata/tertinggi/terendah tanpa pengerjaan ongoing.
+- 2026-12-11 Fix Laporan: tanggal akhir inklusif (kirim `23:59:59`), Filter pakai draf (berlaku saat Terapkan), Reset lengkap + tutup modal, export & ringkasan ikut pencarian, Rekap ambil peserta dari data halaman (dulu muat semua ±192rb baris), Statistik/Leaderboard otomatis pilih tryout dari filter.
+- 2026-12-11 **Keuangan & Laporan**: Payroll (StatCard honor, DataTable, avatar inisial, footer total) + Detail Payroll → `Modal` 2xl (DateChip, Badge status dari `STATUS_SESI.tone`); Laporan (DataTable, menu "Lainnya", badge jumlah filter, `confirm()`/toast ganti `window.confirm`/`alert`) + 4 modal → `Modal` (Filter, Rekap, Leaderboard tanpa emoji/gradien/framer-motion, Statistik + modal pilihan jawaban `nested`, warna grafik dari token). Dicek 1440 & 390px.
+- 2026-12-11 **Jadwal & Kehadiran 4/4 + standar modal** (rinci per rilis: lihat git/riwayat chat):
+  - Halaman: Monitoring Materi, Absensi (+ check-out `ModalShell nested`), Tukar Jadwal (Tabs, DataTable; detail didesain ulang: 2 kartu Pengaju↔Tujuan + timeline), Daftar Jadwal.
+  - 12 modal Jadwal → `Modal` (GroupKelas, Reschedule ×2, Switch ×2, EditGroup, Lampiran, EditV2, ImportHistory + rollback nested, Tambah manual/bulk). `BoosterTargetFields` → Field/Select + `onLabel`.
+  - Komponen: `Modal` prop `icon`/`eyebrow`/`nested`; `ModalShell` portal + `nested`/`bare`; ukuran `2xl`; Esc hanya lapisan teratas (`data-overlay`); `FormFooter` tombol bisa turun baris; `IconButton size="md"`; `DataTable rowClassName`.
+  - Kartu jadwal: `JadwalTicket` (ringkasan & pratinjau live form), `JadwalOption`/`DateChip` (hasil cari), `TargetChips` (6 + "+N lainnya").
+  - Grup B modal lama → `ModalShell` (Kelompok, Import, Assign Kelas/Mentor/Modul, Booster). Hapus halaman tak terpakai MentorKelas/PesertaKelas/UserBatch & `DeleteSoalTryoutModal` (→ `confirm()`).
+  - Sidebar: menu aktif digeser ke tengah saat pindah halaman. Semua modal dicek 1440 & 390px (tanpa simpan).
+- 2026-12-10 Jadwal & Kehadiran 1/4: **Monitoring Materi** (FilterSelect kelas, SegmentedControl progress, strip ringkasan, DataTable + Pagination).
+- 2026-12-10 "R2" → "CDN" di teks tampilan; route `/video-cdn`, `/video-r2` dialihkan.
+- 2026-12-10 Editor soal `RichText` (tanpa dependency, nilai tetap HTML, tombol mode HTML).
+- 2026-12-10 `StatusSelect` (pil status + dropdown kustom) di Tryout/Modul/Materi/Absensi; masuk `/komponen-ui` & `UI-STANDARD.md` §4. Fix `Listbox`: panel dijepit di dalam layar (semua dropdown).
+- 2026-12-10 Tryout: redesign modal "Lembar Ujian" (LJK navigator, kunci bulatan, tiket ringkasan live, preset, drag-drop upload, pratinjau soal); kolom Soal + dot merah soal tanpa kunci. Uji tulis `__T` OK (sisa 0).
+- 2026-12-10 Grup Konten (Modul, Materi, Video, Tryout) & Akademik (Batch, Kelas, Kelompok, Private, Booster + modal) dimigrasi; diuji 1440/390.
+- 2026-12-10 Fondasi UI: palet & font landing, sidebar, `src/components/ui`, `/komponen-ui`, Pengguna → DataTable, dropdown custom, skeleton, Notify (toast/confirm buatan sendiri, react-toastify dicopot), responsive.
 - 2026-12-09 1a+1b: menu Booster, `DaftarBooster.jsx`, `booster/` (DetailBooster: Peserta, Kelompok, Mentor, Modul, Tryout), import peserta via `ImportKelompokModal` prop `resource` (+fix template CSV `format`)
 - 2026-12-09 1c: `jadwalTarget.js` kenal booster; `BoosterTargetFields.jsx` di Tambah/Edit jadwal; filter booster `b:<id>` di Daftar Jadwal
 - 2026-12-10 1d: cari booster di Daftar Absen; nama booster di Tukar Jadwal; badge & nama booster di Detail Payroll
 
+
 ## Keputusan
+- **Satu gaya kepala modal** (ikon kuning + eyebrow + judul tebal) untuk `Modal` & `ModalShell`; pengecualian hanya `confirm()`.
+- Ringkasan jadwal di modal = `JadwalTicket` (bukan kotak label:nilai); form jadwal menampilkan tiket `preview` live.
+- Daftar nama panjang (kelas/kelompok) = chip 6 dulu + "+N lainnya", bukan teks dipotong.
+- Tombol "Muat ulang" di toolbar = `IconButton size="md"` (40px, ikon + tooltip), bukan Button berlabel — hemat ruang toolbar (Tukar Jadwal, Absensi Mentor, Monitoring Materi).
 - Nama booster hanya fallback setelah nama kelas/kelompok → tampilan data lama identik.
 - Kelompok booster hanya untuk jadwal OFFLINE; mentor jadwal booster disaring ke mentor booster.
+- Istilah teknis tidak ditampilkan ke admin awam: "R2" → "CDN" (kode/nama file tetap).
+- Ubah status langsung di tabel/daftar → `StatusSelect`, bukan `<select>` bawaan; perubahan berdampak tetap lewat `confirm()`.
+- Editor soal tanpa dependency (`contentEditable`); data soal tetap string HTML agar kompatibel dengan alur gambar & aplikasi peserta.
+- Form yang dibuka dari dalam `Modal` (portal z-60) dibungkus lapisan portal z-70; preview gambar/peta z-80.
+- Desain visual: Claude memilih konsep sendiri (tanpa bertanya), tetap ikut UI-STYLE (merah = identitas, aktif = teks gelap + aksen kuning, tanpa gradien/emoji).

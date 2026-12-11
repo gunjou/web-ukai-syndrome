@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { AiOutlineClose } from "react-icons/ai";
-import { toast } from "react-toastify";
+import { FiEdit2 } from "react-icons/fi";
+import { Modal, Button, Field, Input, Textarea, Select, Alert, toast } from "../../../../components/ui";
 
 import Api from "../../../../utils/Api";
 import GroupJadwalInfo from "./GroupJadwalInfo.jsx";
@@ -104,177 +104,71 @@ const EditGroupJadwalModal = ({ setShowModal, fetchJadwal, group }) => {
     }
   };
 
-  const inputClass = (field) =>
-    `w-full rounded-lg border px-3 py-2 text-sm outline-none transition focus:ring-2 focus:ring-red-500 ${
-      errors[field] ? "border-red-500" : "border-gray-300"
-    }`;
-
-  const ErrorText = ({ field }) =>
-    errors[field] ? (
-      <p className="mt-1 text-xs text-red-500">{errors[field]}</p>
-    ) : null;
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black bg-opacity-40 backdrop-blur-sm"
-      onClick={() => setShowModal(false)}
+    <Modal icon={<FiEdit2 />} eyebrow="Group jadwal"
+      open
+      onClose={() => setShowModal(false)}
+      size="lg"
+      title="Edit Jadwal"
+      description="Perubahan diterapkan ke semua jadwal di group ini"
+      footer={
+        <>
+          <Button variant="secondary" onClick={() => setShowModal(false)}>Batal</Button>
+          <Button type="submit" form="form-edit-group" loading={isSubmitting} disabled={isSubmitting || isLoading}>
+            {isSubmitting ? "Menyimpan…" : "Simpan Perubahan"}
+          </Button>
+        </>
+      }
     >
-      <div
-        className="my-10 max-h-[90vh] w-[90%] max-w-lg animate-fade-in-down overflow-y-auto rounded-xl bg-white p-6 shadow-lg"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="space-y-4">
-          {/* HEADER */}
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <h2 className="text-xl font-bold text-gray-800">Edit Jadwal</h2>
-              <p className="mt-1 text-sm text-gray-500">
-                Perubahan diterapkan ke semua jadwal di group ini
-              </p>
-            </div>
+      <form id="form-edit-group" onSubmit={handleSubmit} className="space-y-4">
+        <GroupJadwalInfo group={group} />
 
-            <button
-              type="button"
-              onClick={() => setShowModal(false)}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-gray-500 transition-colors duration-200 hover:bg-yellow-500 hover:text-white"
-              aria-label="Tutup modal"
-            >
-              <AiOutlineClose size={20} />
-            </button>
-          </div>
+        <Field label="Mentor" required error={errors.id_mentor}>
+          <Select
+            name="id_mentor"
+            value={String(formData.id_mentor ?? "")}
+            onChange={handleInputChange}
+            disabled={isLoading}
+            searchable
+            invalid={!!errors.id_mentor}
+            aria-label="Mentor"
+          >
+            <option value="">{isLoading ? "Memuat mentor…" : "Pilih mentor"}</option>
+            {mentorOptions.map((mentor) => (
+              <option key={mentor.id_user} value={mentor.id_user}>
+                {`${mentor.nama}${mentor.nickname ? ` (${mentor.nickname})` : ""}`}
+              </option>
+            ))}
+          </Select>
+        </Field>
 
-          {/* FORM */}
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <GroupJadwalInfo group={group} />
+        <Field label="Tanggal" required error={errors.tanggal} htmlFor="eg-tanggal">
+          <Input id="eg-tanggal" type="date" name="tanggal" value={formData.tanggal} onChange={handleInputChange} invalid={!!errors.tanggal} />
+        </Field>
 
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-gray-700">
-                Mentor <span className="text-red-500">*</span>
-              </label>
-              <select
-                name="id_mentor"
-                value={formData.id_mentor}
-                onChange={handleInputChange}
-                disabled={isLoading}
-                className={inputClass("id_mentor")}
-              >
-                <option value="">
-                  {isLoading ? "Memuat mentor..." : "Pilih mentor"}
-                </option>
-                {mentorOptions.map((mentor) => (
-                  <option key={mentor.id_user} value={mentor.id_user}>
-                    {mentor.nama}
-                    {mentor.nickname ? ` (${mentor.nickname})` : ""}
-                  </option>
-                ))}
-              </select>
-              <ErrorText field="id_mentor" />
-            </div>
-
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-gray-700">
-                Tanggal <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="date"
-                name="tanggal"
-                value={formData.tanggal}
-                onChange={handleInputChange}
-                className={inputClass("tanggal")}
-              />
-              <ErrorText field="tanggal" />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-gray-700">
-                  Waktu Mulai <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="time"
-                  name="waktu_mulai"
-                  value={formData.waktu_mulai}
-                  onChange={handleInputChange}
-                  className={inputClass("waktu_mulai")}
-                />
-                <ErrorText field="waktu_mulai" />
-              </div>
-
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-gray-700">
-                  Waktu Selesai <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="time"
-                  name="waktu_selesai"
-                  value={formData.waktu_selesai}
-                  onChange={handleInputChange}
-                  className={inputClass("waktu_selesai")}
-                />
-                <ErrorText field="waktu_selesai" />
-              </div>
-            </div>
-
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-gray-700">
-                Topik
-              </label>
-              <input
-                type="text"
-                name="topik"
-                value={formData.topik}
-                onChange={handleInputChange}
-                placeholder="Topik pertemuan"
-                className={inputClass("topik")}
-              />
-            </div>
-
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-gray-700">
-                Catatan
-              </label>
-              <textarea
-                name="catatan"
-                rows={3}
-                value={formData.catatan}
-                onChange={handleInputChange}
-                placeholder="Catatan pertemuan"
-                className={inputClass("catatan")}
-              />
-            </div>
-
-            <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-3 text-xs text-gray-600">
-              <p>
-                <span className="font-semibold">Catatan:</span> Perubahan akan
-                diterapkan ke{" "}
-                <span className="font-semibold">
-                  {group?.count ?? group?.classes?.length ?? 0} jadwal
-                </span>{" "}
-                sekaligus. Untuk mengubah 1 kelas/kelompok saja, gunakan aksi di
-                daftar kelas.
-              </p>
-            </div>
-
-            <div className="flex gap-3 pt-4">
-              <button
-                type="button"
-                onClick={() => setShowModal(false)}
-                className="flex-1 rounded-lg bg-gray-300 py-2 font-semibold text-gray-800 transition hover:bg-gray-400"
-              >
-                Batal
-              </button>
-              <button
-                type="submit"
-                disabled={isSubmitting || isLoading}
-                className="flex-1 rounded-lg bg-yellow-500 py-2 font-semibold text-white transition hover:bg-yellow-600 disabled:bg-yellow-300"
-              >
-                {isSubmitting ? "Menyimpan..." : "Simpan Perubahan"}
-              </button>
-            </div>
-          </form>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Waktu mulai" required error={errors.waktu_mulai} htmlFor="eg-mulai">
+            <Input id="eg-mulai" type="time" name="waktu_mulai" value={formData.waktu_mulai} onChange={handleInputChange} invalid={!!errors.waktu_mulai} />
+          </Field>
+          <Field label="Waktu selesai" required error={errors.waktu_selesai} htmlFor="eg-selesai">
+            <Input id="eg-selesai" type="time" name="waktu_selesai" value={formData.waktu_selesai} onChange={handleInputChange} invalid={!!errors.waktu_selesai} />
+          </Field>
         </div>
-      </div>
-    </div>
+
+        <Field label="Topik" htmlFor="eg-topik">
+          <Input id="eg-topik" type="text" name="topik" value={formData.topik} onChange={handleInputChange} placeholder="Topik pertemuan" />
+        </Field>
+
+        <Field label="Catatan" htmlFor="eg-catatan">
+          <Textarea id="eg-catatan" name="catatan" rows={3} value={formData.catatan} onChange={handleInputChange} placeholder="Catatan pertemuan" />
+        </Field>
+
+        <Alert tone="warning">
+          Perubahan akan diterapkan ke <b>{group?.count ?? group?.classes?.length ?? 0} jadwal</b> sekaligus. Untuk mengubah 1
+          kelas/kelompok saja, gunakan aksi di daftar kelas.
+        </Alert>
+      </form>
+    </Modal>
   );
 };
 

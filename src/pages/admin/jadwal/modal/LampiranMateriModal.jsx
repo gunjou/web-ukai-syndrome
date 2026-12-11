@@ -1,32 +1,24 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { FiPaperclip } from "react-icons/fi";
 import Select from "react-select";
 import debounce from "lodash/debounce";
-import { AiOutlineClose } from "react-icons/ai";
 import {
-  LuCalendar,
-  LuClock,
   LuExternalLink,
   LuFileText,
   LuPaperclip,
-  LuPlus,
-  LuSearch,
   LuTrash2,
   LuUnlink,
-  LuUser,
-  LuUsers,
   LuVideo,
 } from "react-icons/lu";
-import { toast } from "react-toastify";
+import {
+  Modal, Button, IconButton, Field, Input, Checkbox, SegmentedControl, Badge, Skeleton, EmptyState, reactSelectStyles, toast,
+} from "../../../../components/ui";
 
 import Api from "../../../../utils/Api.jsx";
 import { isR2, openVideoTab } from "../../../../utils/videoR2.js";
 import { ConfirmToast } from "../../modal/ConfirmToast.jsx";
 import { VideoSourceInput } from "../../components/VideoR2Panel.jsx";
-import {
-  formatJamGroup,
-  formatTanggalGroup,
-  getGroupTargetNames,
-} from "./GroupJadwalInfo.jsx";
+import GroupJadwalInfo from "./GroupJadwalInfo.jsx";
 
 // ========================================================================
 // MODAL - LAMPIRAN MATERI PADA 1 GROUP JADWAL
@@ -57,8 +49,11 @@ const FORM_AWAL = {
   is_downloadable: 0,
 };
 
-const inputClass =
-  "mt-1.5 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-yellow-300";
+// Dipakai VideoSourceInput (komponen lama) agar inputnya setara Input admin.
+const inputClass = "block h-10 w-full rounded-xl border border-line bg-white px-3 text-sm text-fg focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/20";
+
+// Menu react-select di atas Modal (z-60).
+const selectStyles = { ...reactSelectStyles, menuPortal: (b) => ({ ...b, zIndex: 80 }) };
 
 const LampiranMateriModal = ({ group, onClose }) => {
   const idJadwal = useMemo(
@@ -226,102 +221,34 @@ const LampiranMateriModal = ({ group, onClose }) => {
   if (!group) return null;
 
   const terlampir = new Set(lampiran.map((l) => l.id_materi));
-  const targetNames = getGroupTargetNames(group);
-  const tanggal = group.tanggal_efektif || group.tanggal;
-  const jamMulai = group.waktu_mulai_efektif || group.waktu_mulai;
-  const jamSelesai = group.waktu_selesai_efektif || group.waktu_selesai;
-
-  const tabClass = (aktif) =>
-    `flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-semibold transition-colors ${
-      aktif ? "bg-white text-gray-800 shadow-sm" : "text-gray-500 hover:text-gray-700"
-    }`;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40 p-4 backdrop-blur-sm"
-      onClick={onClose}
+    <Modal icon={<FiPaperclip />} eyebrow="Materi jadwal"
+      open
+      onClose={onClose}
+      size="lg"
+      title="Lampiran Materi"
+      description={`Berlaku untuk ${idJadwal.length} jadwal di group ini`}
+      footer={<Button variant="secondary" onClick={onClose}>Tutup</Button>}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="lampiran-materi-title"
-        className="max-h-[90vh] w-full max-w-2xl animate-fade-in-down overflow-y-auto rounded-2xl bg-white shadow-xl"
-        onClick={(event) => event.stopPropagation()}
-      >
-        {/* ================= HEADER ================= */}
-        <div className="sticky top-0 z-10 border-b border-gray-100 bg-white px-6 pb-4 pt-5">
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-                <LuPaperclip className="h-5 w-5" />
-              </span>
-              <div>
-                <h2 id="lampiran-materi-title" className="text-lg font-bold leading-tight text-gray-800">
-                  Lampiran Materi
-                </h2>
-                <p className="text-xs text-gray-500">
-                  Berlaku untuk {idJadwal.length} jadwal di group ini
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-gray-500 transition-colors duration-200 hover:bg-yellow-500 hover:text-white"
-              aria-label="Tutup modal"
-            >
-              <AiOutlineClose size={18} />
-            </button>
-          </div>
+      <div className="space-y-5">
+        <GroupJadwalInfo group={group} />
 
-          {/* ringkasan jadwal */}
-          <div className="mt-4 flex flex-wrap gap-2 text-xs">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-2.5 py-1 text-gray-700">
-              <LuCalendar className="h-3.5 w-3.5" />
-              {formatTanggalGroup(tanggal)}
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-2.5 py-1 text-gray-700">
-              <LuClock className="h-3.5 w-3.5" />
-              {formatJamGroup(jamMulai)} – {formatJamGroup(jamSelesai)}
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-2.5 py-1 text-gray-700">
-              <LuUser className="h-3.5 w-3.5" />
-              {group.nickname_mentor || group.nama_mentor || "-"}
-            </span>
-            {group.type_pertemuan && (
-              <span className="rounded-full bg-purple-100 px-2.5 py-1 font-semibold uppercase text-purple-700">
-                {group.type_pertemuan}
-              </span>
-            )}
-          </div>
-          {targetNames.length > 0 && (
-            <p className="mt-2 flex items-start gap-1.5 text-xs text-gray-500">
-              <LuUsers className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-              <span className="line-clamp-2">{targetNames.join(", ")}</span>
-            </p>
-          )}
-        </div>
-
-        {/* ================= DAFTAR LAMPIRAN (scroll) ================= */}
-        <div className="px-6 py-4">
-          <div className="mb-3 flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-gray-700">Materi terlampir</h3>
-            <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-600">
-              {lampiran.length}
-            </span>
+        {/* daftar lampiran */}
+        <section>
+          <div className="mb-2 flex items-center justify-between">
+            <h3 className="text-sm font-bold text-fg">Materi terlampir</h3>
+            <Badge>{lampiran.length}</Badge>
           </div>
 
           {loading ? (
             <div className="space-y-2" aria-busy="true">
-              {[0, 1].map((i) => (
-                <div key={i} className="h-16 animate-pulse rounded-xl bg-gray-100" />
-              ))}
+              <Skeleton className="h-16 rounded-xl" />
+              <Skeleton className="h-16 rounded-xl" />
             </div>
           ) : lampiran.length === 0 ? (
-            <div className="flex flex-col items-center rounded-xl border-2 border-dashed border-gray-200 px-4 py-8 text-center">
-              <LuPaperclip className="h-6 w-6 text-gray-300" />
-              <p className="mt-2 text-sm font-medium text-gray-600">Belum ada materi terlampir</p>
-              <p className="text-xs text-gray-400">Pilih materi yang ada atau buat materi baru di bawah.</p>
+            <div className="rounded-xl border border-dashed border-line">
+              <EmptyState title="Belum ada materi terlampir" description="Pilih materi yang ada atau buat materi baru di bawah." />
             </div>
           ) : (
             <ul className="space-y-2">
@@ -330,14 +257,9 @@ const LampiranMateriModal = ({ group, onClose }) => {
                 const bisaDibuka = isR2(item.url_file) || /^https?:\/\//.test(item.url_file || "");
                 const materiOffline = item.id_modul === MATERI_OFFLINE_MODUL_ID;
                 return (
-                  <li
-                    key={item.id_materi}
-                    className="group flex items-center gap-3 rounded-xl border border-gray-200 p-3 transition-colors hover:border-gray-300 hover:bg-gray-50"
-                  >
+                  <li key={item.id_materi} className="group flex items-center gap-3 rounded-xl border border-line p-3 transition-colors hover:bg-[#fdf9ef]">
                     <span
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${
-                        video ? "bg-rose-50 text-rose-600" : "bg-blue-50 text-blue-600"
-                      }`}
+                      className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg ${video ? "bg-brand-50 text-brand" : "bg-info-50 text-info"}`}
                       aria-hidden="true"
                     >
                       {video ? <LuVideo className="h-5 w-5" /> : <LuFileText className="h-5 w-5" />}
@@ -348,45 +270,33 @@ const LampiranMateriModal = ({ group, onClose }) => {
                         <button
                           type="button"
                           onClick={() => bukaMateri(item)}
-                          className="inline-flex max-w-full items-center gap-1 text-left text-sm font-semibold text-gray-800 hover:text-blue-600"
+                          className="inline-flex max-w-full items-center gap-1 text-left text-sm font-semibold text-fg hover:underline"
                           title="Buka materi"
                         >
                           <span className="truncate">{item.judul}</span>
                           <LuExternalLink className="h-3.5 w-3.5 shrink-0 opacity-0 transition-opacity group-hover:opacity-100" />
                         </button>
                       ) : (
-                        <p className="truncate text-sm font-semibold text-gray-800">{item.judul}</p>
+                        <p className="truncate text-sm font-semibold text-fg">{item.judul}</p>
                       )}
-                      <p className="mt-0.5 truncate text-xs text-gray-500">
+                      <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-fg-muted">
                         {video ? "Video" : "Dokumen"} · {item.judul_modul || "-"}
                         {item.jumlah_jadwal < idJadwal.length && (
-                          <span className="ml-1 rounded bg-amber-50 px-1.5 py-0.5 font-medium text-amber-700">
+                          <Badge tone="warning" className="px-1.5 py-0 text-[11px]">
                             {item.jumlah_jadwal}/{idJadwal.length} jadwal
-                          </span>
+                          </Badge>
                         )}
                       </p>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => handleLepas(item)}
-                        className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-yellow-100 hover:text-yellow-700"
-                        aria-label={`Lepas ${item.judul} dari jadwal`}
-                        title="Lepas dari jadwal"
-                      >
-                        <LuUnlink className="h-4 w-4" />
-                      </button>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <IconButton label={`Lepas ${item.judul} dari jadwal`} onClick={() => handleLepas(item)}>
+                        <LuUnlink />
+                      </IconButton>
                       {materiOffline && (
-                        <button
-                          type="button"
-                          onClick={() => handleNonaktifkan(item)}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-red-100 hover:text-red-600"
-                          aria-label={`Nonaktifkan materi ${item.judul}`}
-                          title="Nonaktifkan materi"
-                        >
-                          <LuTrash2 className="h-4 w-4" />
-                        </button>
+                        <IconButton label={`Nonaktifkan materi ${item.judul}`} tone="danger" onClick={() => handleNonaktifkan(item)}>
+                          <LuTrash2 />
+                        </IconButton>
                       )}
                     </div>
                   </li>
@@ -394,175 +304,116 @@ const LampiranMateriModal = ({ group, onClose }) => {
               })}
             </ul>
           )}
-        </div>
+        </section>
 
-        {/* ================= TAMBAH MATERI (footer) ================= */}
-        <div className="border-t border-gray-100 bg-gray-50 px-6 py-4">
-          <div className="mb-3 flex gap-1 rounded-lg bg-gray-200/70 p-1" role="tablist">
-            <button type="button" role="tab" aria-selected={tab === "pilih"} className={tabClass(tab === "pilih")} onClick={() => setTab("pilih")}>
-              <LuSearch className="h-4 w-4" /> Pilih materi
-            </button>
-            <button type="button" role="tab" aria-selected={tab === "buat"} className={tabClass(tab === "buat")} onClick={() => setTab("buat")}>
-              <LuPlus className="h-4 w-4" /> Buat baru
-            </button>
+        {/* tambah materi */}
+        <section className="rounded-xl border border-line bg-surface/60 p-3">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h3 className="flex items-center gap-1.5 text-sm font-bold text-fg">
+              <LuPaperclip className="h-4 w-4" /> Tambah materi
+            </h3>
+            <SegmentedControl
+              label="Cara"
+              value={tab}
+              onChange={setTab}
+              options={[
+                { value: "pilih", label: "Pilih" },
+                { value: "buat", label: "Buat baru" },
+              ]}
+            />
           </div>
 
           {tab === "pilih" ? (
-            <div>
-              <label htmlFor="pilih-materi" className="sr-only">
-                Pilih materi dari modul Materi Offline
-              </label>
-              <div className="flex gap-2">
-                <div className="min-w-0 flex-1">
-                  <Select
-                    inputId="pilih-materi"
-                    isMulti
-                    isSearchable
-                    isLoading={optionsLoading}
-                    options={options.filter((o) => !terlampir.has(o.value))}
-                    value={selected}
-                    onChange={(val) => setSelected(val || [])}
-                    onInputChange={(val, meta) => {
-                      if (meta.action === "input-change") fetchOptions(val);
-                    }}
-                    filterOption={null}
-                    menuPlacement="top"
-                    placeholder="Cari materi di modul Materi Offline..."
-                    noOptionsMessage={() => "Materi tidak ditemukan"}
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={handleLampirkan}
-                  disabled={saving || selected.length === 0}
-                  className="shrink-0 rounded-lg bg-yellow-500 px-4 text-sm font-semibold text-white transition-colors hover:bg-yellow-600 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {saving ? "Menyimpan..." : "Lampirkan"}
-                </button>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <div className="min-w-0 flex-1">
+                <label htmlFor="pilih-materi" className="sr-only">
+                  Pilih materi dari modul Materi Offline
+                </label>
+                <Select
+                  inputId="pilih-materi"
+                  isMulti
+                  isSearchable
+                  isLoading={optionsLoading}
+                  options={options.filter((o) => !terlampir.has(o.value))}
+                  value={selected}
+                  onChange={(val) => setSelected(val || [])}
+                  onInputChange={(val, meta) => {
+                    if (meta.action === "input-change") fetchOptions(val);
+                  }}
+                  filterOption={null}
+                  menuPlacement="auto"
+                  menuPortalTarget={document.body}
+                  styles={selectStyles}
+                  placeholder="Cari materi offline…"
+                  noOptionsMessage={() => "Materi tidak ditemukan"}
+                />
               </div>
+              <Button onClick={handleLampirkan} loading={saving} disabled={saving || selected.length === 0}>
+                {saving ? "Menyimpan…" : "Lampirkan"}
+              </Button>
             </div>
           ) : (
             <form onSubmit={handleBuat} className="space-y-3">
-              {/* JUDUL */}
-              <fieldset>
-                <div className="flex items-center justify-between">
-                  <legend className="text-xs font-semibold uppercase tracking-wide text-gray-500">Judul</legend>
-                  <div className="flex gap-1 rounded-md bg-gray-200/70 p-0.5 text-xs">
-                    {[
-                      ["otomatis", "Otomatis"],
-                      ["manual", "Manual"],
-                    ].map(([val, label]) => (
-                      <label
-                        key={val}
-                        className={`cursor-pointer rounded px-2 py-0.5 font-medium ${
-                          form.modeJudul === val ? "bg-white text-gray-800 shadow-sm" : "text-gray-500"
-                        }`}
-                      >
-                        <input
-                          type="radio"
-                          name="modeJudul"
-                          className="sr-only"
-                          checked={form.modeJudul === val}
-                          onChange={() => setField("modeJudul", val)}
-                        />
-                        {label}
-                      </label>
-                    ))}
-                  </div>
-                </div>
-                {form.modeJudul === "otomatis" ? (
-                  <p className="mt-1.5 break-all rounded-lg border border-dashed border-gray-300 bg-white px-3 py-2 text-sm text-gray-700">
-                    {judulOtomatis || "-"}
-                  </p>
-                ) : (
-                  <input
-                    type="text"
-                    aria-label="Judul materi"
-                    value={form.judul}
-                    onChange={(e) => setField("judul", e.target.value)}
-                    placeholder="Judul materi"
-                    className={inputClass}
+              <Field label="Judul">
+                <div className="space-y-2">
+                  <SegmentedControl
+                    label="Judul"
+                    value={form.modeJudul}
+                    onChange={(val) => setField("modeJudul", val)}
+                    options={[
+                      { value: "otomatis", label: "Otomatis" },
+                      { value: "manual", label: "Manual" },
+                    ]}
                   />
-                )}
-              </fieldset>
-
-              {/* TIPE */}
-              <div>
-                <span className="text-xs font-semibold uppercase tracking-wide text-gray-500">Tipe</span>
-                <div className="mt-1.5 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Tipe materi">
-                  {[
-                    ["document", "Dokumen", LuFileText],
-                    ["video", "Video", LuVideo],
-                  ].map(([val, label, Icon]) => (
-                    <label
-                      key={val}
-                      className={`flex cursor-pointer items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
-                        form.tipe_materi === val
-                          ? "border-yellow-500 bg-yellow-50 text-yellow-800"
-                          : "border-gray-200 bg-white text-gray-600 hover:border-gray-300"
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="tipe_materi"
-                        className="sr-only"
-                        checked={form.tipe_materi === val}
-                        onChange={() => setForm((prev) => ({ ...prev, tipe_materi: val, url_file: "" }))}
-                      />
-                      <Icon className="h-4 w-4" /> {label}
-                    </label>
-                  ))}
+                  {form.modeJudul === "otomatis" ? (
+                    <p className="break-all rounded-xl border border-dashed border-line bg-white px-3 py-2 text-sm text-fg">{judulOtomatis || "-"}</p>
+                  ) : (
+                    <Input type="text" aria-label="Judul materi" value={form.judul} onChange={(e) => setField("judul", e.target.value)} placeholder="Judul materi" />
+                  )}
                 </div>
-              </div>
+              </Field>
 
-              {/* SUMBER */}
-              <div>
-                <span className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                  {form.tipe_materi === "video" ? "Sumber video" : "Link dokumen"}
-                </span>
+              <Field label="Tipe">
+                <SegmentedControl
+                  label="Tipe materi"
+                  value={form.tipe_materi}
+                  onChange={(val) => setForm((prev) => ({ ...prev, tipe_materi: val, url_file: "" }))}
+                  options={[
+                    { value: "document", label: "Dokumen" },
+                    { value: "video", label: "Video" },
+                  ]}
+                />
+              </Field>
+
+              <Field label={form.tipe_materi === "video" ? "Sumber video" : "Link dokumen"}>
                 {form.tipe_materi === "video" ? (
-                  <div className="mt-1.5">
-                    <VideoSourceInput
-                      urlFile={form.url_file}
-                      onChange={(val) => setField("url_file", val)}
-                      inputClassName={inputClass}
-                    />
-                  </div>
+                  <VideoSourceInput urlFile={form.url_file} onChange={(val) => setField("url_file", val)} inputClassName={inputClass} />
                 ) : (
-                  <input
+                  <Input
                     type="url"
                     aria-label="Link dokumen"
                     value={form.url_file}
                     onChange={(e) => setField("url_file", e.target.value)}
                     placeholder="https://drive.google.com/file/d/..."
-                    className={inputClass}
                   />
                 )}
-              </div>
+              </Field>
 
               <div className="flex items-center justify-between gap-3 pt-1">
-                <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-700">
-                  <input
-                    type="checkbox"
-                    className="h-4 w-4 rounded border-gray-300"
-                    checked={Number(form.is_downloadable) === 1}
-                    onChange={(e) => setField("is_downloadable", e.target.checked ? 1 : 0)}
-                  />
-                  Boleh diunduh peserta
-                </label>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="rounded-lg bg-yellow-500 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-yellow-600 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {saving ? "Menyimpan..." : "Simpan & Lampirkan"}
-                </button>
+                <Checkbox
+                  label="Boleh diunduh peserta"
+                  checked={Number(form.is_downloadable) === 1}
+                  onChange={(e) => setField("is_downloadable", e.target.checked ? 1 : 0)}
+                />
+                <Button type="submit" loading={saving} disabled={saving}>
+                  {saving ? "Menyimpan…" : "Simpan & Lampirkan"}
+                </Button>
               </div>
             </form>
           )}
-        </div>
+        </section>
       </div>
-    </div>
+    </Modal>
   );
 };
 

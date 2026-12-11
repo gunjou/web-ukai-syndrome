@@ -109,3 +109,37 @@ textarea {
     padding-left: 252px;
   }
 }
+
+/* Skeleton loading: kilau netral bergerak kiri→kanan (komponen Skeleton). */
+.skeleton {
+  background: linear-gradient(90deg, #efecea 0%, #f7f5f4 45%, #efecea 90%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+.skeleton.skeleton-dark {
+  background-image: linear-gradient(90deg, rgba(255,255,255,.14) 0%, rgba(255,255,255,.28) 45%, rgba(255,255,255,.14) 90%);
+}
+@keyframes skeleton-shimmer {
+  from { background-position: 150% 0; }
+  to { background-position: -50% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
+}
+
+/* Notifikasi & konfirmasi (components/ui/Notify.jsx) */
+@keyframes notify-in { from { opacity: 0; transform: translateY(-10px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes notify-out { to { opacity: 0; transform: translateY(-6px) scale(.97); } }
+@keyframes notify-bar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@keyframes notify-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes notify-pop { from { opacity: 0; transform: translateY(16px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes notify-ring { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(1.6); opacity: 0; } }
+.notify-in { animation: notify-in .22s cubic-bezier(.2,.9,.3,1.2) both; }
+.notify-out { animation: notify-out .18s ease-in both; }
+.notify-bar { animation-name: notify-bar; animation-timing-function: linear; animation-fill-mode: forwards; opacity: .9; }
+.notify-fade { animation: notify-fade .18s ease-out both; }
+.notify-pop { animation: notify-pop .24s cubic-bezier(.2,.9,.3,1.15) both; }
+.notify-ring { animation: notify-ring 1.6s ease-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .notify-in, .notify-out, .notify-fade, .notify-pop, .notify-ring { animation: none; }
+}

@@ -1,6 +1,9 @@
 import React, { useState } from "react";
-import { toast } from "react-toastify";
+import { toast } from "../../../components/ui/Notify";
 import Api from "../../../utils/Api.jsx";
+import { FiClipboard } from "react-icons/fi";
+import { FormHeader, FormFooter, Button } from "../../../components/ui";
+import { TryoutTicket, RuleField, PeriodeField, StepTitle, tryoutInput } from "./TryoutParts.jsx";
 
 const TambahTryoutModal = ({ onClose, onRefresh }) => {
   const [judul, setJudul] = useState("");
@@ -61,152 +64,46 @@ const TambahTryoutModal = ({ onClose, onRefresh }) => {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col max-h-[80vh]">
-      {/* ===== STICKY HEADER ===== */}
-      <div className="sticky top-0 z-20 bg-white pb-3 mt-3 border-b border-gray-200">
-        <h2 className="text-lg font-semibold text-center text-gray-700 mb-2">
-          Tambah Tryout Baru
-        </h2>
-
-        <div className="bg-blue-50 border border-blue-200 text-blue-700 text-xs rounded-lg px-3 py-2 mx-1">
-          📅 Tryout akan <b>terbuka otomatis</b> sesuai rentang tanggal yang
-          dipilih.
+    <form onSubmit={handleSubmit}>
+      <FormHeader icon={<FiClipboard size={22} />} eyebrow="Tryout baru" title={judul || "Tambah Tryout Baru"} description="Tryout terbuka otomatis sesuai periode akses; status awal Hold." />
+      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+        <div className="space-y-6">
+          <section>
+            <StepTitle step="01">Identitas</StepTitle>
+            <label htmlFor="tt-judul" className="mb-1.5 block text-[13px] font-semibold text-fg">
+              Judul tryout <span className="text-danger">*</span>
+            </label>
+            <input id="tt-judul" type="text" value={judul} onChange={(e) => setJudul(e.target.value)} placeholder="Contoh: Tryout UKAI Batch 1" className={tryoutInput} />
+          </section>
+          <section>
+            <StepTitle step="02">Aturan pengerjaan</StepTitle>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <RuleField id="tt-soal" label="Jumlah soal" unit="soal" value={jumlahSoal} onChange={setJumlahSoal} presets={[50, 100, 200]} placeholder="10" />
+              <RuleField id="tt-durasi" label="Durasi" unit="menit" value={durasi} onChange={setDurasi} presets={[60, 90, 120]} placeholder="90" />
+              <RuleField id="tt-attempt" label="Maks. percobaan" unit="kali" value={maxAttempt} onChange={setMaxAttempt} presets={[1, 2, 3]} placeholder="3" />
+            </div>
+          </section>
+          <section>
+            <StepTitle step="03">Periode akses (WIB)</StepTitle>
+            <div className="grid gap-3">
+              <PeriodeField label="Mulai" dot="bg-success" required date={accessStartAt} time={accessStartTime} onDate={setAccessStartAt} onTime={setAccessStartTime} />
+              <PeriodeField label="Selesai" dot="bg-danger" required date={accessEndAt} time={accessEndTime} onDate={setAccessEndAt} onTime={setAccessEndTime} />
+            </div>
+          </section>
+        </div>
+        <div className="lg:sticky lg:top-0 lg:self-start">
+          <TryoutTicket eyebrow="Pratinjau tiket" judul={judul} soal={jumlahSoal} durasi={durasi} attempt={maxAttempt} sd={accessStartAt} st={accessStartTime} ed={accessEndAt} et={accessEndTime} />
+          <p className="mt-2 px-1 text-[11px] text-fg-subtle">Ringkasan ini berubah seketika saat form diisi.</p>
         </div>
       </div>
-
-      {/* ===== SCROLLABLE CONTENT ===== */}
-      <div className="flex-1 overflow-y-auto space-y-4 py-4 px-1">
-        {/* Judul */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700">
-            Judul Tryout
-          </label>
-          <input
-            type="text"
-            value={judul}
-            onChange={(e) => setJudul(e.target.value)}
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 mt-1 focus:ring-2 focus:ring-yellow-500 focus:outline-none"
-            placeholder="Contoh: Tryout UKAI Batch 1"
-          />
-        </div>
-
-        {/* Jumlah Soal */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700">
-            Jumlah Soal
-          </label>
-          <input
-            type="number"
-            min="1"
-            value={jumlahSoal}
-            onChange={(e) => setJumlahSoal(e.target.value)}
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 mt-1 focus:ring-2 focus:ring-yellow-500 focus:outline-none"
-            placeholder="Contoh: 10"
-          />
-        </div>
-
-        {/* Durasi */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700">
-            Durasi (menit)
-          </label>
-          <input
-            type="number"
-            min="1"
-            value={durasi}
-            onChange={(e) => setDurasi(e.target.value)}
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 mt-1 focus:ring-2 focus:ring-yellow-500 focus:outline-none"
-            placeholder="Contoh: 90"
-          />
-        </div>
-
-        {/* Max Attempt */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700">
-            Maksimum Percobaan
-          </label>
-          <input
-            type="number"
-            min="1"
-            value={maxAttempt}
-            onChange={(e) => setMaxAttempt(e.target.value)}
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 mt-1 focus:ring-2 focus:ring-yellow-500 focus:outline-none"
-            placeholder="Contoh: 3"
-          />
-        </div>
-
-        {/* Tanggal Mulai */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700">
-            Tanggal Mulai
-          </label>
-          <input
-            type="date"
-            value={accessStartAt}
-            onChange={(e) => setAccessStartAt(e.target.value)}
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 mt-1 focus:ring-2 focus:ring-yellow-500 focus:outline-none"
-          />
-        </div>
-
-        {/* Waktu Mulai */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700">
-            Waktu Mulai
-          </label>
-          <input
-            type="time"
-            value={accessStartTime}
-            onChange={(e) => setAccessStartTime(e.target.value)}
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 mt-1 focus:ring-2 focus:ring-yellow-500 focus:outline-none"
-          />
-        </div>
-
-        {/* Tanggal Selesai */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700">
-            Tanggal Selesai
-          </label>
-          <input
-            type="date"
-            value={accessEndAt}
-            onChange={(e) => setAccessEndAt(e.target.value)}
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 mt-1 focus:ring-2 focus:ring-yellow-500 focus:outline-none"
-          />
-        </div>
-
-        {/* Waktu Selesai */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700">
-            Waktu Selesai
-          </label>
-          <input
-            type="time"
-            value={accessEndTime}
-            onChange={(e) => setAccessEndTime(e.target.value)}
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 mt-1 focus:ring-2 focus:ring-yellow-500 focus:outline-none"
-          />
-        </div>
-      </div>
-
-      {/* ===== FOOTER BUTTON ===== */}
-      <div className="sticky bottom-0 bg-white pt-3 border-t border-gray-200 flex justify-end gap-2">
-        <button
-          type="button"
-          onClick={onClose}
-          className="bg-gray-300 hover:bg-gray-400 text-gray-800 px-4 py-2 rounded-lg"
-        >
+      <FormFooter note={<><span className="text-danger">*</span> wajib diisi</>}>
+        <Button variant="secondary" onClick={onClose}>
           Batal
-        </button>
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className={`${
-            isSubmitting ? "bg-yellow-400" : "bg-yellow-500 hover:bg-yellow-600"
-          } text-white px-4 py-2 rounded-lg`}
-        >
-          {isSubmitting ? "Menyimpan..." : "Simpan"}
-        </button>
-      </div>
+        </Button>
+        <Button type="submit" loading={isSubmitting}>
+          {isSubmitting ? "Menyimpan…" : "Simpan Tryout"}
+        </Button>
+      </FormFooter>
     </form>
   );
 };

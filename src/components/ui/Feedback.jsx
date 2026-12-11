@@ -70,6 +70,23 @@ export function EmptyState({ title = "Belum ada data", description, action }) {
   );
 }
 
-export function Skeleton({ className }) {
-  return <span className={cn("block animate-pulse rounded-md bg-line/70", className)} />;
+// Blok placeholder dengan kilau bergerak (.skeleton di index.css; diam bila prefers-reduced-motion). circle → bulat.
+// tone="dark" → untuk di atas latar merah (hero/sidebar).
+export function Skeleton({ className, circle, tone }) {
+  return <span aria-hidden="true" className={cn("skeleton block", tone === "dark" && "skeleton-dark", circle ? "rounded-full" : "rounded-md", className)} />;
+}
+
+const SK_W = ["w-[92%]", "w-[68%]", "w-[80%]", "w-[54%]", "w-[74%]"];
+// lebar placeholder bervariasi tapi tetap (tidak acak) supaya tidak berkedip saat render ulang
+export const skeletonWidth = (i) => SK_W[i % SK_W.length];
+
+// Beberapa baris teks; baris terakhir lebih pendek.
+export function SkeletonText({ lines = 3, className }) {
+  return (
+    <div className={cn("space-y-2", className)} role="status" aria-label="Memuat">
+      {Array.from({ length: lines }, (_, i) => (
+        <Skeleton key={i} className={cn("h-3.5", i === lines - 1 ? "w-[45%]" : skeletonWidth(i))} />
+      ))}
+    </div>
+  );
 }

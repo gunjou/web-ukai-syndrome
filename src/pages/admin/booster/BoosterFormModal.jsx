@@ -1,7 +1,9 @@
 import React, { useState } from "react";
-import { toast } from "react-toastify";
+import { toast } from "../../../components/ui/Notify";
 import Api from "../../../utils/Api.jsx";
 import { getErrorMessage } from "./boosterShared";
+import { FiZap } from "react-icons/fi";
+import { Field, Input, Textarea, Select, FormHeader, FormSection, FormFooter, Button, Alert, ModalShell } from "../../../components/ui";
 
 // booster kosong ({}) = tambah, booster berisi id_booster = edit
 const BoosterFormModal = ({ booster, batchData, onClose, onSuccess }) => {
@@ -39,80 +41,55 @@ const BoosterFormModal = ({ booster, batchData, onClose, onSuccess }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-      <form
-        onSubmit={handleSubmit}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="booster-form-title"
-        className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
-      >
-        <h2 id="booster-form-title" className="mb-4 text-lg font-bold">
+    <ModalShell onClose={isSaving ? () => {} : onClose} size="md">
+      <form onSubmit={handleSubmit} role="dialog" aria-modal="true" aria-labelledby="booster-form-title">
+        <span id="booster-form-title" className="sr-only">
           {isEdit ? "Edit Booster" : "Tambah Booster"}
-        </h2>
-        <label className="mb-3 block text-sm font-semibold">
-          Batch
-          <select
-            value={idBatch}
-            onChange={(event) => setIdBatch(event.target.value)}
-            className="mt-1 w-full rounded-lg border bg-white px-3 py-2 font-normal"
-          >
-            <option value="">Pilih batch</option>
-            {batchData.map((batch) => (
-              <option key={batch.id_batch} value={batch.id_batch}>
-                {batch.nama_batch}
-              </option>
-            ))}
-          </select>
-          {isEdit && (
-            <span className="mt-1 block text-xs font-normal text-gray-500">
-              Batch hanya bisa diganti selama booster belum memiliki peserta.
-            </span>
-          )}
-        </label>
-        <label className="mb-3 block text-sm font-semibold">
-          Nama Booster
-          <input
-            value={nama}
-            onChange={(event) => setNama(event.target.value)}
-            maxLength={150}
-            className="mt-1 w-full rounded-lg border px-3 py-2 font-normal"
-            placeholder="Contoh: Booster Farmakologi"
-          />
-        </label>
-        <label className="mb-3 block text-sm font-semibold">
-          Deskripsi (opsional)
-          <textarea
-            value={deskripsi}
-            onChange={(event) => setDeskripsi(event.target.value)}
-            rows={3}
-            className="mt-1 w-full rounded-lg border px-3 py-2 font-normal"
-          />
-        </label>
-        {error && (
-          <p className="mb-3 text-sm text-red-600" role="alert">
-            {error}
-          </p>
-        )}
-        <div className="flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isSaving}
-            className="rounded-lg border px-4 py-2 text-sm font-semibold hover:bg-gray-100"
-          >
-            Batal
-          </button>
-          <button
-            type="submit"
-            disabled={isSaving}
-            className="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-60"
-          >
-            {isSaving ? "Menyimpan..." : "Simpan"}
-          </button>
+        </span>
+        <FormHeader
+          icon={<FiZap size={22} />}
+          eyebrow={isEdit ? "Edit booster" : "Booster baru"}
+          title={nama || (isEdit ? "Edit Booster" : "Tambah Booster")}
+          description="Program intensif untuk peserta dalam satu batch."
+        />
+        <div className="space-y-6">
+          <FormSection step="01" title="Identitas">
+            <Field label="Nama booster" required className="sm:col-span-2">
+              <Input value={nama} onChange={(event) => setNama(event.target.value)} maxLength={150} placeholder="Contoh: Booster Farmakologi" />
+            </Field>
+            <Field label="Deskripsi" hint="Opsional" className="sm:col-span-2">
+              <Textarea value={deskripsi} onChange={(event) => setDeskripsi(event.target.value)} rows={3} />
+            </Field>
+          </FormSection>
+          <FormSection step="02" title="Batch">
+            <Field
+              label="Batch"
+              required
+              className="sm:col-span-2"
+              hint={isEdit ? "Batch hanya bisa diganti selama booster belum memiliki peserta." : undefined}
+            >
+              <Select value={idBatch} onChange={(event) => setIdBatch(event.target.value)} placeholder="Pilih batch">
+                <option value="">Pilih batch</option>
+                {batchData.map((batch) => (
+                  <option key={batch.id_batch} value={batch.id_batch}>
+                    {batch.nama_batch}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          </FormSection>
+          {error && <Alert tone="danger" title={error} />}
         </div>
+        <FormFooter note={<><span className="text-danger">*</span> wajib diisi</>}>
+          <Button variant="secondary" onClick={onClose} disabled={isSaving}>
+            Batal
+          </Button>
+          <Button type="submit" loading={isSaving}>
+            {isSaving ? "Menyimpan…" : "Simpan"}
+          </Button>
+        </FormFooter>
       </form>
-    </div>
+    </ModalShell>
   );
 };
 

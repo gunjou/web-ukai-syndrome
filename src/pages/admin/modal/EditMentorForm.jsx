@@ -2,8 +2,8 @@
 import { useState, useEffect } from "react";
 import Select from "react-select";
 import Api from "../../../utils/Api";
-import { toast } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+import { Field, Input, FormHeader, FormSection, AutoValue, FormFooter, Button, reactSelectStyles } from "../../../components/ui";
+import { toast } from "../../../components/ui/Notify";
 
 const EditMentorForm = ({
   showModal,
@@ -102,179 +102,88 @@ const EditMentorForm = ({
   if (!showModal) return null;
 
   return (
-    <div>
-      <h2 className="text-lg font-bold mb-4 text-center">Edit Mentor</h2>
+    <form onSubmit={handleUpdate}>
+      <FormHeader
+        eyebrow="Edit mentor"
+        title={formData.nickname || formData.nama || "Tanpa nama"}
+        description={formData.nama}
+        name={formData.nama}
+      />
 
-      <form className="space-y-4" onSubmit={handleUpdate}>
-        {/* Nama */}
-        <div>
-          <label className="block text-sm font-medium mb-1">Nama</label>
-          <input
-            type="text"
-            name="nama"
-            value={formData.nama}
-            onChange={handleChange}
-            required
-            className="w-full border rounded-md px-3 py-2"
-          />
-        </div>
+      <div className="space-y-6">
+        <FormSection step="01" title="Identitas">
+          <Field label="Nama lengkap" required>
+            <Input name="nama" value={formData.nama} onChange={handleChange} required />
+          </Field>
+          <Field label="Nama panggilan" required hint="Tampil di jadwal & kelas">
+            <Input name="nickname" value={formData.nickname} onChange={handleChange} required />
+          </Field>
+          <Field label="Email" required>
+            <Input type="email" name="email" value={formData.email} onChange={handleChange} required />
+          </Field>
+          <Field label="No HP" hint="Opsional">
+            <Input name="no_hp" value={formData.no_hp} onChange={handleChange} />
+          </Field>
+        </FormSection>
 
-        {/* Nickname */}
-        <div>
-          <label className="block text-sm font-medium mb-1">
-            Nama Panggilan
-          </label>
-          <input
-            type="text"
-            name="nickname"
-            value={formData.nickname}
-            onChange={handleChange}
-            required
-            className="w-full border rounded-md px-3 py-2"
-          />
-        </div>
+        <FormSection step="02" title="Penempatan">
+          <Field label="Kelas" className="sm:col-span-2">
+            <Select
+              options={kelasOptions.map((k) => ({
+                value: k.id_paketkelas,
+                id_paket: k.id_paket,
+                id_batch: k.id_batch,
+                label: k.nama_kelas,
+                paket: k.nama_paket,
+                batch: k.nama_batch,
+              }))}
+              value={
+                formData.id_paketkelas
+                  ? {
+                      value: formData.id_paketkelas,
+                      id_paket: formData.id_paket,
+                      id_batch: formData.id_batch,
+                      label: formData.nama_kelas,
+                      paket: formData.nama_paket,
+                      batch: formData.nama_batch,
+                    }
+                  : null
+              }
+              onChange={(selected) => {
+                setFormData((prev) => ({
+                  ...prev,
+                  id_paketkelas: selected?.value || "",
+                  id_paket: selected?.id_paket || "",
+                  id_batch: selected?.id_batch || "",
+                  nama_kelas: selected?.label || "",
+                  nama_paket: selected?.paket || "",
+                  nama_batch: selected?.batch || "",
+                }));
+              }}
+              placeholder="Cari kelas…"
+              isClearable
+              isSearchable
+              styles={reactSelectStyles}
+              menuPortalTarget={document.body}
+            />
+          </Field>
+          <AutoValue label="Paket" value={formData.nama_paket} />
+          <AutoValue label="Batch" value={formData.nama_batch} />
+        </FormSection>
 
-        {/* Email */}
-        <div>
-          <label className="block text-sm font-medium mb-1">Email</label>
-          <input
-            type="email"
-            name="email"
-            value={formData.email}
-            onChange={handleChange}
-            required
-            className="w-full border rounded-md px-3 py-2"
-          />
-        </div>
+        <FormSection step="03" title="Keamanan">
+          <Field label="Password baru" hint="Kosongkan jika tidak ingin diubah" className="sm:col-span-2">
+            <Input type="password" name="password" placeholder="••••••" value={formData.password} onChange={handleChange} />
+          </Field>
+        </FormSection>
+      </div>
 
-        {/* Password opsional */}
-        <div>
-          <label className="block text-sm font-medium mb-1">
-            Password (opsional)
-          </label>
-          <input
-            type="password"
-            name="password"
-            value={formData.password}
-            onChange={handleChange}
-            placeholder="Kosongkan jika tidak ingin diubah"
-            className="w-full border rounded-md px-3 py-2"
-          />
-        </div>
-
-        {/* No HP */}
-        <div>
-          <label className="block text-sm font-medium mb-1">No HP</label>
-          <input
-            type="text"
-            name="no_hp"
-            value={formData.no_hp}
-            onChange={handleChange}
-            className="w-full border rounded-md px-3 py-2"
-          />
-        </div>
-
-        {/* Kelas */}
-        <div>
-          <label className="block text-sm font-medium mb-1">Kelas</label>
-          <Select
-            options={kelasOptions.map((k) => ({
-              value: k.id_paketkelas,
-              id_paket: k.id_paket,
-              id_batch: k.id_batch,
-              label: k.nama_kelas,
-              paket: k.nama_paket,
-              batch: k.nama_batch,
-            }))}
-            value={
-              formData.id_paketkelas
-                ? {
-                    value: formData.id_paketkelas,
-                    id_paket: formData.id_paket,
-                    id_batch: formData.id_batch,
-                    label: formData.nama_kelas,
-                    paket: formData.nama_paket,
-                    batch: formData.nama_batch,
-                  }
-                : null
-            }
-            onChange={(selected) => {
-              setFormData((prev) => ({
-                ...prev,
-                id_paketkelas: selected?.value || "",
-                id_paket: selected?.id_paket || "",
-                id_batch: selected?.id_batch || "",
-                nama_kelas: selected?.label || "",
-                nama_paket: selected?.paket || "",
-                nama_batch: selected?.batch || "",
-              }));
-            }}
-            placeholder="Pilih kelas..."
-            isClearable
-            isSearchable
-          />
-        </div>
-
-        {/* Paket */}
-        <div>
-          <label className="block text-sm font-medium mb-1">Paket</label>
-          <input
-            type="text"
-            value={formData.nama_paket}
-            disabled
-            className="w-full border rounded-md px-3 py-2 bg-gray-100 text-gray-500"
-          />
-        </div>
-
-        {/* Batch */}
-        <div>
-          <label className="block text-sm font-medium mb-1">Batch</label>
-          <input
-            type="text"
-            value={formData.nama_batch}
-            disabled
-            className="w-full border rounded-md px-3 py-2 bg-gray-100 text-gray-500"
-          />
-        </div>
-
-        {/* Tombol submit */}
-        <div className="flex justify-end">
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className={`px-4 py-1 rounded-xl flex items-center justify-center gap-2 ${
-              isSubmitting
-                ? "bg-gray-400 cursor-not-allowed"
-                : "bg-blue-600 hover:bg-blue-700 text-white"
-            }`}
-          >
-            {isSubmitting && (
-              <svg
-                className="animate-spin h-4 w-4 text-white"
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-              >
-                <circle
-                  className="opacity-25"
-                  cx="12"
-                  cy="12"
-                  r="10"
-                  stroke="currentColor"
-                  strokeWidth="4"
-                ></circle>
-                <path
-                  className="opacity-75"
-                  fill="currentColor"
-                  d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
-                ></path>
-              </svg>
-            )}
-            {isSubmitting ? "Menyimpan..." : "Simpan"}
-          </button>
-        </div>
-      </form>
-    </div>
+      <FormFooter note={<><span className="text-danger">*</span> wajib diisi</>}>
+        <Button type="submit" loading={isSubmitting}>
+          {isSubmitting ? "Menyimpan…" : "Simpan perubahan"}
+        </Button>
+      </FormFooter>
+    </form>
   );
 };
 

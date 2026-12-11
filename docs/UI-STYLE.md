@@ -41,15 +41,27 @@ Baca ini + `docs/UI-STANDARD.md` (aturan pakai komponen) sebelum menyentuh UI. R
 - `Form.jsx`: Field, Input, Textarea, **Select** (listbox custom), SearchInput, **FilterSelect** (pil), SegmentedControl, Checkbox, Radio, Switch, FileInput, reactSelectStyles
 - `Dropdown.jsx`: Listbox (portal, flip ke atas, cari otomatis >8 opsi, keyboard ↑↓ Enter Esc) — dasar Select/FilterSelect
 - `Table.jsx`: **DataTable** (kolom deklaratif, loading/error/empty, kartu di mobile, sort, pagination), Table/Th/Td/Tr, Pagination
-- `Button.jsx`, `Feedback.jsx` (Badge, paketTone, Alert, Spinner, LoadingState, EmptyState, Skeleton), `Overlay.jsx` (Modal, ConfirmDialog, ModalShell untuk form lama, DropdownMenu)
+- `Button.jsx`, `Feedback.jsx` (Badge, paketTone, Alert, Spinner, LoadingState, EmptyState, Skeleton), `Overlay.jsx` (Modal `icon/eyebrow/nested`, ConfirmDialog, ModalShell `nested/bare`, DropdownMenu); kartu jadwal di `pages/admin/jadwal/modal/GroupJadwalInfo.jsx` (JadwalTicket, JadwalOption, DateChip, TargetChips)
 - Panel dropdown standar: kartu putih polos, `rounded-2xl`, bayangan netral, hover `surface`, terpilih tebal + ✓ `accent-dark`.
+
+## Gaya modal & kartu jadwal (DIKUNCI 2026-12-11 — jangan buat variasi)
+- **Kepala modal:** kotak ikon 48px `rounded-2xl bg-accent-50 text-accent-dark` + eyebrow `11px bold uppercase tracking-[.14em] text-fg-subtle` + judul `text-xl font-extrabold` + deskripsi `13px text-fg-muted`. `Modal icon={<Fi… />} eyebrow="…"`; form lama: `ModalShell` + `FormHeader` (tampilan sama). Ikon dari `react-icons/fi`.
+- **Eyebrow = konteks**, judul = aksi: "Group jadwal / Reschedule Jadwal", "Tukar jadwal / Request #84".
+- **Rangka:** padding 24px (`px-6`), footer kanan: Batal (secondary) + aksi utama (primary, kuning); info saja → "Tutup". Lapisan: 60 / 70 (`nested`) / 80.
+- **Kartu jadwal (`JadwalTicket`):** blok tanggal kiri (hari kecil `accent-dark`, tanggal besar extrabold, bulan+tahun) dipisah garis putus-putus; kanan: jam besar + badge tipe (ONLINE biru `info`, OFFLINE merah `brand`), avatar inisial `bg-brand-dark text-[#f3dada]`, label eyebrow + chip kelas. Tujuan/terpilih: `tone="accent"` (latar kuning lembut). Pratinjau form: `preview` (teks "belum dipilih", avatar putus-putus).
+- **Baris hasil cari:** `JadwalOption` = `DateChip` (44px, tgl + bulan) + nama tebal + ringkasan kecil.
+- **Dua sisi (tukar):** dua kartu berdampingan, ikon tukar bulat kuning di tengah (diputar vertikal di HP); sisi tujuan beraksen.
+- **Riwayat/log:** timeline vertikal (garis `border-line`, titik warna = makna status) — bukan tabel.
+- **Chip:** `rounded-full border-line bg-white text-xs`; maksimal 6 + tombol teks "+N lainnya" (`accent-dark`).
+- **Catatan/alasan:** blok `rounded-2xl bg-surface` + eyebrow ber-ikon; kosong → "Tidak ada" (abu).
+- **Avatar inisial:** buang gelar depan (apt./dr.), 2 huruf.
 
 ## Cara migrasi satu halaman (resep)
 1. Bungkus: `AdminPage > Header + PageHero + PageSheet > Card fill > Toolbar + DataTable` (lihat `DaftarPeserta.jsx` sebagai contoh acuan).
 2. Pindahkan judul/aksi lama ke PageHero; ringkasan dari data yang sudah ada.
 3. Ganti tabel manual → `columns` DataTable; render sel lama dipindah ke `render` apa adanya.
 4. Ganti `<select>`/input pencarian → FilterSelect/SearchInput (API sama).
-5. Modal lama → `ModalShell` (perilaku tutup sama).
+5. Modal → `Modal` dengan `icon`/`eyebrow` (atau `ModalShell` + `FormHeader`), ikuti § Gaya modal.
 6. Cek di Chrome 1440 & ~820 & ~606 (jendela tidak bisa lebih kecil; HP asli via DevTools). Lint: `npx eslint` (config react-app).
 
 ## Jebakan yang pernah terjadi

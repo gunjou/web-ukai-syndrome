@@ -1,9 +1,12 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { AiOutlineClose } from "react-icons/ai";
-import { toast } from "react-toastify";
+import { FiEdit2 } from "react-icons/fi";
+import {
+  Modal, Button, Field, Input, Textarea, Select, SegmentedControl, Skeleton, SkeletonText, toast,
+} from "../../../../components/ui";
 
 import Api from "../../../../utils/Api";
 import BoosterTargetFields, { useBoosterMentorOptions } from "../BoosterTargetFields.jsx";
+import { JadwalTicket } from "./GroupJadwalInfo.jsx";
 
 // ========================================================================
 // MODAL - EDIT 1 JADWAL (v2)
@@ -80,6 +83,7 @@ const EditJadwalV2Form = ({
   });
 
   const [errors, setErrors] = useState({});
+  const [boosterLabel, setBoosterLabel] = useState("");
 
   // ========================================================================
   // FETCH OPTIONS & DETAIL JADWAL
@@ -395,263 +399,147 @@ const EditJadwalV2Form = ({
   // RENDER
   // ========================================================================
 
-  const inputClass = (field) =>
-    `w-full rounded-lg border px-3 py-2 text-sm outline-none transition focus:ring-2 focus:ring-red-500 ${
-      errors[field] ? "border-red-500" : "border-gray-300"
-    }`;
-
-  const renderError = (field) =>
-    errors[field] ? (
-      <p className="mt-1 text-xs text-red-500">{errors[field]}</p>
-    ) : null;
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black bg-opacity-40 backdrop-blur-sm"
-      onClick={() => setShowModal(false)}
+    <Modal icon={<FiEdit2 />} eyebrow="Jadwal"
+      open
+      onClose={() => setShowModal(false)}
+      dismissible={!isSubmitting}
+      size="lg"
+      title="Edit Jadwal"
+      description="Perbarui informasi jadwal yang dipilih"
+      footer={
+        <>
+          <Button variant="secondary" onClick={() => setShowModal(false)} disabled={isSubmitting}>Batal</Button>
+          <Button type="submit" form="form-edit-jadwal" loading={isSubmitting} disabled={isSubmitting || isLoading}>
+            {isSubmitting ? "Menyimpan…" : "Simpan Perubahan"}
+          </Button>
+        </>
+      }
     >
-      <div
-        className="my-10 max-h-[90vh] w-[90%] max-w-md animate-fade-in-down overflow-y-auto rounded-xl bg-white p-6 shadow-lg"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="space-y-4">
-          {/* HEADER */}
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <h2 className="text-xl font-bold text-gray-800">Edit Jadwal</h2>
-              <p className="mt-1 text-sm text-gray-500">
-                Perbarui informasi jadwal yang dipilih
-              </p>
-            </div>
+      {isLoading ? (
+        <div className="space-y-4" aria-busy="true" aria-label="Memuat data jadwal">
+          <Skeleton className="h-10 w-48 rounded-full" />
+          <Skeleton className="h-10 w-full rounded-full" />
+          <Skeleton className="h-10" />
+          <Skeleton className="h-10" />
+          <SkeletonText lines={3} />
+        </div>
+      ) : (
+        <form id="form-edit-jadwal" onSubmit={handleSubmit} className="space-y-4">
+          <JadwalTicket
+            preview
+            tanggal={formData.tanggal}
+            mulai={formData.waktu_mulai}
+            selesai={formData.waktu_selesai}
+            mentor={visibleMentorOptions.find((m) => String(m.id_user) === String(formData.id_mentor))?.nama}
+            targetLabel={TARGET_LABEL[formData.target_kind]}
+            names={[isBoosterKind(formData.target_kind) ? boosterLabel : targetOptions.find((o) => o.value === String(formData.target_id))?.label].filter(Boolean)}
+            tipe={formData.type_pertemuan}
+          />
+          <Field label="Tipe pertemuan" required>
+            <SegmentedControl
+              label="Tipe pertemuan"
+              value={formData.type_pertemuan}
+              onChange={(value) => handleTypeChange({ target: { value } })}
+              options={[
+                { value: "ONLINE", label: "Online" },
+                { value: "OFFLINE", label: "Offline" },
+              ]}
+            />
+          </Field>
 
-            <button
-              type="button"
-              onClick={() => setShowModal(false)}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-gray-500 transition-colors duration-200 hover:bg-yellow-500 hover:text-white"
-              aria-label="Tutup modal"
+          <Field label="Jadwal untuk" required>
+            <SegmentedControl
+              label="Jadwal untuk"
+              value={formData.target_kind}
+              onChange={handleTargetKindChange}
+              options={targetKinds.map((kind) => ({ value: kind, label: TARGET_LABEL[kind] }))}
+            />
+          </Field>
+
+          {isBoosterKind(formData.target_kind) ? (
+            <BoosterTargetFields
+              kind={formData.target_kind}
+              idBooster={formData.id_booster}
+              idBoosterKelompok={formData.target_kind === "BOOSTER_KELOMPOK" ? formData.target_id : ""}
+              onChange={handleBoosterChange}
+              onLabel={setBoosterLabel}
+              errors={
+                formData.target_kind === "BOOSTER"
+                  ? { id_booster: errors.target_id }
+                  : { id_booster_kelompok: errors.target_id }
+              }
+            />
+          ) : (
+            <Field label={TARGET_LABEL[formData.target_kind]} required error={errors.target_id}>
+              <Select
+                value={formData.target_id}
+                onChange={handleTargetChange}
+                searchable
+                invalid={!!errors.target_id}
+                aria-label={TARGET_LABEL[formData.target_kind]}
+              >
+                <option value="">
+                  {targetOptions.length
+                    ? `Pilih ${TARGET_LABEL[formData.target_kind].toLowerCase()}`
+                    : `Belum ada data ${TARGET_LABEL[formData.target_kind].toLowerCase()}`}
+                </option>
+                {targetOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          )}
+
+          <Field
+            label="Mentor"
+            required
+            error={errors.id_mentor}
+            hint={formData.target_kind === "KELAS" ? "Hanya mentor yang terdaftar di kelas ini." : undefined}
+          >
+            <Select
+              name="id_mentor"
+              value={String(formData.id_mentor ?? "")}
+              onChange={handleInputChange}
+              disabled={isMentorLoading}
+              searchable
+              invalid={!!errors.id_mentor}
+              aria-label="Mentor"
             >
-              <AiOutlineClose size={20} />
-            </button>
+              <option value="">{isMentorLoading ? "Memuat mentor…" : "Pilih mentor"}</option>
+              {visibleMentorOptions.map((mentor) => (
+                <option key={mentor.id_user} value={mentor.id_user}>
+                  {`${mentor.nama}${mentor.nickname ? ` (${mentor.nickname})` : ""}`}
+                </option>
+              ))}
+            </Select>
+          </Field>
+
+          <Field label="Tanggal" required error={errors.tanggal} htmlFor="ej-tanggal">
+            <Input id="ej-tanggal" type="date" name="tanggal" value={formData.tanggal} onChange={handleInputChange} invalid={!!errors.tanggal} />
+          </Field>
+
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Waktu mulai" required error={errors.waktu_mulai} htmlFor="ej-mulai">
+              <Input id="ej-mulai" type="time" name="waktu_mulai" value={formData.waktu_mulai} onChange={handleInputChange} invalid={!!errors.waktu_mulai} />
+            </Field>
+            <Field label="Waktu selesai" required error={errors.waktu_selesai} htmlFor="ej-selesai">
+              <Input id="ej-selesai" type="time" name="waktu_selesai" value={formData.waktu_selesai} onChange={handleInputChange} invalid={!!errors.waktu_selesai} />
+            </Field>
           </div>
 
-          {isLoading ? (
-            <div className="flex min-h-[300px] flex-col items-center justify-center">
-              <div className="h-10 w-10 animate-spin rounded-full border-4 border-yellow-500 border-t-transparent" />
-              <p className="mt-3 text-sm font-medium text-gray-500">
-                Memuat data...
-              </p>
-              <p className="mt-1 text-xs text-gray-400">
-                Menyiapkan data jadwal, kelas, kelompok, dan kelas private
-              </p>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-4">
-              {/* TIPE PERTEMUAN */}
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-gray-700">
-                  Tipe Pertemuan <span className="text-red-500">*</span>
-                </label>
-                <select
-                  name="type_pertemuan"
-                  value={formData.type_pertemuan}
-                  onChange={handleTypeChange}
-                  className={inputClass("type_pertemuan")}
-                >
-                  <option value="ONLINE">ONLINE</option>
-                  <option value="OFFLINE">OFFLINE</option>
-                </select>
-              </div>
+          <Field label="Topik" htmlFor="ej-topik">
+            <Input id="ej-topik" type="text" name="topik" value={formData.topik} onChange={handleInputChange} placeholder="Topik pertemuan" />
+          </Field>
 
-              {/* JENIS TARGET */}
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-gray-700">
-                  Jadwal Untuk <span className="text-red-500">*</span>
-                </label>
-                <div className="flex flex-wrap gap-2">
-                  {targetKinds.map((kind) => (
-                    <button
-                      key={kind}
-                      type="button"
-                      onClick={() => handleTargetKindChange(kind)}
-                      className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-                        formData.target_kind === kind
-                          ? "border-red-600 bg-red-600 text-white"
-                          : "border-gray-300 bg-white text-gray-700 hover:bg-gray-100"
-                      }`}
-                    >
-                      {TARGET_LABEL[kind]}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* TARGET */}
-              {isBoosterKind(formData.target_kind) ? (
-                <BoosterTargetFields
-                  kind={formData.target_kind}
-                  idBooster={formData.id_booster}
-                  idBoosterKelompok={
-                    formData.target_kind === "BOOSTER_KELOMPOK" ? formData.target_id : ""
-                  }
-                  onChange={handleBoosterChange}
-                  errors={
-                    formData.target_kind === "BOOSTER"
-                      ? { id_booster: errors.target_id }
-                      : { id_booster_kelompok: errors.target_id }
-                  }
-                />
-              ) : (
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-gray-700">
-                  {TARGET_LABEL[formData.target_kind]}{" "}
-                  <span className="text-red-500">*</span>
-                </label>
-                <select
-                  value={formData.target_id}
-                  onChange={handleTargetChange}
-                  className={inputClass("target_id")}
-                >
-                  <option value="">
-                    {targetOptions.length
-                      ? `Pilih ${TARGET_LABEL[formData.target_kind].toLowerCase()}`
-                      : `Belum ada data ${TARGET_LABEL[formData.target_kind].toLowerCase()}`}
-                  </option>
-                  {targetOptions.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-                {renderError("target_id")}
-              </div>
-              )}
-
-              {/* MENTOR */}
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-gray-700">
-                  Mentor <span className="text-red-500">*</span>
-                </label>
-                <select
-                  name="id_mentor"
-                  value={formData.id_mentor}
-                  onChange={handleInputChange}
-                  disabled={isMentorLoading}
-                  className={inputClass("id_mentor")}
-                >
-                  <option value="">
-                    {isMentorLoading ? "Memuat mentor..." : "Pilih mentor"}
-                  </option>
-                  {visibleMentorOptions.map((mentor) => (
-                    <option key={mentor.id_user} value={mentor.id_user}>
-                      {mentor.nama}
-                      {mentor.nickname ? ` (${mentor.nickname})` : ""}
-                    </option>
-                  ))}
-                </select>
-                {formData.target_kind === "KELAS" && (
-                  <p className="mt-1 text-[11px] text-gray-500">
-                    Hanya mentor yang terdaftar di kelas ini.
-                  </p>
-                )}
-                {renderError("id_mentor")}
-              </div>
-
-              {/* TANGGAL */}
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-gray-700">
-                  Tanggal <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="date"
-                  name="tanggal"
-                  value={formData.tanggal}
-                  onChange={handleInputChange}
-                  className={inputClass("tanggal")}
-                />
-                {renderError("tanggal")}
-              </div>
-
-              {/* WAKTU */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="mb-2 block text-sm font-semibold text-gray-700">
-                    Waktu Mulai <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="time"
-                    name="waktu_mulai"
-                    value={formData.waktu_mulai}
-                    onChange={handleInputChange}
-                    className={inputClass("waktu_mulai")}
-                  />
-                  {renderError("waktu_mulai")}
-                </div>
-                <div>
-                  <label className="mb-2 block text-sm font-semibold text-gray-700">
-                    Waktu Selesai <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="time"
-                    name="waktu_selesai"
-                    value={formData.waktu_selesai}
-                    onChange={handleInputChange}
-                    className={inputClass("waktu_selesai")}
-                  />
-                  {renderError("waktu_selesai")}
-                </div>
-              </div>
-
-              {/* TOPIK */}
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-gray-700">
-                  Topik
-                </label>
-                <input
-                  type="text"
-                  name="topik"
-                  value={formData.topik}
-                  onChange={handleInputChange}
-                  placeholder="Topik pertemuan"
-                  className={inputClass("topik")}
-                />
-              </div>
-
-              {/* CATATAN */}
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-gray-700">
-                  Catatan
-                </label>
-                <textarea
-                  name="catatan"
-                  rows={3}
-                  value={formData.catatan}
-                  onChange={handleInputChange}
-                  placeholder="Catatan pertemuan"
-                  className={inputClass("catatan")}
-                />
-              </div>
-
-              <div className="flex gap-3 pt-4">
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  className="flex-1 rounded-lg bg-gray-300 py-2 font-semibold text-gray-800 transition hover:bg-gray-400"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="flex-1 rounded-lg bg-yellow-500 py-2 font-semibold text-white transition hover:bg-yellow-600 disabled:bg-yellow-300"
-                >
-                  {isSubmitting ? "Menyimpan..." : "Simpan Perubahan"}
-                </button>
-              </div>
-            </form>
-          )}
-        </div>
-      </div>
-    </div>
+          <Field label="Catatan" htmlFor="ej-catatan">
+            <Textarea id="ej-catatan" name="catatan" rows={3} value={formData.catatan} onChange={handleInputChange} placeholder="Catatan pertemuan" />
+          </Field>
+        </form>
+      )}
+    </Modal>
   );
 };
 

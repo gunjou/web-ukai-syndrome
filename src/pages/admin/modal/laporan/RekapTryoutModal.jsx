@@ -1,10 +1,26 @@
 import { useEffect, useState } from "react";
 import Api from "../../../../utils/Api";
-import { AiOutlineCloseCircle, AiOutlineFilePdf } from "react-icons/ai";
+import { FiDownload, FiFolder } from "react-icons/fi";
+import {
+  Modal,
+  Button,
+  Field,
+  Select,
+  Badge,
+  StatCard,
+  EmptyState,
+  SkeletonText,
+  Table,
+  Th,
+  Td,
+  Tr,
+} from "../../../../components/ui";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 
-export default function RekapTryoutModal({ open, setOpen, idUser }) {
+const fmtNilai = (v) => (v == null || v === "" ? "-" : Number(v).toLocaleString("id-ID", { maximumFractionDigits: 2 }));
+
+export default function RekapTryoutModal({ open, setOpen, idUser, rows }) {
   const [rekap, setRekap] = useState([]);
   const [loading, setLoading] = useState(false);
 
@@ -14,34 +30,16 @@ export default function RekapTryoutModal({ open, setOpen, idUser }) {
   const [selectedUser, setSelectedUser] = useState(idUser || "");
   const [selectedTryout, setSelectedTryout] = useState("");
 
-  // Fetch daftar peserta + daftar tryout
+  // Daftar peserta & tryout dari hasil yang sedang tampil di halaman Laporan
+  // (dulu memuat SEMUA hasil tryout tanpa filter → ratusan ribu baris, lambat).
   useEffect(() => {
     if (!open) return;
-
-    const fetchData = async () => {
-      try {
-        const res = await Api.get("/hasil-tryout");
-        const users = res.data.data || [];
-
-        // Unique peserta
-        const uniqueUsers = [
-          ...new Map(users.map((item) => [item.id_user, item])).values(),
-        ];
-        setPesertaList(uniqueUsers);
-        if (idUser) setSelectedUser(idUser);
-
-        // Unique list tryout
-        const uniqueTryout = [
-          ...new Map(users.map((item) => [item.id_tryout, item])).values(),
-        ];
-        setTryoutList(uniqueTryout);
-      } catch (err) {
-        console.error("Gagal load data:", err);
-      }
-    };
-
-    fetchData();
-  }, [open]);
+    const users = rows || [];
+    setPesertaList([...new Map(users.map((item) => [item.id_user, item])).values()]);
+    setTryoutList([...new Map(users.map((item) => [item.id_tryout, item])).values()]);
+    setSelectedUser(idUser || "");
+    setSelectedTryout("");
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** 🔍 Fetch Rekapan berdasarkan User & Tryout */
   const fetchRekap = async (uid, tid) => {
@@ -127,138 +125,99 @@ export default function RekapTryoutModal({ open, setOpen, idUser }) {
     doc.save(`Rekapan_${userName}.pdf`);
   };
 
+  const STATUS_TONE = { submitted: "success", ongoing: "accent" };
+  const namaPeserta = pesertaList.find((u) => u.id_user == selectedUser)?.nama_user; // eslint-disable-line eqeqeq
+  // Ringkasan hanya dari pengerjaan yang sudah punya nilai (ongoing = belum dinilai)
+  const nilaiList = rekap.filter((r) => r.nilai != null).map((r) => Number(r.nilai) || 0);
+
   return (
-    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-[999]">
-      <div className="bg-white rounded-3xl shadow-2xl w-[92%] max-w-6xl max-h-[92vh] p-7 relative overflow-hidden flex flex-col border border-gray-200">
-        {/* HEADER */}
-        <div className="flex justify-between items-center border-b pb-3">
-          <h2 className="text-xl font-bold">Rekapan Peserta Tryout</h2>
-
-          <button
-            onClick={() => setOpen(false)}
-            className="text-red-500 hover:text-red-700 text-3xl transition"
-          >
-            <AiOutlineCloseCircle />
-          </button>
-        </div>
-
-        {/* FILTERS */}
-        <div className="grid grid-cols-2 gap-4 border-b p-4">
-          {/* Filter Peserta */}
-          <div>
-            <label className="font-medium text-sm">Filter Peserta</label>
-            <select
-              value={selectedUser}
-              onChange={(e) => setSelectedUser(e.target.value)}
-              className="w-full border rounded-lg p-2 mt-1 focus:ring focus:ring-blue-300 outline-none"
-            >
-              <option value="">-- Pilih Peserta --</option>
+    <Modal
+      open={open}
+      onClose={() => setOpen(false)}
+      size="2xl"
+      icon={<FiFolder />}
+      eyebrow="Laporan tryout"
+      title="Rekapan Peserta"
+      description={namaPeserta ? `Riwayat pengerjaan ${namaPeserta}` : "Pilih peserta untuk melihat riwayat pengerjaannya."}
+      footer={
+        <>
+          <Button variant="secondary" onClick={() => setOpen(false)}>Tutup</Button>
+          <Button icon={<FiDownload />} onClick={downloadPDF} disabled={loading || rekap.length === 0}>
+            Download PDF
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Field label="Peserta">
+            <Select value={selectedUser} onChange={(e) => setSelectedUser(e.target.value)} searchable>
+              <option value="">Pilih peserta</option>
               {pesertaList.map((p) => (
-                <option key={p.id_user} value={p.id_user}>
-                  {p.nama_user}
-                </option>
+                <option key={p.id_user} value={p.id_user}>{p.nama_user}</option>
               ))}
-            </select>
-          </div>
-
-          {/* Filter Tryout */}
-          <div>
-            <label className="font-medium text-sm">Filter Tryout</label>
-            <select
-              value={selectedTryout}
-              onChange={(e) => setSelectedTryout(e.target.value)}
-              className="w-full border rounded-lg p-2 mt-1 focus:ring focus:ring-blue-300 outline-none"
-            >
-              <option value="">-- Semua Tryout --</option>
+            </Select>
+          </Field>
+          <Field label="Tryout">
+            <Select value={selectedTryout} onChange={(e) => setSelectedTryout(e.target.value)} searchable>
+              <option value="">Semua tryout</option>
               {tryoutList.map((t) => (
-                <option key={t.id_tryout} value={t.id_tryout}>
-                  {t.judul_tryout}
-                </option>
+                <option key={t.id_tryout} value={t.id_tryout}>{t.judul_tryout}</option>
               ))}
-            </select>
-          </div>
+            </Select>
+          </Field>
         </div>
 
-        {/* CONTENT */}
-        <div className="p-4 overflow-auto max-h-[65vh]">
-          {loading && (
-            <p className="text-center text-gray-500 py-4">Memuat...</p>
-          )}
-
-          {rekap.length > 0 && (
-            <button
-              onClick={downloadPDF}
-              className="mb-4 flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white px-5 py-3 rounded-xl shadow-md hover:shadow-xl transition-all duration-200 font-semibold active:scale-95 w-fit"
-            >
-              <AiOutlineFilePdf size={20} />
-              Download PDF
-            </button>
-          )}
-
-          {!loading && selectedUser && rekap.length > 0 && (
-            <div className="rounded-xl overflow-hidden border border-gray-200">
-              <table className="min-w-full bg-white text-sm text-center">
-                <thead className="bg-gray-50 sticky top-0 z-10 border-b font-semibold">
+        {!selectedUser ? (
+          <EmptyState title="Belum ada peserta dipilih" description="Pilih peserta di atas untuk menampilkan rekapan." />
+        ) : loading ? (
+          <SkeletonText lines={6} />
+        ) : rekap.length === 0 ? (
+          <EmptyState title="Tidak ada data tryout" description="Peserta ini belum punya pengerjaan untuk filter ini." />
+        ) : (
+          <>
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              <StatCard label="Pengerjaan" value={rekap.length} />
+              <StatCard label="Rata-rata" value={nilaiList.length ? fmtNilai(nilaiList.reduce((a, b) => a + b, 0) / nilaiList.length) : "-"} />
+              <StatCard label="Tertinggi" value={nilaiList.length ? fmtNilai(Math.max(...nilaiList)) : "-"} />
+              <StatCard label="Terendah" value={nilaiList.length ? fmtNilai(Math.min(...nilaiList)) : "-"} />
+            </div>
+            <div className="overflow-hidden rounded-2xl border border-line">
+              <Table maxHeight="44vh" style={{ minWidth: 760 }}>
+                <thead>
                   <tr>
-                    <th className="px-4 py-2">Attempt</th>
-                    <th className="px-4 py-2">Judul Tryout</th>
-                    <th className="px-4 py-2">Benar</th>
-                    <th className="px-4 py-2">Salah</th>
-                    <th className="px-4 py-2">Kosong</th>
-                    <th className="px-4 py-2">Nilai</th>
-                    <th className="px-4 py-2">Tanggal</th>
-                    <th className="px-4 py-2">Status</th>
+                    <Th>Tryout</Th>
+                    <Th align="right">Attempt</Th>
+                    <Th>Benar · Salah · Kosong</Th>
+                    <Th align="right">Nilai</Th>
+                    <Th>Tanggal</Th>
+                    <Th>Status</Th>
                   </tr>
                 </thead>
-
                 <tbody>
                   {rekap.map((r, i) => (
-                    <tr key={i} className="hover:bg-gray-100 transition">
-                      <td className="border px-4 py-2">{r.attempt_ke}</td>
-                      <td className="border px-4 py-2 capitalize">
-                        {r.judul_tryout}
-                      </td>
-                      <td className="border px-4 py-2 text-green-700 font-semibold">
-                        {r.benar}
-                      </td>
-                      <td className="border px-4 py-2 text-red-700 font-semibold">
-                        {r.salah}
-                      </td>
-                      <td className="border px-4 py-2">{r.kosong}</td>
-                      <td className="border px-4 py-2 font-semibold">
-                        {r.nilai}
-                      </td>
-                      <td className="border px-4 py-2 text-xs">
-                        {formatTanggal(r.tanggal_pengerjaan)}
-                      </td>
-
-                      <td className="border px-4 py-2">
-                        <span
-                          className={`px-3 py-1 rounded-full text-xs font-semibold capitalize ${
-                            r.status_pengerjaan === "submitted"
-                              ? "bg-green-100 text-green-700"
-                              : r.status_pengerjaan === "ongoing"
-                              ? "bg-yellow-100 text-yellow-700"
-                              : "bg-gray-200 text-gray-600"
-                          }`}
-                        >
-                          {r.status_pengerjaan}
-                        </span>
-                      </td>
-                    </tr>
+                    <Tr key={i}>
+                      <Td className="font-semibold capitalize">{r.judul_tryout}</Td>
+                      <Td numeric muted>#{r.attempt_ke}</Td>
+                      <Td className="whitespace-nowrap tabular-nums">
+                        <span className="font-semibold text-success">{r.benar}</span>
+                        <span className="text-fg-subtle"> · </span>
+                        <span className="font-semibold text-danger">{r.salah}</span>
+                        <span className="text-fg-subtle"> · {r.kosong}</span>
+                      </Td>
+                      <Td numeric className="text-base font-extrabold">{fmtNilai(r.nilai)}</Td>
+                      <Td muted className="whitespace-nowrap text-xs">{formatTanggal(r.tanggal_pengerjaan)}</Td>
+                      <Td>
+                        <Badge tone={STATUS_TONE[r.status_pengerjaan] || "neutral"} className="capitalize">{r.status_pengerjaan}</Badge>
+                      </Td>
+                    </Tr>
                   ))}
                 </tbody>
-              </table>
+              </Table>
             </div>
-          )}
-
-          {!loading && selectedUser && rekap.length === 0 && (
-            <p className="text-center text-gray-500 py-4">
-              Tidak ada data tryout.
-            </p>
-          )}
-        </div>
+          </>
+        )}
       </div>
-    </div>
+    </Modal>
   );
 }

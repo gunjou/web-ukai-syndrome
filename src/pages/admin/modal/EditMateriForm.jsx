@@ -2,7 +2,9 @@
 import { useEffect, useState } from "react";
 import Select from "react-select";
 import Api from "../../../utils/Api";
-import { toast } from "react-toastify";
+import { toast } from "../../../components/ui/Notify";
+import { FiFileText } from "react-icons/fi";
+import { FormHeader, FormFooter, Button, controlClass, reactSelectStyles } from "../../../components/ui";
 import VideoR2Panel, { isR2 } from "../components/VideoR2Panel.jsx";
 
 const EditMateriForm = ({ materi, onClose, onRefresh }) => {
@@ -112,14 +114,12 @@ const EditMateriForm = ({ materi, onClose, onRefresh }) => {
   };
 
   return (
-    <div className="relative">
-      <div className="flex justify-between items-center mb-3">
-        <h2 className="text-lg font-bold">Edit Materi</h2>
-      </div>
+    <div>
+      <FormHeader icon={<FiFileText size={22} />} eyebrow="Edit materi" title={formData.judul || "Edit Materi"} description="Materi dibagikan lewat modul ke kelas." />
 
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Modul */}
-        <label className="block text-sm font-medium text-gray-700">Modul</label>
+        <label className="mb-1.5 block text-[13px] font-semibold text-fg">Modul</label>
         <Select
           options={modulOptions.map((m) => ({
             value: m.id_modul,
@@ -147,10 +147,12 @@ const EditMateriForm = ({ materi, onClose, onRefresh }) => {
           placeholder="Pilih modul..."
           isClearable
           isSearchable
+          styles={reactSelectStyles}
+          menuPortalTarget={document.body}
         />
 
         {/* Mentor */}
-        <label className="block text-sm font-medium text-gray-700">Owner</label>
+        <label className="mb-1.5 block text-[13px] font-semibold text-fg">Owner</label>
         <Select
           options={mentorOptions.map((m) => ({
             value: m.nickname,
@@ -179,11 +181,13 @@ const EditMateriForm = ({ materi, onClose, onRefresh }) => {
           placeholder="Pilih mentor owner..."
           isClearable
           isSearchable
+          styles={reactSelectStyles}
+          menuPortalTarget={document.body}
         />
 
         {/* Judul Materi */}
         <div>
-          <label className="block text-sm font-medium text-gray-700">
+          <label className="mb-1.5 block text-[13px] font-semibold text-fg">
             Judul Materi
           </label>
           <input
@@ -195,13 +199,13 @@ const EditMateriForm = ({ materi, onClose, onRefresh }) => {
             }
             required
             placeholder="Masukkan judul materi"
-            className="mt-1 block w-full border px-3 py-2 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+            className={controlClass}
           />
         </div>
 
         {/* URL File */}
         <div>
-          <label className="block text-sm font-medium text-gray-700">
+          <label className="mb-1.5 block text-[13px] font-semibold text-fg">
             URL / File Path
           </label>
           <input
@@ -212,7 +216,7 @@ const EditMateriForm = ({ materi, onClose, onRefresh }) => {
             readOnly={isR2(formData.url_file)}
             required
             placeholder="https://example.com/file.pdf"
-            className="mt-1 block w-full border px-3 py-2 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+            className={controlClass}
           />
         </div>
 
@@ -230,21 +234,14 @@ const EditMateriForm = ({ materi, onClose, onRefresh }) => {
 
         {/* Visibility */}
         <div>
-          <label className="block text-sm font-medium text-gray-700">
+          <label className="mb-1.5 block text-[13px] font-semibold text-fg">
             Visibility Materi
           </label>
           <select
             name="visibility"
             value={formData.visibility}
             onChange={handleChange}
-            className={`mt-1 block w-full border font-semibold px-3 py-2 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500
-              ${
-                formData.visibility === "hold"
-                  ? "text-yellow-600"
-                  : formData.visibility === "open"
-                  ? "text-green-600"
-                  : "text-red-600"
-              }`}
+            className={controlClass}
           >
             <option value="hold">Hold</option>
             <option value="open">Open</option>
@@ -253,7 +250,7 @@ const EditMateriForm = ({ materi, onClose, onRefresh }) => {
         </div>
         {/* Editable Downloadable Setting */}
         <div>
-          <label className="flex items-center gap-3 cursor-pointer">
+          <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-line bg-surface/60 px-4 py-3">
             <input
               type="checkbox"
               checked={formData.is_downloadable === 1}
@@ -263,9 +260,9 @@ const EditMateriForm = ({ materi, onClose, onRefresh }) => {
                   is_downloadable: e.target.checked ? 1 : 0,
                 }))
               }
-              className="w-5 h-5 accent-blue-600"
+              className="h-4 w-4 cursor-pointer accent-[#a16207]"
             />
-            <span className="text-sm font-medium text-gray-700">
+            <span className="text-sm font-semibold text-fg">
               Izinkan pengguna mendownload file
             </span>
           </label>
@@ -273,60 +270,25 @@ const EditMateriForm = ({ materi, onClose, onRefresh }) => {
           {/* Badge preview */}
           <div className="mt-2">
             {formData.is_downloadable === 1 ? (
-              <span className="px-3 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-600 border border-green-300">
+              <span className="rounded-full border border-success/30 bg-success/10 px-3 py-1 text-xs font-semibold text-success">
                 ✔ Download Allowed
               </span>
             ) : (
-              <span className="px-3 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-600 border border-red-300">
+              <span className="rounded-full border border-line bg-surface px-3 py-1 text-xs font-semibold text-fg-muted">
                 ✖ Download Disabled
               </span>
             )}
           </div>
         </div>
 
-        {/* Tombol Aksi */}
-        <div className="flex justify-end gap-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 bg-gray-400 hover:bg-gray-500 text-white rounded-md"
-          >
+        <FormFooter note={<><span className="text-danger">*</span> wajib diisi</>}>
+          <Button variant="secondary" onClick={onClose}>
             Batal
-          </button>
-          <button
-            type="submit"
-            disabled={loading}
-            className={`px-4 py-1 rounded-xl flex items-center justify-center gap-2 ${
-              loading
-                ? "bg-gray-400 cursor-not-allowed"
-                : "bg-green-600 hover:bg-green-700 text-white"
-            }`}
-          >
-            {loading && (
-              <svg
-                className="animate-spin h-4 w-4 text-white"
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-              >
-                <circle
-                  className="opacity-25"
-                  cx="12"
-                  cy="12"
-                  r="10"
-                  stroke="currentColor"
-                  strokeWidth="4"
-                ></circle>
-                <path
-                  className="opacity-75"
-                  fill="currentColor"
-                  d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
-                ></path>
-              </svg>
-            )}
-            {loading ? "Menyimpan..." : "Update"}
-          </button>
-        </div>
+          </Button>
+          <Button type="submit" loading={loading}>
+            {loading ? "Menyimpan…" : "Simpan"}
+          </Button>
+        </FormFooter>
       </form>
     </div>
   );

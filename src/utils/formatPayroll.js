@@ -79,24 +79,28 @@ export const STATUS_SESI = [
     key: "PENUH",
     field: "sesi_penuh",
     label: "Penuh",
+    tone: "success",
     className: "bg-green-100 text-green-700",
   },
   {
     key: "SEBAGIAN",
     field: "sesi_sebagian",
     label: "Sebagian",
+    tone: "accent",
     className: "bg-yellow-100 text-yellow-700",
   },
   {
     key: "BELUM_CHECK_OUT",
     field: "sesi_belum_check_out",
     label: "Belum Check-out",
+    tone: "warning",
     className: "bg-orange-100 text-orange-700",
   },
   {
     key: "TIDAK_HADIR",
     field: "sesi_tidak_hadir",
     label: "Tidak Hadir",
+    tone: "danger",
     className: "bg-red-100 text-red-600",
   },
 ];
@@ -104,5 +108,6 @@ export const STATUS_SESI = [
 export const getStatusSesi = (key) =>
   STATUS_SESI.find((status) => status.key === key) || {
     label: key,
+    tone: "neutral",
     className: "bg-gray-100 text-gray-600",
   };

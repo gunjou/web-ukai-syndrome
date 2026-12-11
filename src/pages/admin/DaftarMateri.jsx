@@ -1,18 +1,18 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import debounce from "lodash/debounce";
-import { toast } from "react-toastify";
-import { LuPencil } from "react-icons/lu";
-import { BsTrash3 } from "react-icons/bs";
-import { AiOutlinePlus, AiOutlineClose } from "react-icons/ai";
-import { AiOutlinePlayCircle, AiOutlineFile } from "react-icons/ai";
+import { toast } from "../../components/ui/Notify";
+import { FiPlus, FiEdit2, FiTrash2, FiPlay, FiFile } from "react-icons/fi";
 
 import Header from "../../components/admin/Header.jsx";
 import TambahMateriForm from "./modal/TambahMateriModal.jsx";
 import EditMateriForm from "./modal/EditMateriForm.jsx";
 import { ConfirmToast } from "./modal/ConfirmToast.jsx";
 import { isR2, openVideoPreview } from "./components/VideoR2Panel.jsx";
+import {
+  AdminPage, PageHero, PageSheet, Card, Toolbar, SearchInput, Button, IconButton, DataTable, ModalShell, Badge, Alert, StatusSelect,
+} from "../../components/ui";
 
-import Api, { CDN_ASSET_URL } from "../../utils/Api.jsx";
+import Api from "../../utils/Api.jsx";
 
 const DaftarMateri = () => {
   const [searchTerm, setSearchTerm] = useState("");
@@ -130,325 +130,144 @@ const DaftarMateri = () => {
       .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
       .join(" ");
 
-  const renderTableRows = () =>
-    materiData.map((materi, index) => (
-      <tr
-        key={materi.id_materi || index}
-        className="bg-gray-100 hover:bg-gray-300"
-      >
-        <td className="px-2 py-2 text-xs sm:text-sm text-center text-gray-800 border">
-          {(currentPage - 1) * limit + (index + 1)}
-        </td>
-        <td className="px-4 py-2 text-sm border font-medium">{materi.judul}</td>
-        <td className="px-4 py-2 text-sm border text-gray-700">
-          {toTitleCase(materi.owner)}
-        </td>
-        <td className="px-4 py-2 text-sm border text-blue-600 font-semibold">
-          {materi.judul_modul}
-        </td>
 
-        {/* Kolom Tipe/Preview */}
-        <td className="px-1 py-2 text-xs sm:text-sm border text-center">
-          <div className="flex justify-center">
-            <a
-              href={materi.url_file}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => {
-                if (!isR2(materi.url_file)) return;
-                e.preventDefault();
-                openVideoPreview("materi", materi.id_materi, materi.url_file);
-              }}
-              className={`group flex items-center justify-between gap-2 w-[130px] rounded-full overflow-hidden transition-all shadow-sm
-                ${
-                  materi.tipe_materi === "video"
-                    ? "bg-red-50 hover:bg-red-500 text-red-600 hover:text-white border border-red-200"
-                    : "bg-blue-50 hover:bg-blue-500 text-blue-600 hover:text-white border border-blue-200"
-                }`}
-            >
-              <span className="flex-1 text-[10px] uppercase tracking-wider text-center px-2 py-1 font-bold">
-                <span className="group-hover:hidden">{materi.tipe_materi}</span>
-                <span className="hidden group-hover:inline font-extrabold">
-                  Preview
-                </span>
-              </span>
-              <div
-                className={`flex items-center justify-center p-2 ${materi.tipe_materi === "video" ? "bg-red-500" : "bg-blue-500"} group-hover:bg-transparent`}
-              >
-                {materi.tipe_materi === "video" ? (
-                  <AiOutlinePlayCircle className="text-white" />
-                ) : (
-                  <AiOutlineFile className="text-white" />
-                )}
-              </div>
-            </a>
-          </div>
-        </td>
-
-        <td className="px-4 py-2 text-sm border text-center">
-          {materi.is_downloadable === 1 ? (
-            <span className="px-2 py-0.5 text-[10px] font-bold rounded-md bg-green-100 text-green-700 border border-green-200 uppercase">
-              Yes
-            </span>
-          ) : (
-            <span className="px-2 py-0.5 text-[10px] font-bold rounded-md bg-red-100 text-red-700 border border-red-200 uppercase">
-              No
-            </span>
-          )}
-        </td>
-
-        <td className="px-4 py-2 text-sm border text-center">
-          <select
-            value={materi.visibility}
-            onChange={(e) =>
-              handleVisibilityChange(materi.id_materi, e.target.value)
-            }
-            className={`capitalize font-bold rounded-md px-2 py-1 text-xs border focus:outline-none
-              ${
-                materi.visibility === "open"
-                  ? "text-green-600 border-green-200 bg-green-50"
-                  : materi.visibility === "hold"
-                    ? "text-yellow-600 border-yellow-200 bg-yellow-50"
-                    : "text-red-600 border-red-200 bg-red-50"
-              }
-            `}
-          >
-            <option value="open">Open</option>
-            <option value="hold">Hold</option>
-            <option value="close">Close</option>
-          </select>
-        </td>
-
-        {/* Kolom Aksi */}
-        <td className="px-4 py-2 text-xs sm:text-sm border w-[100px]">
-          <div className="flex justify-center gap-2">
-            <div className="relative group">
-              <button
-                onClick={() => handleEditClick(materi)}
-                className="p-2 rounded-full bg-blue-500 hover:bg-blue-600 text-white"
-              >
-                <LuPencil className="w-4 h-4" />
-              </button>
-              <span className="absolute bottom-full z-10 mb-1 left-1/2 -translate-x-1/2 hidden group-hover:block bg-gray-700 text-white text-xs px-2 py-1 rounded shadow-md whitespace-nowrap">
-                Edit data
-              </span>
-            </div>
-            <div className="relative group">
-              <button
-                onClick={() => handleDelete(materi.id_materi)}
-                className="p-2 rounded-full bg-red-500 hover:bg-red-600 text-white"
-              >
-                <BsTrash3 className="w-4 h-4" />
-              </button>
-              <span className="absolute bottom-full z-10 mb-1 left-1/2 -translate-x-1/2 hidden group-hover:block bg-gray-700 text-white text-xs px-2 py-1 rounded shadow-md whitespace-nowrap">
-                Hapus data
-              </span>
-            </div>
-          </div>
-        </td>
-      </tr>
-    ));
+  const columns = [
+    { key: "no", header: "No", numeric: true, muted: true, render: (_, i) => (currentPage - 1) * limit + (i + 1) },
+    { key: "judul", header: "Judul Materi", className: "font-semibold" },
+    { key: "owner", header: "Owner", nowrap: true, render: (m) => toTitleCase(m.owner) },
+    { key: "judul_modul", header: "Modul", render: (m) => <span className="font-medium text-fg-muted">{m.judul_modul}</span> },
+    {
+      key: "tipe",
+      header: "Tipe",
+      render: (materi) => (
+        <a
+          href={materi.url_file}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={(e) => {
+            if (!isR2(materi.url_file)) return;
+            e.preventDefault();
+            openVideoPreview("materi", materi.id_materi, materi.url_file);
+          }}
+          title="Preview"
+          className="group inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-white py-1 pl-1 pr-3 text-[12px] font-bold uppercase tracking-wide text-fg transition-colors hover:border-accent hover:bg-accent-50"
+        >
+          <span className={`grid h-6 w-6 place-items-center rounded-full ${materi.tipe_materi === "video" ? "bg-ink text-accent" : "bg-surface text-fg-muted"}`}>
+            {materi.tipe_materi === "video" ? <FiPlay size={12} /> : <FiFile size={12} />}
+          </span>
+          <span className="group-hover:hidden">{materi.tipe_materi}</span>
+          <span className="hidden group-hover:inline">Preview</span>
+        </a>
+      ),
+    },
+    {
+      key: "download",
+      header: "Download",
+      render: (m) => (m.is_downloadable === 1 ? <Badge tone="success">Ya</Badge> : <Badge tone="neutral">Tidak</Badge>),
+    },
+    {
+      key: "visibility",
+      header: "Visibility",
+      render: (m) => (
+        <StatusSelect
+          value={m.visibility}
+          onChange={(e) => handleVisibilityChange(m.id_materi, e.target.value)}
+          aria-label={`Visibility ${m.judul}`}
+          options={[{ value: "open", label: "Open", tone: "success" }, { value: "hold", label: "Hold", tone: "warning" }, { value: "close", label: "Close", tone: "danger" }]}
+        />
+      ),
+    },
+    {
+      key: "aksi",
+      header: "Aksi",
+      align: "right",
+      render: (m) => (
+        <div className="inline-flex gap-1.5">
+          <IconButton label="Edit data" onClick={() => handleEditClick(m)}>
+            <FiEdit2 />
+          </IconButton>
+          <IconButton label="Hapus data" tone="danger" onClick={() => handleDelete(m.id_materi)}>
+            <FiTrash2 />
+          </IconButton>
+        </div>
+      ),
+    },
+  ];
 
   return (
-    <div className="user bg-brand min-h-screen relative px-4">
+    <AdminPage>
       <Header />
-      <div className="bg-white shadow-md rounded-[30px] mx-4 mt-8 pb-4 relative">
-        <div className="grid grid-cols-3 items-center py-2 px-8 gap-4">
-          {/* Kolom kiri (Search) */}
-          <div className="flex justify-start">
-            <input
-              type="text"
+      <PageHero
+        loading={isLoading}
+        crumb="Konten"
+        title="Materi"
+        meta={`${Number(totalData || 0).toLocaleString("id-ID")} materi`}
+        actions={
+          <Button icon={<FiPlus />} onClick={() => setShowAddMateriModal(true)}>
+            Tambah Materi
+          </Button>
+        }
+      />
+      <PageSheet>
+        <Card fill>
+          <Toolbar>
+            <SearchInput
               value={searchTerm}
               onChange={handleSearchChange}
-              placeholder="Cari materi atau modul..."
-              className="border rounded-lg px-4 py-2 w-full text-sm focus:ring-2 focus:ring-red-500 outline-none"
+              onClear={() => setSearchTerm("")}
+              placeholder="Cari judul, modul, atau owner..."
+              aria-label="Cari materi"
+              className="w-full sm:w-80"
             />
-          </div>
-
-          {/* Kolom tengah (Judul) */}
-          <div className="flex justify-center">
-            <h1 className="text-xl font-bold text-center">Daftar Materi</h1>
-          </div>
-
-          {/* Kolom kanan (Button) */}
-          <div className="flex justify-end">
-            <button
-              onClick={() => setShowAddMateriModal(true)}
-              className="bg-yellow-500 hover:bg-yellow-700 text-white px-4 py-1 rounded-xl flex items-center gap-2"
-            >
-              <AiOutlinePlus /> Tambah Materi
-            </button>
-          </div>
-        </div>
-
-        {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-12 space-y-2">
-            <div className="w-10 h-10 border-4 border-yellow-500 border-t-transparent rounded-full animate-spin"></div>
-            <p className="text-gray-500 text-sm italic">Memuat data...</p>
-          </div>
-        ) : error ? (
-          <div className="text-center py-10 text-red-500 font-medium">
-            {error}
-          </div>
-        ) : (
-          <>
-            <div className="overflow-x-auto max-h-[66vh]">
-              <table className="min-w-full bg-white border-collapse">
-                <thead className="bg-gray-200 sticky top-0 z-10 border-b">
-                  <tr className="text-xs uppercase text-gray-700">
-                    <th className="px-4 py-3">No</th>
-                    <th className="px-4 py-3">Judul</th>
-                    <th className="px-4 py-3">Owner</th>
-                    <th className="px-4 py-3">Modul</th>
-                    <th className="px-4 py-3">Preview</th>
-                    <th className="px-4 py-3">Download</th>
-                    <th className="px-4 py-3 text-center">Status</th>
-                    <th className="px-4 py-3">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody>{renderTableRows()}</tbody>
-              </table>
+          </Toolbar>
+          {error && !isLoading ? (
+            <div className="p-4">
+              <Alert tone="danger" title={error} />
             </div>
+          ) : (
+            <DataTable
+              columns={columns}
+              rows={materiData}
+              rowKey={(m, i) => m.id_materi || i}
+              loading={isLoading}
+              empty={{ title: "Belum ada materi", description: searchTerm ? "Coba kata kunci lain." : "Klik Tambah Materi untuk membuat." }}
+              minWidth={1000}
+              pagination={{
+                page: currentPage,
+                totalPages: totalPage,
+                total: totalData,
+                limit,
+                limits: [10, 20, 50],
+                unit: "materi",
+                onPageChange: handlePageChange,
+                onLimitChange: (n) => setLimit(Number(n)),
+              }}
+            />
+          )}
+        </Card>
+      </PageSheet>
 
-            {/* --- PAGINATION & LIMIT CONTROL --- */}
-            <div className="flex flex-col sm:flex-row items-center justify-between px-8 mt-4 gap-4">
-              <div className="flex items-center gap-4">
-                <div className="flex items-center gap-2 border px-2 py-1 rounded-lg bg-gray-50 text-xs">
-                  <span className="font-bold text-gray-400">LIMIT:</span>
-                  <select
-                    value={limit}
-                    onChange={(e) => setLimit(Number(e.target.value))}
-                    className="bg-transparent focus:outline-none font-bold text-blue-600 cursor-pointer"
-                  >
-                    <option value={10}>10</option>
-                    <option value={20}>20</option>
-                    <option value={50}>50</option>
-                  </select>
-                </div>
-                <p className="text-[11px] font-semibold text-gray-500">
-                  Total: <span className="text-red-600">{totalData}</span>{" "}
-                  Materi | Hal{" "}
-                  <span className="text-red-600">{currentPage}</span> dari{" "}
-                  {totalPage}
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  disabled={currentPage === 1}
-                  onClick={() => handlePageChange(currentPage - 1)}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold transition ${
-                    currentPage === 1
-                      ? "bg-gray-100 text-gray-400"
-                      : "bg-white border border-red-500 text-red-500 hover:bg-red-50"
-                  }`}
-                >
-                  Prev
-                </button>
-                <span className="w-8 h-8 flex items-center justify-center rounded-full bg-red-600 text-white text-xs font-bold shadow-sm">
-                  {currentPage}
-                </span>
-                <button
-                  disabled={currentPage === totalPage}
-                  onClick={() => handlePageChange(currentPage + 1)}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold transition ${
-                    currentPage === totalPage
-                      ? "bg-gray-100 text-gray-400"
-                      : "bg-white border border-red-500 text-red-500 hover:bg-red-50"
-                  }`}
-                >
-                  Next
-                </button>
-              </div>
-            </div>
-          </>
-        )}
-      </div>
-
-      {/* Modal Tambah Materi */}
       {showAddMateriModal && (
-        <div
-          className="fixed inset-0 z-50 bg-black bg-opacity-40 backdrop-blur-sm flex items-center justify-center overflow-y-auto"
-          onClick={() => setShowAddMateriModal(false)}
-        >
-          <div
-            className="bg-white rounded-xl shadow-lg w-[90%] max-w-md p-6 relative animate-fade-in-down my-10 max-h-[90vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Tombol close */}
-            <button
-              onClick={() => setShowAddMateriModal(false)}
-              className="absolute top-3 right-3 text-gray-600 hover:text-red-500"
-            >
-              <AiOutlineClose size={24} />
-            </button>
-
-            {/* Form Tambah Materi */}
-            <TambahMateriForm
-              onClose={() => setShowAddMateriModal(false)}
-              onRefresh={handleRefreshFetch}
-            />
-          </div>
-        </div>
+        <ModalShell onClose={() => setShowAddMateriModal(false)}>
+          <TambahMateriForm onClose={() => setShowAddMateriModal(false)} onRefresh={handleRefreshFetch} />
+        </ModalShell>
       )}
 
-      {/* Modal Edit Materi */}
       {showEditMateriModal && (
-        <div
-          className="fixed inset-0 z-50 bg-black bg-opacity-40 backdrop-blur-sm flex items-center justify-center overflow-y-auto"
-          onClick={() => setShowEditMateriModal(false)}
-        >
-          <div
-            className="bg-white rounded-xl shadow-lg w-[90%] max-w-md p-6 relative animate-fade-in-down my-10 max-h-[90vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Tombol close */}
-            <button
-              onClick={() => setShowEditMateriModal(false)}
-              className="absolute top-3 right-3 text-gray-600 hover:text-red-500"
-            >
-              <AiOutlineClose size={24} />
-            </button>
-
-            {/* Form Tambah Materi */}
-            <EditMateriForm
-              materi={selectedMateri}
-              onClose={() => setShowEditMateriModal(false)}
-              onRefresh={handleRefreshFetch}
-            />
-          </div>
-        </div>
+        <ModalShell onClose={() => setShowEditMateriModal(false)}>
+          <EditMateriForm materi={selectedMateri} onClose={() => setShowEditMateriModal(false)} onRefresh={handleRefreshFetch} />
+        </ModalShell>
       )}
 
-      {/* Overlay Loading */}
       {loadingVisibility && (
-        <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50">
-          <div className="flex flex-col items-center gap-2 bg-white px-6 py-4 rounded-lg shadow-md">
-            <svg
-              className="animate-spin h-6 w-6 text-blue-600"
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-            >
-              <circle
-                className="opacity-25"
-                cx="12"
-                cy="12"
-                r="10"
-                stroke="currentColor"
-                strokeWidth="4"
-              ></circle>
-              <path
-                className="opacity-75"
-                fill="currentColor"
-                d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
-              ></path>
-            </svg>
-            <p className="text-sm font-medium text-gray-700">Menyimpan...</p>
+        <div className="fixed inset-0 z-[70] grid place-items-center bg-[#1f1a1a]/40">
+          <div className="notify-pop flex items-center gap-3 rounded-2xl bg-ink px-5 py-3.5 text-white shadow-2xl" role="status">
+            <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/25 border-t-accent" />
+            <p className="text-sm font-semibold">Menyimpan…</p>
           </div>
         </div>
       )}
-    </div>
+    </AdminPage>
   );
 };
 

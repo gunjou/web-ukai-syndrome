@@ -1,16 +1,17 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import debounce from "lodash/debounce";
-import { toast } from "react-toastify";
-import { BsTrash3 } from "react-icons/bs";
-import { LuPencil } from "react-icons/lu";
-import { AiOutlinePlus, AiOutlineClose } from "react-icons/ai";
+import { toast } from "../../components/ui/Notify";
+import { FiPlus, FiEdit2, FiTrash2, FiBookOpen } from "react-icons/fi";
 
 import Header from "../../components/admin/Header.jsx";
-import Api, { CDN_ASSET_URL } from "../../utils/Api.jsx";
+import Api from "../../utils/Api.jsx";
 import TambahModulForm from "./modal/TambahModulForm.jsx";
 import EditModulForm from "./modal/EditModalForm.jsx";
 import ListKelasModal from "./modal/ListKelasModal.jsx";
 import { ConfirmToast } from "./modal/ConfirmToast.jsx";
+import {
+  AdminPage, PageHero, PageSheet, Card, Toolbar, SearchInput, Button, IconButton, DataTable, ModalShell, Badge, Alert, StatusSelect,
+} from "../../components/ui";
 
 const DaftarModul = () => {
   const [searchTerm, setSearchTerm] = useState("");
@@ -106,297 +107,147 @@ const DaftarModul = () => {
     });
   };
 
-  const getBadgeColor = (total) => {
-    if (total < 1) return "bg-blue-500/20";
-    if (total <= 5) return "bg-blue-500/40";
-    if (total <= 10) return "bg-blue-500/70";
-    if (total <= 20) return "bg-blue-500/90";
-    return "bg-blue-600"; // full solid
-  };
-
   const handleOpenListKelasModal = (id) => {
     setSelectedId(id);
     setShowListKelasModal(true);
   };
 
-  const renderTableRows = () =>
-    modulData.map((modul, index) => (
-      <tr
-        key={modul.id_modul || index}
-        className="bg-gray-100 hover:bg-gray-300"
-      >
-        <td className="px-2 py-2 text-xs sm:text-sm text-center text-gray-800 border">
-          {index + 1}
-        </td>
-        <td className="px-4 py-2 text-sm border font-semibold">
-          {modul.judul}
-        </td>
-        <td className="px-4 py-2 text-sm border">
-          <span
-            className={`px-2 py-1 rounded-md text-xs font-bold uppercase ${modul.owner === "admin" ? "bg-purple-100 text-purple-700" : "bg-orange-100 text-orange-700"}`}
+
+  const columns = [
+    { key: "no", header: "No", numeric: true, muted: true, render: (_, i) => i + 1 },
+    { key: "judul", header: "Judul Modul", className: "font-semibold" },
+    {
+      key: "owner",
+      header: "Owner",
+      render: (m) => (
+        <Badge tone={m.owner === "admin" ? "info" : "warning"} className="uppercase">
+          {m.owner}
+        </Badge>
+      ),
+    },
+    { key: "deskripsi", header: "Deskripsi", muted: true, className: "max-w-[280px]", render: (m) => m.deskripsi || "-" },
+    {
+      key: "kelas",
+      header: "Kelas",
+      render: (m) =>
+        m.owner === "admin" ? (
+          <button
+            type="button"
+            onClick={() => handleOpenListKelasModal(m.id_modul)}
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-white px-3 py-1 text-[13px] font-semibold text-fg transition-colors hover:border-accent hover:bg-accent-50"
           >
-            {modul.owner}
-          </span>
-        </td>
-        <td className="px-4 py-2 text-sm border text-gray-600 italic">
-          {modul.deskripsi || "-"}
-        </td>
-        <td className="px-2 py-2 text-xs sm:text-sm text-center text-gray-800 border">
-          {modul.owner === "admin" ? (
-            <button
-              onClick={() => handleOpenListKelasModal(modul.id_modul)}
-              className={`inline-block px-3 py-1 text-white text-xs rounded-full hover:bg-yellow-500 transition-colors ${getBadgeColor(
-                modul.total_kelas,
-              )}`}
-            >
-              {modul.total_kelas} Kelas
-            </button>
-          ) : (
-            <p className="text-xs font-medium text-blue-600">
-              {modul.paketkelas?.[0]?.nama_kelas || "-"}
-            </p>
-          )}
-        </td>
-        <td className="px-4 py-2 text-sm border text-center">
-          <select
-            value={modul.visibility}
-            onChange={(e) =>
-              handleVisibilityChange(modul.id_modul, e.target.value)
-            }
-            className={`capitalize font-bold rounded-md px-2 py-1 text-xs border focus:outline-none
-                    ${
-                      modul.visibility === "open"
-                        ? "text-green-600 border-green-200 bg-green-50"
-                        : modul.visibility === "hold"
-                          ? "text-yellow-600 border-yellow-200 bg-yellow-50"
-                          : "text-red-600 border-red-200 bg-red-50"
-                    }
-                  `}
-          >
-            <option value="open">Open</option>
-            <option value="hold">Hold</option>
-            <option value="close">Close</option>
-          </select>
-        </td>
-        {/* Kolom Aksi */}
-        <td className="px-4 py-2 text-xs sm:text-sm border w-[100px]">
-          <div className="flex justify-center gap-2">
-            <div className="relative group">
-              <button
-                onClick={() => handleEditClick(modul)}
-                className="p-2 rounded-full bg-blue-500 hover:bg-blue-600 text-white"
-              >
-                <LuPencil className="w-4 h-4" />
-              </button>
-              <span className="absolute bottom-full z-10 mb-1 left-1/2 -translate-x-1/2 hidden group-hover:block bg-gray-700 text-white text-xs px-2 py-1 rounded shadow-md whitespace-nowrap">
-                Edit data
-              </span>
-            </div>
-            <div className="relative group">
-              <button
-                onClick={() => handleDelete(modul.id_modul)}
-                className="p-2 rounded-full bg-red-500 hover:bg-red-600 text-white"
-              >
-                <BsTrash3 className="w-4 h-4" />
-              </button>
-              <span className="absolute bottom-full z-10 mb-1 left-1/2 -translate-x-1/2 hidden group-hover:block bg-gray-700 text-white text-xs px-2 py-1 rounded shadow-md whitespace-nowrap">
-                Hapus data
-              </span>
-            </div>
-          </div>
-        </td>
-      </tr>
-    ));
+            <FiBookOpen size={13} className="text-fg-subtle" />
+            <span className="tabular-nums">{m.total_kelas}</span> kelas
+          </button>
+        ) : (
+          <span className="text-[13px] font-medium text-fg-muted">{m.paketkelas?.[0]?.nama_kelas || "-"}</span>
+        ),
+    },
+    {
+      key: "visibility",
+      header: "Visibility",
+      render: (m) => (
+        <StatusSelect
+          value={m.visibility}
+          onChange={(e) => handleVisibilityChange(m.id_modul, e.target.value)}
+          aria-label={`Visibility ${m.judul}`}
+          options={[{ value: "open", label: "Open", tone: "success" }, { value: "hold", label: "Hold", tone: "warning" }, { value: "close", label: "Close", tone: "danger" }]}
+        />
+      ),
+    },
+    {
+      key: "aksi",
+      header: "Aksi",
+      align: "right",
+      render: (m) => (
+        <div className="inline-flex gap-1.5">
+          <IconButton label="Edit data" onClick={() => handleEditClick(m)}>
+            <FiEdit2 />
+          </IconButton>
+          <IconButton label="Hapus modul" tone="danger" onClick={() => handleDelete(m.id_modul)}>
+            <FiTrash2 />
+          </IconButton>
+        </div>
+      ),
+    },
+  ];
 
   return (
-    <div className="user bg-brand min-h-screen relative px-4">
+    <AdminPage>
       <Header />
-      <div className="bg-white shadow-md rounded-[30px] mx-4 mt-8 pb-4 relative">
-        <div className="grid grid-cols-3 items-center py-2 px-8 gap-4">
-          {/* Kolom kiri (Search) */}
-          <div className="flex justify-start">
-            <input
-              type="text"
+      <PageHero
+        loading={isLoading}
+        crumb="Konten"
+        title="Modul"
+        meta={`${Number(totalModul || 0).toLocaleString("id-ID")} modul${searchTerm ? ` · hasil untuk "${searchTerm}"` : ""}`}
+        actions={
+          <Button icon={<FiPlus />} onClick={() => setShowAddModulModal(true)}>
+            Tambah Modul
+          </Button>
+        }
+      />
+      <PageSheet>
+        <Card fill>
+          <Toolbar>
+            <SearchInput
               value={searchTerm}
               onChange={handleSearchChange}
+              onClear={() => setSearchTerm("")}
               placeholder="Cari judul atau deskripsi..."
-              className="border rounded-lg px-4 py-2 w-full text-sm focus:ring-2 focus:ring-red-500 outline-none"
+              aria-label="Cari modul"
+              className="w-full sm:w-80"
             />
-          </div>
-
-          {/* Kolom tengah (Judul) */}
-          <div className="flex justify-center">
-            <h1 className="text-xl font-bold text-center">Daftar Modul</h1>
-          </div>
-
-          {/* Kolom kanan (Button) */}
-          <div className="flex justify-end">
-            <button
-              onClick={() => setShowAddModulModal(true)}
-              className="bg-yellow-500 hover:bg-yellow-700 text-white px-4 py-1 rounded-xl flex items-center gap-2"
-            >
-              <AiOutlinePlus /> Tambah Modul
-            </button>
-          </div>
-        </div>
-
-        {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-12 space-y-2">
-            <div className="w-10 h-10 border-4 border-yellow-500 border-t-transparent rounded-full animate-spin"></div>
-            <p className="text-gray-500 text-sm italic">Memuat data...</p>
-          </div>
-        ) : error ? (
-          <div className="text-center py-10 text-red-500 font-medium">
-            {error}
-          </div>
-        ) : (
-          <>
-            <div className="overflow-x-auto max-h-[66vh]">
-              <table className="min-w-full bg-white border-collapse">
-                <thead className="bg-gray-200 sticky top-0 z-10">
-                  <tr className="text-xs uppercase text-gray-700">
-                    <th className="px-4 py-3 border">No</th>
-                    <th className="px-4 py-3 border">Judul Modul</th>
-                    <th className="px-4 py-3 border text-center">Owner</th>
-                    <th className="px-4 py-3 border">Deskripsi</th>
-                    <th className="px-4 py-3 border text-center">Kelas</th>
-                    <th className="px-4 py-3 border text-center">Visibility</th>
-                    <th className="px-4 py-3 border">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody>{renderTableRows()}</tbody>
-              </table>
+          </Toolbar>
+          {error && !isLoading ? (
+            <div className="p-4">
+              <Alert tone="danger" title={error} />
             </div>
-            <div className="flex items-center justify-between px-6 pt-4">
-              <p className="text-xs font-semibold text-blue-600">
-                Total:{" "}
-                <span className="bg-blue-100 px-2 py-0.5 rounded">
-                  {totalModul}
-                </span>{" "}
-                modul ditemukan
-              </p>
-              {searchTerm && (
-                <p className="text-[10px] text-gray-400 italic">
-                  Hasil pencarian untuk: "{searchTerm}"
-                </p>
-              )}
-            </div>
-          </>
-        )}
-      </div>
+          ) : (
+            <DataTable
+              columns={columns}
+              rows={modulData}
+              rowKey={(m, i) => m.id_modul || i}
+              loading={isLoading}
+              empty={{ title: "Belum ada modul", description: searchTerm ? "Coba kata kunci lain." : "Klik Tambah Modul untuk membuat." }}
+              minWidth={960}
+            />
+          )}
+        </Card>
+      </PageSheet>
 
-      {/* Modal Tambah Modul */}
       {showAddModulModal && (
-        <div
-          className="fixed inset-0 z-50 bg-black bg-opacity-40 backdrop-blur-sm flex items-center justify-center"
-          onClick={() => setShowAddModulModal(false)}
-        >
-          <div
-            className="bg-white rounded-xl shadow-lg w-[90%] max-w-md p-6 relative animate-fade-in-down"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Tombol close */}
-            <button
-              onClick={() => setShowAddModulModal(false)}
-              className="absolute top-5 right-4 text-gray-600 hover:text-red-500"
-            >
-              <AiOutlineClose size={24} />
-            </button>
-
-            {/* Form */}
-            <TambahModulForm
-              onClose={() => setShowAddModulModal(false)}
-              onRefresh={handleRefreshFetch}
-            />
-          </div>
-        </div>
+        <ModalShell onClose={() => setShowAddModulModal(false)}>
+          <TambahModulForm onClose={() => setShowAddModulModal(false)} onRefresh={handleRefreshFetch} />
+        </ModalShell>
       )}
 
-      {/* Modal Edit Modul */}
       {showEditModulModal && (
-        <div
-          className="fixed inset-0 z-50 bg-black bg-opacity-40 backdrop-blur-sm flex items-center justify-center"
-          onClick={() => setShowEditModulModal(false)}
-        >
-          <div
-            className="bg-white rounded-xl shadow-lg w-[90%] max-w-md p-6 relative animate-fade-in-down"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Tombol close */}
-            <button
-              onClick={() => setShowEditModulModal(false)}
-              className="absolute top-5 right-4 text-gray-600 hover:text-red-500"
-            >
-              <AiOutlineClose size={24} />
-            </button>
-
-            {/* Form */}
-            <EditModulForm
-              modul={selectedModul}
-              onClose={() => setShowEditModulModal(false)}
-              onRefresh={handleRefreshFetch}
-            />
-          </div>
-        </div>
+        <ModalShell onClose={() => setShowEditModulModal(false)}>
+          <EditModulForm modul={selectedModul} onClose={() => setShowEditModulModal(false)} onRefresh={handleRefreshFetch} />
+        </ModalShell>
       )}
 
-      {/* Overlay Loading */}
       {loadingVisibility && (
-        <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50">
-          <div className="flex flex-col items-center gap-2 bg-white px-6 py-4 rounded-lg shadow-md">
-            <svg
-              className="animate-spin h-6 w-6 text-blue-600"
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-            >
-              <circle
-                className="opacity-25"
-                cx="12"
-                cy="12"
-                r="10"
-                stroke="currentColor"
-                strokeWidth="4"
-              ></circle>
-              <path
-                className="opacity-75"
-                fill="currentColor"
-                d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
-              ></path>
-            </svg>
-            <p className="text-sm font-medium text-gray-700">Menyimpan...</p>
+        <div className="fixed inset-0 z-[70] grid place-items-center bg-[#1f1a1a]/40">
+          <div className="notify-pop flex items-center gap-3 rounded-2xl bg-ink px-5 py-3.5 text-white shadow-2xl" role="status">
+            <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/25 border-t-accent" />
+            <p className="text-sm font-semibold">Menyimpan…</p>
           </div>
         </div>
       )}
 
-      {/* Modal List Kelas */}
       {showListKelasModal && (
-        <div
-          className="fixed inset-0 bg-black bg-opacity-40 backdrop-blur-sm flex items-center justify-center z-50"
-          onClick={() => setShowListKelasModal(false)}
-        >
-          <div
-            className="bg-white rounded-lg shadow-lg w-full max-w-4xl p-6 relative"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Tombol Close */}
-            <button
-              onClick={() => setShowListKelasModal(false)}
-              className="absolute top-5 right-4 text-gray-600 hover:text-red-500"
-            >
-              <AiOutlineClose size={24} />
-            </button>
-            <ListKelasModal
-              mode="modul"
-              idTarget={selectedId}
-              title="Daftar Kelas Modul"
-              onClose={() => setShowListKelasModal(false)}
-              onRefresh={() => handleRefreshFetch()}
-            />
-          </div>
-        </div>
+        <ModalShell size="xl" onClose={() => setShowListKelasModal(false)}>
+          <ListKelasModal
+            mode="modul"
+            idTarget={selectedId}
+            title="Daftar Kelas Modul"
+            onClose={() => setShowListKelasModal(false)}
+            onRefresh={() => handleRefreshFetch()}
+          />
+        </ModalShell>
       )}
-    </div>
+    </AdminPage>
   );
 };
 

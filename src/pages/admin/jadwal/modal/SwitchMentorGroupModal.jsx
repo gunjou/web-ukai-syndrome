@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { AiOutlineClose } from "react-icons/ai";
-import { toast } from "react-toastify";
+import { FiRepeat } from "react-icons/fi";
+import { Modal, Button, Field, SearchInput, Alert, SkeletonText, toast } from "../../../../components/ui";
 
 import Api from "../../../../utils/Api";
 import GroupJadwalInfo, {
+  JadwalOption,
   formatJamGroup,
   formatTanggalGroup,
   getGroupTargetLabel,
@@ -108,146 +109,78 @@ const SwitchMentorGroupModal = ({
 
     return (
       <>
-        <p className="font-semibold text-gray-800">
-          {item.nama_mentor || "-"}
-        </p>
-        <p className="text-xs text-gray-500">
-          {names.length === 1
-            ? names[0]
-            : `${names.length} ${getGroupTargetLabel(item)}`}{" "}
-          · {formatTanggalGroup(item.tanggal_efektif || item.tanggal)} ·{" "}
-          {formatJamGroup(item.waktu_mulai_efektif || item.waktu_mulai)} -{" "}
-          {formatJamGroup(item.waktu_selesai_efektif || item.waktu_selesai)} ·{" "}
-          {item.type_pertemuan}
+        <p className="truncate font-semibold text-fg">{item.nama_mentor || "-"}</p>
+        <p className="text-xs tabular-nums text-fg-muted">
+          {names.length === 1 ? names[0] : `${names.length} ${getGroupTargetLabel(item)}`} ·{" "}
+          {formatTanggalGroup(item.tanggal_efektif || item.tanggal)} ·{" "}
+          {formatJamGroup(item.waktu_mulai_efektif || item.waktu_mulai)} –{" "}
+          {formatJamGroup(item.waktu_selesai_efektif || item.waktu_selesai)} · {item.type_pertemuan}
         </p>
       </>
     );
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black bg-opacity-40 backdrop-blur-sm"
-      onClick={() => setShowModal(false)}
+    <Modal icon={<FiRepeat />} eyebrow="Group jadwal"
+      open
+      onClose={() => setShowModal(false)}
+      size="lg"
+      title="Switch Mentor"
+      description="Tukar mentor untuk semua jadwal di kedua group"
+      footer={
+        <>
+          <Button variant="secondary" onClick={() => setShowModal(false)}>Batal</Button>
+          <Button onClick={handleSubmit} loading={isSubmitting} disabled={!targetGroup || isSubmitting}>
+            {isSubmitting ? "Menyimpan…" : "Tukar Mentor"}
+          </Button>
+        </>
+      }
     >
-      <div
-        className="my-10 max-h-[90vh] w-[90%] max-w-lg animate-fade-in-down overflow-y-auto rounded-xl bg-white p-6 shadow-lg"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="space-y-4">
-          {/* HEADER */}
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <h2 className="text-xl font-bold text-gray-800">
-                Switch Mentor
-              </h2>
-              <p className="mt-1 text-sm text-gray-500">
-                Tukar mentor untuk semua jadwal di kedua group
-              </p>
+      <div className="space-y-4">
+        <Field label="Jadwal asal">
+          <GroupJadwalInfo group={group} />
+        </Field>
+
+        <Field label="Jadwal tujuan" required hint={!targetGroup && searchJadwal.trim().length < 3 ? "Ketik minimal 3 huruf untuk mencari." : undefined}>
+          {targetGroup ? (
+            <div className="space-y-2">
+              <GroupJadwalInfo group={targetGroup} tone="accent" />
+              <Button size="sm" variant="ghost" onClick={() => setTargetGroup(null)}>
+                Ganti jadwal tujuan
+              </Button>
             </div>
+          ) : (
+            <div className="space-y-2">
+              <SearchInput
+                value={searchJadwal}
+                onChange={(event) => setSearchJadwal(event.target.value)}
+                onClear={() => setSearchJadwal("")}
+                placeholder="Cari mentor, kelas, kelompok, topik…"
+                aria-label="Cari jadwal tujuan"
+                className="w-full"
+              />
+              {searchJadwal.trim().length >= 3 && (
+                <div className="max-h-60 overflow-y-auto rounded-xl border border-line">
+                  {isLoading ? (
+                    <div className="p-3"><SkeletonText lines={3} /></div>
+                  ) : options.length === 0 ? (
+                    <p className="px-3 py-4 text-center text-sm text-fg-muted">Jadwal tidak ditemukan. Coba kata kunci lain.</p>
+                  ) : (
+                    options.map((item) => (
+                      <JadwalOption key={item.id_jadwal} tanggal={item.tanggal_efektif || item.tanggal} onClick={() => setTargetGroup(item)}>
+                        {renderOptionLabel(item)}
+                      </JadwalOption>
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </Field>
 
-            <button
-              type="button"
-              onClick={() => setShowModal(false)}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-gray-500 transition-colors duration-200 hover:bg-yellow-500 hover:text-white"
-              aria-label="Tutup modal"
-            >
-              <AiOutlineClose size={20} />
-            </button>
-          </div>
-
-          {/* JADWAL ASAL */}
-          <div>
-            <p className="mb-2 text-sm font-semibold text-gray-700">
-              Jadwal Asal
-            </p>
-            <GroupJadwalInfo group={group} />
-          </div>
-
-          {/* JADWAL TUJUAN */}
-          <div>
-            <label className="mb-2 block text-sm font-semibold text-gray-700">
-              Jadwal Tujuan <span className="text-red-500">*</span>
-            </label>
-
-            {targetGroup ? (
-              <div className="space-y-2">
-                <GroupJadwalInfo
-                  group={targetGroup}
-                  className="border-green-200 bg-green-50"
-                />
-                <button
-                  type="button"
-                  onClick={() => setTargetGroup(null)}
-                  className="text-xs font-semibold text-red-500 hover:underline"
-                >
-                  Ganti jadwal tujuan
-                </button>
-              </div>
-            ) : (
-              <>
-                <input
-                  type="text"
-                  value={searchJadwal}
-                  onChange={(event) => setSearchJadwal(event.target.value)}
-                  placeholder="Cari mentor/kelas/kelompok/topik (min. 3 huruf)"
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none transition focus:ring-2 focus:ring-red-500"
-                />
-
-                {searchJadwal.trim().length >= 3 && (
-                  <div className="mt-2 max-h-60 overflow-y-auto rounded-lg border border-gray-200">
-                    {isLoading ? (
-                      <p className="px-3 py-3 text-center text-sm text-gray-500">
-                        Mencari jadwal...
-                      </p>
-                    ) : options.length === 0 ? (
-                      <p className="px-3 py-3 text-center text-sm text-gray-500">
-                        Jadwal tidak ditemukan.
-                      </p>
-                    ) : (
-                      options.map((item) => (
-                        <button
-                          type="button"
-                          key={item.id_jadwal}
-                          onClick={() => setTargetGroup(item)}
-                          className="block w-full border-b px-3 py-2 text-left text-sm last:border-b-0 hover:bg-gray-50"
-                        >
-                          {renderOptionLabel(item)}
-                        </button>
-                      ))
-                    )}
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-
-          <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-3 text-xs text-gray-600">
-            <p>
-              <span className="font-semibold">Catatan:</span> Semua jadwal di
-              group asal akan diajar mentor group tujuan, dan sebaliknya.
-            </p>
-          </div>
-
-          <div className="flex gap-3 pt-4">
-            <button
-              type="button"
-              onClick={() => setShowModal(false)}
-              className="flex-1 rounded-lg bg-gray-300 py-2 font-semibold text-gray-800 transition hover:bg-gray-400"
-            >
-              Batal
-            </button>
-            <button
-              type="button"
-              onClick={handleSubmit}
-              disabled={!targetGroup || isSubmitting}
-              className="flex-1 rounded-lg bg-yellow-500 py-2 font-semibold text-white transition hover:bg-yellow-600 disabled:bg-yellow-300"
-            >
-              {isSubmitting ? "Menyimpan..." : "Tukar Mentor"}
-            </button>
-          </div>
-        </div>
+        <Alert tone="warning">Semua jadwal di group asal akan diajar mentor group tujuan, dan sebaliknya.</Alert>
       </div>
-    </div>
+    </Modal>
   );
 };
 

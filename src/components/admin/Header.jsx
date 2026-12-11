@@ -1,9 +1,11 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { FiMenu, FiX } from "react-icons/fi";
-import { toast } from "react-toastify";
+import { confirm } from "../ui/Notify";
 import { ReactComponent as LogoSyndrome } from "../../assets/logo-syndrome.svg";
 import ProfileDropdown from "../../pages/admin/components/ProfileDropdown.jsx";
+
+const IS_DEV = process.env.NODE_ENV === "development";
 
 const Header = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -19,6 +21,14 @@ const Header = () => {
   }, []);
 
   const nickname = user?.nickname;
+
+  // Header dirender ulang tiap halaman → geser daftar menu agar menu aktif terlihat (tengah).
+  useEffect(() => {
+    document.querySelectorAll("[data-admin-nav]").forEach((nav) => {
+      const active = nav.querySelector('[aria-current="page"]');
+      if (active) nav.scrollTop = active.offsetTop - nav.clientHeight / 2 + active.offsetHeight / 2;
+    });
+  }, [location.pathname]);
 
   const navItems = [
     { name: "Akun Publik", href: "/akun-publik" },
@@ -36,9 +46,11 @@ const Header = () => {
     { name: "Private", href: "/private" },
     { name: "Modul", href: "/modul" },
     { name: "Materi", href: "/materi" },
-    { name: "Video R2", href: "/video-r2" },
+    { name: "Video CDN", href: "/video-cdn" },
     { name: "Tryout", href: "/tryout" },
     { name: "Laporan", href: "/laporan" },
+    // Hanya saat `npm start` (NODE_ENV development); di build produksi menu ini tidak ada.
+    ...(IS_DEV ? [{ name: "Komponen UI", href: "/komponen-ui" }] : []),
     // { name: "Peserta Kelas", href: "/peserta/peserta-kelas" },
     // { name: "Peserta Batch", href: "/batch/peserta-batch" },
     // { name: "Mentor Kelas", href: "/mentor/mentor-kelas" },
@@ -49,9 +61,10 @@ const Header = () => {
   const menuGroups = [
     { label: "Pengguna", hrefs: ["/akun-publik", "/peserta", "/mentor"] },
     { label: "Akademik", hrefs: ["/batch", "/kelompok", "/kelas", "/private", "/booster"] },
-    { label: "Konten", hrefs: ["/modul", "/materi", "/video-r2", "/tryout"] },
+    { label: "Konten", hrefs: ["/modul", "/materi", "/video-cdn", "/tryout"] },
     { label: "Jadwal & Kehadiran", hrefs: ["/jadwal", "/jadwal/tukar", "/daftarabsen", "/monitoring-materi"] },
     { label: "Keuangan & Laporan", hrefs: ["/payroll", "/laporan"] },
+    ...(IS_DEV ? [{ label: "Development", hrefs: ["/komponen-ui"] }] : []),
   ];
 
   const menuByNickname = {
@@ -77,63 +90,13 @@ const Header = () => {
     (!hasExactMenu && location.pathname.startsWith(`${item.href}/`));
 
   const confirmLogout = () => {
-    const toastId = toast(
-      ({ closeToast }) => (
-        <div className="flex flex-col gap-3">
-          <p className="text-sm font-medium text-gray-800">
-            Yakin ingin logout?
-          </p>
-
-          <div className="flex justify-end gap-2">
-            <button
-              onClick={() => {
-                closeToast();
-
-                // 1️⃣ FRONTEND LOGOUT (langsung)
-                localStorage.removeItem("token");
-                localStorage.removeItem("user");
-                navigate("/");
-
-                // 2️⃣ BACKEND LOGOUT (tidak blocking)
-                // Api.post("/auth/logout").catch((err) =>
-                //   console.warn("Logout API gagal:", err)
-                // );
-              }}
-              className="px-3 py-1 text-sm bg-red-600 text-white rounded-md hover:bg-red-700"
-            >
-              Logout
-            </button>
-
-            <button
-              onClick={closeToast}
-              className="px-3 py-1 text-sm bg-gray-200 rounded-md"
-            >
-              Batal
-            </button>
-          </div>
-        </div>
-      ),
-      {
-        toastId: "confirm-logout",
-        autoClose: false,
-        closeButton: false,
-        draggable: false,
-        pauseOnHover: false,
-      }
-    );
-
-    // OUTSIDE CLICK CLOSE
-    const handleOutsideClick = (e) => {
-      const toastEl = document.querySelector(".Toastify__toast");
-      if (toastEl && !toastEl.contains(e.target)) {
-        toast.dismiss(toastId);
-        document.removeEventListener("mousedown", handleOutsideClick);
-      }
-    };
-
-    setTimeout(() => {
-      document.addEventListener("mousedown", handleOutsideClick);
-    }, 0);
+    confirm({ title: "Keluar dari akun?", message: "Kamu perlu login lagi untuk masuk ke panel admin.", confirmLabel: "Logout", tone: "warning" }).then((ok) => {
+      if (!ok) return;
+      // 1️⃣ FRONTEND LOGOUT (langsung)
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      navigate("/");
+    });
   };
 
   const groupedItems = useMemo(() => {
@@ -172,7 +135,7 @@ const Header = () => {
         </span>
       </Link>
 
-      <nav className="flex-1 overflow-y-auto px-3 pb-4 [scrollbar-width:thin]">
+      <nav data-admin-nav className="relative flex-1 overflow-y-auto px-3 pb-4 [scrollbar-width:thin]">
         {groupedItems.map((group) => (
           <div key={group.label} className="mt-5">
             <h6 className="mb-1.5 flex cursor-default select-none items-center gap-2 px-3 text-[10.5px] font-bold uppercase tracking-[.14em] text-[#f3dada]/60 after:h-px after:flex-1 after:bg-[#f3dada]/20">

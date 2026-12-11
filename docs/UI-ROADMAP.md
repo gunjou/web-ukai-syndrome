@@ -60,6 +60,32 @@ Akun Publik, Peserta, Mentor memakai komponen UI: `AdminPage` (tinggi = layar, h
 - [x] Dokumen: `UI-STYLE.md` (gaya/keputusan/resep), `UI-STANDARD.md` (aturan komponen)
 - Berikutnya: lihat Todo di `docs/PROGRESS.md`
 
+## Status migrasi per kategori (checkpoint 2026-12-11)
+| Kategori | Status |
+|---|---|
+| Pengguna (Akun Publik, Peserta, Mentor) | ✅ |
+| Akademik (Batch, Kelas, Kelompok, Private, Booster) | ✅ |
+| Konten (Modul, Materi, Video CDN, Tryout + modal soal) | ✅ |
+| Jadwal & Kehadiran | ✅ 4/4 — ✅ Monitoring Materi, ✅ Absensi Mentor (+ form check-out) · ✅ Tukar Jadwal · ✅ Jadwal (halaman + 12 modal, 2026-12-11) |
+| Keuangan & Laporan (Payroll, Laporan) | ⏳ |
+
+## Inventaris modal (2026-12-11) — aturan: `UI-STANDARD.md` §7a
+Sudah `Modal`/`ModalShell` (19 file): halaman Pengguna, Akademik (Batch/Kelas/Private), Konten (Modul/Materi/Tryout), Absensi, Tukar Jadwal, `jadwal/modal/` GroupKelas, Reschedule ×2, SwitchMentor ×2, EditGroup, Lampiran, EditV2, ImportHistory, TambahJadwal. (`EditJadwalForm.jsx` v1 tidak diimpor → kandidat hapus.)
+
+**A. Lama — wajib migrasi** (bg-black, gray/blue lepas, z-50/999):
+| File | Isi | Rilis |
+|---|---|---|
+| `DaftarPayroll.jsx` | detail payroll | Keuangan |
+| `modal/laporan/` Filter, Rekap, Leaderboard, Statistik (+ modal dalam, z-10000) | laporan tryout | Keuangan & Laporan |
+| `components/ProfileDropdown.jsx` | modal profil/akun | kecil, kapan saja |
+
+**D. Tidak dipakai:** `MentorKelas.jsx`, `PesertaKelas.jsx`, `UserBatch.jsx` → ✅ dihapus 2026-12-11.
+
+**B. Bertoken, kerangka sendiri:** ✅ semua dipindah ke `ModalShell`/`Modal` (2026-12-11): BoosterFormModal, AnggotaPanel (bare), KelompokTab, DetailKelompok (bare 2xl), ImportKelompok, AssignKelas (bare nested), KelasMentor/KelasModul assign (nested), form DaftarKelompok (nested), UploadSoal (Modal nested), DeleteSoal → `confirm()`.
+
+**C. Sengaja khusus — biarkan:**
+`modal/EditTryoutModal.jsx` & `LihatSoalModal.jsx` & `SoalEditorParts.jsx` (lembar ujian layar penuh di HP), `jadwal/Daftarabsen.jsx` (form z-70 + preview foto/peta z-80, sudah sesuai aturan lapisan), overlay memuat di `DaftarMateri.jsx`/`DaftarModul.jsx` (bukan modal).
+
 ## Fase 3 — Tabel data (dampak terbesar untuk admin, 3–5 hari)
 Mulai dari halaman Peserta sebagai contoh, lalu ke tabel lain:
 - Header lengket, baris zebra halus atau garis tipis, tinggi baris konsisten (40–44px).

@@ -8,8 +8,7 @@ import QuestionNavigator from "./components/QuestionNavigator.jsx";
 import ConfirmEndModal from "./components/ConfirmEndModal.jsx";
 import TimeUpModal from "./components/TimeUpModal.jsx";
 import ResultModal from "./components/ResultModal.jsx";
-import { toast } from "react-toastify"; // Import toast from react-toastify
-import "react-toastify/dist/ReactToastify.css"; // Import styles for toast notifications
+import { toast } from "../../components/ui/Notify";
 
 const TryoutListContent = ({ tryout, onBack }) => {
   const [questions, setQuestions] = useState([]);

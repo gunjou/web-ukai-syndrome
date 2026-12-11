@@ -1,17 +1,15 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { FiLayers } from "react-icons/fi";
+import { FiMapPin, FiEye, FiFileText, FiLogOut, FiRefreshCw, FiX, FiImage } from "react-icons/fi";
 import {
-  AiOutlineClose,
-  AiOutlineEnvironment,
-  AiOutlineEye,
-  AiOutlineFilePdf,
-  AiOutlineLogout,
-  AiOutlineReload,
-} from "react-icons/ai";
+  AdminPage, PageHero, PageSheet, Card, Toolbar, SearchInput, SegmentedControl, Input, Button, IconButton,
+  DataTable, Alert, Badge, Modal, ModalShell, Skeleton, EmptyState, StatusSelect,
+} from "../../../components/ui";
 import Header from "../../../components/admin/Header.jsx";
 import Api from "../../../utils/Api.jsx";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import { toast } from "react-toastify";
+import { toast } from "../../../components/ui/Notify";
 import CheckoutMentorForm from "../modal/CheckoutMentorForm.jsx";
 import CheckoutGroupMentorForm, {
   getPendingCheckoutClasses,
@@ -37,6 +35,21 @@ const toAbsensiItem = (group, item) => {
 const getMapsEmbedUrl = ({ latitude, longitude }) =>
   `https://www.google.com/maps?q=${latitude},${longitude}&z=17&output=embed`;
 
+// Status kehadiran peserta: warna = makna (hadir hijau, izin/sakit kuning, alpa merah).
+const KEHADIRAN = [
+  { value: "HADIR", label: "Hadir", tone: "success" },
+  { value: "IZIN", label: "Izin", tone: "warning" },
+  { value: "SAKIT", label: "Sakit", tone: "warning" },
+  { value: "ALPA", label: "Alpa", tone: "danger" },
+  { value: "BELUM ABSEN", label: "Belum absen", tone: "neutral" },
+];
+
+// 1 kelas/kelompok: aksi langsung ke jadwal tsb; >1 = group.
+const rowAbsensi = (group) => {
+  const classes = getGroupClasses(group);
+  return classes.length <= 1 ? toAbsensiItem(group, classes[0] || {}) : group;
+};
+
 // Tidak tampil jika koordinat kosong (mis. pertemuan online)
 const LokasiAbsen = ({ label, latitude, longitude, onPreview }) => {
   if (latitude == null || longitude == null) return null;
@@ -49,10 +62,10 @@ const LokasiAbsen = ({ label, latitude, longitude, onPreview }) => {
     <button
       type="button"
       onClick={() => onPreview(lokasi)}
-      className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-blue-600 underline hover:text-blue-800 cursor-pointer text-left"
+      className="mt-2 inline-flex items-center gap-1 text-left font-mono text-xs font-medium text-info underline decoration-info/30 underline-offset-2 hover:decoration-info"
       title={`Lihat lokasi ${label.toLowerCase()} di peta`}
     >
-      <AiOutlineEnvironment size={14} className="shrink-0" />
+      <FiMapPin size={13} className="shrink-0" />
       {lokasi.latitude}, {lokasi.longitude}
     </button>
   );
@@ -219,17 +232,7 @@ const DaftarAbsen = () => {
   const formatTime = (timeString) =>
     timeString ? timeString.slice(0, 5) : "-";
 
-  const getTypeBadge = (type) => (
-    <span
-      className={`px-3 py-1 rounded-full text-xs font-semibold ${
-        type === "ONLINE"
-          ? "bg-blue-100 text-blue-800"
-          : "bg-purple-100 text-purple-800"
-      }`}
-    >
-      {type || "-"}
-    </span>
-  );
+  const getTypeBadge = (type) => <Badge tone={type === "ONLINE" ? "info" : "neutral"}>{type || "-"}</Badge>;
 
   const getCheckInStatus = (absensi) => {
     const total = absensi.count ?? 1;
@@ -239,18 +242,18 @@ const DaftarAbsen = () => {
       absensi.count_check_in < total
     ) {
       return (
-        <span className="font-semibold text-orange-600">
+        <span className="font-semibold text-warning">
           {absensi.count_check_in}/{total} check-in
         </span>
       );
     }
     if (total > 1 && !absensi.count_check_in) {
-      return <span className="text-gray-500">Belum check-in</span>;
+      return <span className="text-fg-subtle">Belum check-in</span>;
     }
     if (!absensi.check_in_at) {
-      return <span className="text-gray-500">Belum check-in</span>;
+      return <span className="text-fg-subtle">Belum check-in</span>;
     }
-    return <span className="font-semibold text-green-700">Sudah check-in</span>;
+    return <span className="font-semibold text-success">Sudah check-in</span>;
   };
 
   const getCheckOutStatus = (absensi) => {
@@ -260,8 +263,8 @@ const DaftarAbsen = () => {
         <span
           className={`${
             absensi.count_check_in
-              ? "font-semibold text-orange-600"
-              : "text-gray-500"
+              ? "font-semibold text-warning"
+              : "text-fg-subtle"
           }`}
         >
           {absensi.count_check_out
@@ -271,7 +274,7 @@ const DaftarAbsen = () => {
       );
     }
     if (absensi.check_out_at) {
-      return <span className="font-semibold text-green-700">Selesai</span>;
+      return <span className="font-semibold text-success">Selesai</span>;
     }
 
     // Sudah check-in tapi belum check-out = perlu tindakan admin
@@ -279,8 +282,8 @@ const DaftarAbsen = () => {
       <span
         className={`${
           absensi.check_in_at
-            ? "font-semibold text-orange-600"
-            : "text-gray-500"
+            ? "font-semibold text-warning"
+            : "text-fg-subtle"
         }`}
       >
         Belum check-out
@@ -439,698 +442,408 @@ const DaftarAbsen = () => {
 
   const detailCheckoutTarget = getDetailCheckoutTarget();
 
-  return (
-    <div className="user bg-brand min-h-screen relative px-4">
-      <Header />
-      <div className="bg-white shadow-md rounded-[30px] mx-4 mt-8 pb-4 max-h-screen relative">
-        <div className="flex flex-col lg:flex-row items-center justify-between py-4 px-4 md:px-8 gap-4">
-          <div className="w-full lg:w-auto flex justify-center lg:justify-start">
-            <div>
-              <h1 className="text-xl font-bold">Daftar Absensi Mentor</h1>
-              <p className="text-xs text-gray-500 mt-1">
-                Pantau kehadiran mentor berdasarkan jadwal.
-              </p>
-            </div>
+  const tanggalLabel = selectedDate ? formatDate(selectedDate) : "semua tanggal";
+
+  const columns = [
+    { key: "no", header: "No", numeric: true, muted: true, render: (_, index) => index + 1 },
+    {
+      key: "kelas",
+      header: "Kelas / Kelompok",
+      nowrap: true,
+      render: (group) => {
+        const classes = getGroupClasses(group);
+        if (classes.length <= 1) return <span className="font-semibold">{getTargetName(classes[0])}</span>;
+        return (
+          <button
+            type="button"
+            onClick={() => setGroupJadwalId(group.id_jadwal)}
+            title={`Lihat daftar ${getTargetLabel(classes).toLowerCase()}`}
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#fde68a] bg-accent-50 py-1 pl-2.5 pr-2 text-xs font-bold text-fg transition hover:border-accent hover:bg-accent/20 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent/25"
+          >
+            <LuLayers className="h-3.5 w-3.5 text-accent-dark" />
+            {classes.length} {getTargetLabel(classes)}
+            <LuChevronRight className="h-3.5 w-3.5 text-fg-subtle" />
+          </button>
+        );
+      },
+    },
+    { key: "mentor", header: "Mentor", nowrap: true, render: (group) => group.nickname_mentor || group.nama_mentor || "-" },
+    { key: "tanggal", header: "Tanggal", nowrap: true, className: "tabular-nums", render: (group) => formatDate(group.tanggal) },
+    {
+      key: "jam",
+      header: "Jam",
+      nowrap: true,
+      render: (group) => (
+        <span className="font-mono text-[13px] tabular-nums">
+          {formatTime(group.waktu_mulai)}–{formatTime(group.waktu_selesai)}
+        </span>
+      ),
+    },
+    { key: "tipe", header: "Tipe", render: (group) => getTypeBadge(group.type_pertemuan) },
+    { key: "checkin", header: "Check-in", nowrap: true, render: (group) => getCheckInStatus(rowAbsensi(group)) },
+    { key: "checkout", header: "Check-out", nowrap: true, render: (group) => getCheckOutStatus(rowAbsensi(group)) },
+    {
+      key: "aksi",
+      header: "Aksi",
+      align: "right",
+      render: (group) => {
+        const isSingle = getGroupClasses(group).length <= 1;
+        const absensi = rowAbsensi(group);
+        const pending = isSingle ? 0 : getPendingCheckoutClasses(group).length;
+        return (
+          <div className="inline-flex gap-1.5">
+            <IconButton
+              label={isSingle ? "Lihat detail" : "Lihat daftar kelas"}
+              onClick={() => (isSingle ? openDetail(absensi) : setGroupJadwalId(group.id_jadwal))}
+            >
+              <FiEye />
+            </IconButton>
+            {pending > 0 && (
+              <IconButton
+                label={`Check-out semua (${pending} ${group.type_pertemuan === "OFFLINE" ? "kelompok" : "kelas"})`}
+                onClick={() => setGroupCheckoutTarget(group)}
+                className="!border-warning/40 !text-warning hover:!bg-warning-50"
+              >
+                <FiLogOut />
+              </IconButton>
+            )}
+            {isSingle && canAdminCheckout(absensi) && (
+              <IconButton
+                label="Check-out mentor"
+                onClick={() => setCheckoutTarget(absensi)}
+                className="!border-warning/40 !text-warning hover:!bg-warning-50"
+              >
+                <FiLogOut />
+              </IconButton>
+            )}
           </div>
-          <div className="flex flex-col sm:flex-row items-center gap-3 w-full lg:w-auto justify-end">
-            <input
+        );
+      },
+    },
+  ];
+
+  const pesertaDetail = detailData?.peserta || [];
+  const mentorDetail = detailData?.mentor?.nickname_mentor || detailData?.mentor?.nama_mentor || "-";
+
+  return (
+    <AdminPage>
+      <Header />
+      <PageHero
+        loading={isLoading}
+        crumb="Jadwal & Kehadiran"
+        title="Absensi Mentor"
+        meta={`${filteredData.length.toLocaleString("id-ID")} jadwal · ${tanggalLabel}`}
+      />
+      <PageSheet>
+        <Card fill>
+          <Toolbar
+            actions={
+              <IconButton size="md" label="Muat ulang" onClick={fetchAbsensi} disabled={isLoading}>
+                <FiRefreshCw />
+              </IconButton>
+            }
+          >
+            <SearchInput
+              value={searchTerm}
+              onChange={(event) => setSearchTerm(event.target.value)}
+              onClear={() => setSearchTerm("")}
+              placeholder="Cari kelas, kelompok, atau mentor…"
+              aria-label="Cari absensi"
+              className="w-full sm:w-80"
+            />
+            <Input
               type="date"
               value={selectedDate}
               onChange={(event) => setSelectedDate(event.target.value)}
-              className="w-full sm:w-44 border rounded-lg px-4 py-2 text-sm focus:ring-2 focus:ring-red-500 outline-none"
+              aria-label="Tanggal absensi"
               title="Pilih tanggal absensi"
+              className="w-full sm:w-44"
             />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(event) => setSearchTerm(event.target.value)}
-              placeholder="Cari kelas/mentor..."
-              className="w-full sm:w-48 md:w-56 border rounded-lg px-4 py-2 text-sm focus:ring-2 focus:ring-red-500 outline-none"
-            />
-            <select
+            <SegmentedControl
+              label="Tipe"
               value={filterType}
-              onChange={(event) => setFilterType(event.target.value)}
-              className="w-full sm:w-40 border rounded-lg px-4 py-2 text-sm focus:ring-2 focus:ring-red-500 outline-none bg-white"
-            >
-              <option value="">Semua Tipe</option>
-              <option value="ONLINE">ONLINE</option>
-              <option value="OFFLINE">OFFLINE</option>
-            </select>
-            <button
-              type="button"
-              onClick={fetchAbsensi}
-              title="Muat ulang data"
-              className="w-full sm:w-auto bg-yellow-500 hover:bg-yellow-700 text-white px-4 py-2 rounded-xl flex items-center justify-center gap-2 transition"
-            >
-              <AiOutlineReload /> Muat Ulang
-            </button>
-          </div>
-        </div>
+              onChange={setFilterType}
+              options={[
+                { value: "", label: "Semua" },
+                { value: "ONLINE", label: "Online" },
+                { value: "OFFLINE", label: "Offline" },
+              ]}
+            />
+          </Toolbar>
 
-        {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-12 space-y-2">
-            <div className="w-10 h-10 border-4 border-yellow-500 border-t-transparent rounded-full animate-spin" />
-            <p className="text-gray-500 text-sm italic">Memuat data...</p>
-          </div>
-        ) : error ? (
-          <div className="text-center py-10 text-red-500">{error}</div>
-        ) : filteredData.length === 0 ? (
-          <div className="text-center py-12 text-gray-500 text-sm">
-            {searchTerm || filterType
-              ? "Tidak ada absensi yang sesuai dengan filter."
-              : "Belum ada data absensi mentor."}
-          </div>
-        ) : (
-          <>
-            <div className="overflow-x-auto max-h-[66vh]">
-              <table className="min-w-[1050px] w-full bg-white">
-                <thead className="bg-gray-200 sticky top-0 z-10 border-b">
-                  <tr className="text-xs uppercase text-gray-700">
-                    <th className="px-4 py-3">No</th>
-                    <th className="px-4 py-3 text-left">Kelas / Kelompok</th>
-                    <th className="px-4 py-3 text-left">Mentor</th>
-                    <th className="px-4 py-3 text-center">Tanggal</th>
-                    <th className="px-4 py-3 text-center">Jam</th>
-                    <th className="px-4 py-3 text-center">Tipe</th>
-                    <th className="px-4 py-3 text-center">Check-in</th>
-                    <th className="px-4 py-3 text-center">Check-out</th>
-                    <th className="px-4 py-3 text-center">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredData.map((group, index) => {
-                    const classes = getGroupClasses(group);
-                    const isSingle = classes.length <= 1;
-                    // 1 kelas/kelompok: aksi langsung ke jadwal tsb (seperti sebelumnya)
-                    const absensi = isSingle
-                      ? toAbsensiItem(group, classes[0] || {})
-                      : group;
-
-                    return (
-                      <tr
-                        key={`${group.id_mentor}-${group.type_pertemuan}-${group.tanggal}-${group.waktu_mulai}-${group.waktu_selesai}`}
-                        className="bg-gray-100 hover:bg-gray-300"
-                      >
-                        <td className="px-2 py-2 text-sm border text-center">
-                          {index + 1}
-                        </td>
-                        <td className="px-4 py-2 text-sm border font-semibold whitespace-nowrap">
-                          {isSingle ? (
-                            getTargetName(classes[0])
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => setGroupJadwalId(group.id_jadwal)}
-                              title={`Lihat daftar ${getTargetLabel(
-                                classes,
-                              ).toLowerCase()}`}
-                              className="inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-full bg-yellow-500 px-3 py-1 text-xs font-bold text-white shadow-sm ring-2 ring-yellow-200 transition hover:bg-yellow-600 hover:shadow-md focus:outline-none focus:ring-yellow-300 active:scale-95"
-                            >
-                              <LuLayers className="h-3.5 w-3.5" />
-                              {classes.length} {getTargetLabel(classes)}
-                              <LuChevronRight className="h-3.5 w-3.5" />
-                            </button>
-                          )}
-                        </td>
-                        <td className="px-4 py-2 text-sm border">
-                          {group.nickname_mentor || group.nama_mentor || "-"}
-                        </td>
-                        <td className="px-4 py-2 text-sm border text-center">
-                          {formatDate(group.tanggal)}
-                        </td>
-                        <td className="px-4 py-2 text-sm border text-center">
-                          {formatTime(group.waktu_mulai)} -{" "}
-                          {formatTime(group.waktu_selesai)}
-                        </td>
-                        <td className="px-4 py-2 text-sm border text-center">
-                          {getTypeBadge(group.type_pertemuan)}
-                        </td>
-                        <td className="px-4 py-2 text-sm border text-center">
-                          {getCheckInStatus(absensi)}
-                        </td>
-                        <td className="px-4 py-2 text-sm border text-center">
-                          {getCheckOutStatus(absensi)}
-                        </td>
-                        <td className="px-4 py-2 text-sm border text-center">
-                          <div className="flex justify-center gap-2">
-                            <div className="relative group">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  isSingle
-                                    ? openDetail(absensi)
-                                    : setGroupJadwalId(group.id_jadwal)
-                                }
-                                className="p-2 rounded-full bg-blue-500 hover:bg-blue-600 text-white transition"
-                              >
-                                <AiOutlineEye className="w-4 h-4" />
-                              </button>
-                              <span className="absolute bottom-full z-10 mb-1 left-1/2 -translate-x-1/2 hidden group-hover:block bg-gray-700 text-white text-xs px-2 py-1 rounded shadow-md whitespace-nowrap">
-                                {isSingle
-                                  ? "Lihat detail"
-                                  : "Lihat daftar kelas"}
-                              </span>
-                            </div>
-                            {!isSingle &&
-                              getPendingCheckoutClasses(group).length > 0 && (
-                                <div className="relative group">
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      setGroupCheckoutTarget(group)
-                                    }
-                                    className="p-2 rounded-full bg-orange-500 hover:bg-orange-600 text-white transition"
-                                  >
-                                    <AiOutlineLogout className="w-4 h-4" />
-                                  </button>
-                                  <span className="absolute bottom-full z-10 mb-1 left-1/2 -translate-x-1/2 hidden group-hover:block bg-gray-700 text-white text-xs px-2 py-1 rounded shadow-md whitespace-nowrap">
-                                    Check-out semua (
-                                    {getPendingCheckoutClasses(group).length}{" "}
-                                    {group.type_pertemuan === "OFFLINE"
-                                      ? "kelompok"
-                                      : "kelas"}
-                                    )
-                                  </span>
-                                </div>
-                              )}
-                            {isSingle && canAdminCheckout(absensi) && (
-                              <div className="relative group">
-                                <button
-                                  type="button"
-                                  onClick={() => setCheckoutTarget(absensi)}
-                                  className="p-2 rounded-full bg-orange-500 hover:bg-orange-600 text-white transition"
-                                >
-                                  <AiOutlineLogout className="w-4 h-4" />
-                                </button>
-                                <span className="absolute bottom-full z-10 mb-1 left-1/2 -translate-x-1/2 hidden group-hover:block bg-gray-700 text-white text-xs px-2 py-1 rounded shadow-md whitespace-nowrap">
-                                  Check-out mentor
-                                </span>
-                              </div>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+          {error && !isLoading ? (
+            <div className="p-4">
+              <Alert tone="danger" title={error} />
             </div>
-            <div className="flex items-center justify-between px-4 md:px-8 mt-4 text-xs font-semibold text-gray-500">
-              <span>
-                Total:{" "}
-                <strong className="text-blue-600">{filteredData.length}</strong>{" "}
-                jadwal
-              </span>
-              <span>Menampilkan hasil yang sesuai filter</span>
-            </div>
-          </>
-        )}
-      </div>
+          ) : (
+            <DataTable
+              columns={columns}
+              rows={filteredData}
+              rowKey={(group) => `${group.id_mentor}-${group.type_pertemuan}-${group.tanggal}-${group.waktu_mulai}-${group.waktu_selesai}`}
+              loading={isLoading}
+              empty={
+                searchTerm || filterType
+                  ? { title: "Tidak ada absensi yang sesuai", description: "Coba kata kunci atau tipe lain." }
+                  : { title: "Belum ada absensi mentor", description: `Tidak ada jadwal pada ${tanggalLabel}. Pilih tanggal lain.` }
+              }
+              minWidth={1000}
+            />
+          )}
+        </Card>
+      </PageSheet>
 
       {/* MODAL - DAFTAR KELAS / KELOMPOK DALAM 1 GROUP */}
-      {selectedGroup && (
-        <div
-          className="fixed inset-0 z-40 bg-black bg-opacity-40 backdrop-blur-sm flex items-center justify-center p-4"
-          onClick={() => setGroupJadwalId(null)}
-        >
-          <div
-            className="bg-white rounded-xl shadow-lg w-full max-w-3xl max-h-[90vh] overflow-y-auto p-6 relative animate-fade-in-down"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <button
-              type="button"
-              onClick={() => setGroupJadwalId(null)}
-              className="absolute top-4 right-4 text-gray-600 hover:text-red-500"
-              title="Tutup"
-            >
-              <AiOutlineClose size={24} />
-            </button>
-            <h2 className="text-xl font-bold text-gray-800 pr-8">
-              Daftar {getTargetLabel(selectedGroup.classes)}
-            </h2>
-            <p className="text-sm text-gray-500 mt-1">
-              {selectedGroup.nickname_mentor ||
-                selectedGroup.nama_mentor ||
-                "-"}{" "}
-              | {formatDate(selectedGroup.tanggal)} |{" "}
-              {formatTime(selectedGroup.waktu_mulai)} -{" "}
-              {formatTime(selectedGroup.waktu_selesai)} |{" "}
-              {selectedGroup.type_pertemuan}
-            </p>
-
+      <Modal icon={<FiLayers />} eyebrow="Absensi"
+        open={!!selectedGroup}
+        onClose={() => setGroupJadwalId(null)}
+        size="lg"
+        title={selectedGroup ? `Daftar ${getTargetLabel(selectedGroup.classes)}` : ""}
+        description={
+          selectedGroup &&
+          `${selectedGroup.nickname_mentor || selectedGroup.nama_mentor || "-"} · ${formatDate(selectedGroup.tanggal)} · ${formatTime(
+            selectedGroup.waktu_mulai,
+          )}–${formatTime(selectedGroup.waktu_selesai)} · ${selectedGroup.type_pertemuan}`
+        }
+      >
+        {selectedGroup && (
+          <>
             {getPendingCheckoutClasses(selectedGroup).length > 0 && (
-              <button
-                type="button"
-                onClick={() => setGroupCheckoutTarget(selectedGroup)}
-                className="mt-4 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition"
-              >
-                <AiOutlineLogout />
-                Check-out Semua (
-                {getPendingCheckoutClasses(selectedGroup).length})
-              </button>
+              <Alert tone="warning" title={`${getPendingCheckoutClasses(selectedGroup).length} belum check-out`}>
+                <div className="mt-2">
+                  <Button size="sm" variant="secondary" icon={<FiLogOut />} onClick={() => setGroupCheckoutTarget(selectedGroup)}>
+                    Check-out semua ({getPendingCheckoutClasses(selectedGroup).length})
+                  </Button>
+                </div>
+              </Alert>
             )}
+            <ul className="mt-3 divide-y divide-line overflow-hidden rounded-xl border border-line">
+              {getGroupClasses(selectedGroup).map((item, index) => {
+                const absensi = toAbsensiItem(selectedGroup, item);
+                return (
+                  <li key={item.id_jadwal} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm">
+                    <span className="w-6 font-mono text-xs text-fg-subtle">{String(index + 1).padStart(2, "0")}</span>
+                    <span className="min-w-0 flex-1 font-semibold text-fg">{getTargetName(item)}</span>
+                    <span className="text-xs">{getCheckInStatus(absensi)}</span>
+                    <span className="text-xs">{getCheckOutStatus(absensi)}</span>
+                    <div className="flex gap-1.5">
+                      <IconButton label="Lihat detail" onClick={() => openDetail(absensi)}>
+                        <FiEye />
+                      </IconButton>
+                      {canAdminCheckout(absensi) && (
+                        <IconButton
+                          label="Check-out mentor"
+                          onClick={() => setCheckoutTarget(absensi)}
+                          className="!border-warning/40 !text-warning hover:!bg-warning-50"
+                        >
+                          <FiLogOut />
+                        </IconButton>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
+      </Modal>
 
-            <div className="mt-4 overflow-x-auto border rounded-lg">
-              <table className="min-w-full text-sm">
-                <thead className="bg-gray-200">
-                  <tr className="text-xs uppercase text-gray-700">
-                    <th className="px-4 py-3 text-center w-12">No</th>
-                    <th className="px-4 py-3 text-left">
-                      {getTargetLabel(selectedGroup.classes)}
-                    </th>
-                    <th className="px-4 py-3 text-center">Check-in</th>
-                    <th className="px-4 py-3 text-center">Check-out</th>
-                    <th className="px-4 py-3 text-center">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {getGroupClasses(selectedGroup).map((item, index) => {
-                    const absensi = toAbsensiItem(selectedGroup, item);
-
-                    return (
-                      <tr key={item.id_jadwal} className="border-t">
-                        <td className="px-4 py-3 text-center">{index + 1}</td>
-                        <td className="px-4 py-3 font-semibold">
-                          {getTargetName(item)}
-                        </td>
-                        <td className="px-4 py-3 text-center">
-                          {getCheckInStatus(absensi)}
-                        </td>
-                        <td className="px-4 py-3 text-center">
-                          {getCheckOutStatus(absensi)}
-                        </td>
-                        <td className="px-4 py-3 text-center">
-                          <div className="flex justify-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => openDetail(absensi)}
-                              title="Lihat detail"
-                              className="p-2 rounded-full bg-blue-500 hover:bg-blue-600 text-white transition"
-                            >
-                              <AiOutlineEye className="w-4 h-4" />
-                            </button>
-                            {canAdminCheckout(absensi) && (
-                              <button
-                                type="button"
-                                onClick={() => setCheckoutTarget(absensi)}
-                                title="Check-out mentor"
-                                className="p-2 rounded-full bg-orange-500 hover:bg-orange-600 text-white transition"
-                              >
-                                <AiOutlineLogout className="w-4 h-4" />
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+      {/* MODAL - DETAIL ABSENSI */}
+      <Modal icon={<FiFileText />} eyebrow="Absensi"
+        open={!!selectedJadwal}
+        onClose={() => setSelectedJadwal(null)}
+        size="xl"
+        title="Detail Absensi"
+        description={selectedJadwal && `${getTargetName(selectedJadwal)} · ${formatDate(selectedJadwal.tanggal)}`}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setSelectedJadwal(null)}>
+              Tutup
+            </Button>
+            <Button icon={<FiFileText />} onClick={exportPDF} loading={isExporting} disabled={isDetailLoading || !detailData || isExporting}>
+              {isExporting ? "Membuat PDF…" : "Export PDF"}
+            </Button>
+          </>
+        }
+      >
+        {isDetailLoading ? (
+          <div className="space-y-4" aria-busy="true">
+            <div className="flex items-center gap-3">
+              <Skeleton circle className="h-11 w-11" />
+              <Skeleton className="h-4 w-40" />
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Skeleton className="h-60 w-full rounded-xl" />
+              <Skeleton className="h-60 w-full rounded-xl" />
             </div>
           </div>
-        </div>
-      )}
-
-      {selectedJadwal && (
-        <div
-          className="fixed inset-0 z-50 bg-black bg-opacity-40 backdrop-blur-sm flex items-center justify-center p-4"
-          onClick={() => setSelectedJadwal(null)}
-        >
-          <div
-            className="bg-white rounded-2xl shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="bg-yellow-600 text-white px-6 py-4 flex flex-wrap items-center gap-3">
-              <div className="flex-1 min-w-[200px]">
-                <h2 className="text-lg font-bold">Detail Absensi</h2>
-                <p className="text-sm text-gray-300 mt-0.5">
-                  {getTargetName(selectedJadwal)} |{" "}
-                  {formatDate(selectedJadwal.tanggal)}
-                </p>
+        ) : detailError ? (
+          <Alert tone="danger" title={detailError} />
+        ) : detailData ? (
+          <div className="space-y-6">
+            <div className="flex items-center gap-3">
+              <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink text-base font-bold text-accent">
+                {mentorDetail[0].toUpperCase()}
               </div>
-              <button
-                type="button"
-                onClick={exportPDF}
-                disabled={isDetailLoading || !detailData || isExporting}
-                className="bg-custom-merah hover:bg-red-700 disabled:bg-gray-500 text-white px-4 py-2 rounded-lg text-sm flex items-center gap-2 transition"
-              >
-                <AiOutlineFilePdf />
-                {isExporting ? "Membuat PDF..." : "Export PDF"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedJadwal(null)}
-                className="p-1 text-gray-300 hover:text-white transition"
-                title="Tutup detail"
-              >
-                <AiOutlineClose size={24} />
-              </button>
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-fg-subtle">Mentor</p>
+                <p className="font-semibold text-fg">{mentorDetail}</p>
+              </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-6 bg-gray-50">
-              {isDetailLoading ? (
-                <div className="py-12 text-center text-gray-500">
-                  Memuat detail absensi...
-                </div>
-              ) : detailError ? (
-                <div className="py-12 text-center text-red-500">
-                  {detailError}
-                </div>
-              ) : detailData ? (
-                <div className="space-y-6">
-                  <div className="flex items-center gap-3">
-                    <div className="w-11 h-11 shrink-0 rounded-full bg-custom-biru text-white font-bold flex items-center justify-center">
-                      {(detailData.mentor?.nickname_mentor ||
-                        detailData.mentor?.nama_mentor ||
-                        "-")[0].toUpperCase()}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {[
+                {
+                  label: "Check-in",
+                  at: detailData.mentor?.check_in_at,
+                  latitude: detailData.mentor?.check_in_latitude,
+                  longitude: detailData.mentor?.check_in_longitude,
+                  url: detailData.mentor?.evidence_checkin_url,
+                },
+                {
+                  label: "Check-out",
+                  at: detailData.mentor?.check_out_at,
+                  latitude: detailData.mentor?.check_out_latitude,
+                  longitude: detailData.mentor?.check_out_longitude,
+                  url: detailData.mentor?.evidence_checkout_url,
+                  needsAdmin: canAdminCheckout(detailCheckoutTarget),
+                },
+              ].map((card) => {
+                const evidence = { label: `Evidence ${card.label}`, url: card.url };
+                return (
+                  <div
+                    key={card.label}
+                    className={`rounded-xl border bg-white p-4 ${card.needsAdmin ? "border-warning/40 ring-4 ring-warning/10" : "border-line"}`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-sm font-bold text-fg">{card.label}</p>
+                      <Badge tone={card.at ? "success" : card.needsAdmin ? "warning" : "neutral"}>{card.at ? "Tercatat" : "Belum"}</Badge>
                     </div>
-                    <div>
-                      <p className="text-xs text-gray-500">Mentor</p>
-                      <p className="font-semibold text-gray-800">
-                        {detailData.mentor?.nickname_mentor ||
-                          detailData.mentor?.nama_mentor ||
-                          "-"}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {[
-                      {
-                        label: "Check-in",
-                        at: detailData.mentor?.check_in_at,
-                        latitude: detailData.mentor?.check_in_latitude,
-                        longitude: detailData.mentor?.check_in_longitude,
-                        url: detailData.mentor?.evidence_checkin_url,
-                      },
-                      {
-                        label: "Check-out",
-                        at: detailData.mentor?.check_out_at,
-                        latitude: detailData.mentor?.check_out_latitude,
-                        longitude: detailData.mentor?.check_out_longitude,
-                        url: detailData.mentor?.evidence_checkout_url,
-                        needsAdmin: canAdminCheckout(detailCheckoutTarget),
-                      },
-                    ].map((card) => {
-                      const evidence = {
-                        label: `Evidence ${card.label}`,
-                        url: card.url,
-                      };
-                      return (
-                        <div
-                          key={card.label}
-                          className={`bg-white rounded-xl border p-4 shadow-sm ${
-                            card.needsAdmin
-                              ? "border-orange-300"
-                              : "border-gray-200"
-                          }`}
+                    <p className="mt-1 text-sm tabular-nums text-fg-muted">{formatDateTime(card.at)}</p>
+                    <LokasiAbsen label={card.label} latitude={card.latitude} longitude={card.longitude} onPreview={setPreviewLokasi} />
+                    {card.needsAdmin && (
+                      <div className="mt-2">
+                        <Button size="sm" variant="secondary" icon={<FiLogOut />} onClick={() => setCheckoutTarget(detailCheckoutTarget)}>
+                          Check-out oleh admin
+                        </Button>
+                      </div>
+                    )}
+                    <div className="mt-3">
+                      {evidence.url ? (
+                        <button
+                          type="button"
+                          onClick={() => setPreviewImage(evidence)}
+                          className="group relative block w-full overflow-hidden rounded-lg bg-surface text-left"
+                          title={`Preview ${evidence.label.toLowerCase()}`}
                         >
-                          <div className="flex items-center justify-between gap-2">
-                            <p className="text-sm font-bold text-gray-800">
-                              {card.label}
-                            </p>
-                            <span
-                              className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
-                                card.at
-                                  ? "bg-green-100 text-green-700"
-                                  : card.needsAdmin
-                                    ? "bg-orange-100 text-orange-700"
-                                    : "bg-gray-100 text-gray-600"
-                              }`}
-                            >
-                              {card.at ? "Tercatat" : "Belum"}
-                            </span>
-                          </div>
-                          <p className="text-sm text-gray-600 mt-1">
-                            {formatDateTime(card.at)}
-                          </p>
-                          <LokasiAbsen
-                            label={card.label}
-                            latitude={card.latitude}
-                            longitude={card.longitude}
-                            onPreview={setPreviewLokasi}
-                          />
-                          {card.needsAdmin && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setCheckoutTarget(detailCheckoutTarget)
-                              }
-                              className="mt-2 bg-orange-500 hover:bg-orange-600 text-white px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition"
-                            >
-                              <AiOutlineLogout /> Check-out oleh Admin
-                            </button>
-                          )}
-                          <div className="mt-3">
-                            {evidence.url ? (
-                              <button
-                                type="button"
-                                onClick={() => setPreviewImage(evidence)}
-                                className="block w-full text-left group"
-                                title={`Preview ${evidence.label.toLowerCase()}`}
-                              >
-                                <img
-                                  src={evidence.url}
-                                  alt={evidence.label}
-                                  className="w-full h-44 object-contain bg-gray-100 rounded-lg group-hover:opacity-80 transition"
-                                />
-                                <span className="block text-xs text-blue-600 mt-2">
-                                  Klik untuk memperbesar
-                                </span>
-                              </button>
-                            ) : (
-                              <div className="h-44 rounded-lg bg-gray-100 flex items-center justify-center text-sm text-gray-500">
-                                Belum ada evidence
-                              </div>
-                            )}
-                          </div>
+                          <img src={evidence.url} alt={evidence.label} className="h-44 w-full object-contain transition group-hover:scale-[1.02]" />
+                          <span className="absolute bottom-2 right-2 rounded-full bg-ink/80 px-2 py-0.5 text-[11px] font-semibold text-white">
+                            Klik untuk memperbesar
+                          </span>
+                        </button>
+                      ) : (
+                        <div className="flex h-44 flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-line bg-surface text-sm text-fg-subtle">
+                          <FiImage size={18} />
+                          Belum ada evidence
                         </div>
-                      );
-                    })}
+                      )}
+                    </div>
                   </div>
+                );
+              })}
+            </div>
 
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2 mb-3">
-                      <h3 className="font-bold text-gray-800 mr-auto">
-                        Kehadiran Peserta ({detailData.peserta?.length || 0})
-                      </h3>
-                      {[
-                        ["HADIR", "bg-green-100 text-green-700"],
-                        ["IZIN", "bg-yellow-100 text-yellow-700"],
-                        ["SAKIT", "bg-yellow-100 text-yellow-700"],
-                        ["ALPA", "bg-yellow-100 text-yellow-700"],
-                        ["BELUM ABSEN", "bg-gray-200 text-gray-600"],
-                      ].map(([status, warna]) => (
-                        <span
-                          key={status}
-                          className={`px-2 py-0.5 rounded-full text-xs font-semibold ${warna}`}
-                        >
-                          {status}{" "}
-                          {
-                            (detailData.peserta || []).filter(
-                              (item) => item.status_kehadiran === status,
-                            ).length
-                          }
-                        </span>
-                      ))}
-                    </div>
-                    <div className="overflow-x-auto bg-white border border-gray-200 rounded-xl shadow-sm">
-                      <table className="min-w-full text-sm">
-                        <thead className="bg-gray-100 text-gray-600">
-                          <tr>
-                            <th className="px-4 py-3 text-left">
-                              Nama Peserta
-                            </th>
-                            <th className="px-4 py-3 text-center">
-                              Status Kehadiran
-                            </th>
-                            <th className="px-4 py-3 text-center">Check-in</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {(detailData.peserta || []).map((peserta) => (
-                            <tr
-                              key={peserta.id_peserta}
-                              className="border-t hover:bg-gray-50"
-                            >
-                              <td className="px-4 py-3">
-                                {peserta.nama_peserta || "-"}
-                              </td>
-                              <td className="px-4 py-3 text-center">
-                                <select
-                                  value={peserta.status_kehadiran || ""}
-                                  onChange={(event) =>
-                                    updateParticipantStatus(
-                                      peserta,
-                                      event.target.value,
-                                    )
-                                  }
-                                  disabled={
-                                    !peserta.id_absensi_peserta ||
-                                    updatingParticipantId ===
-                                      peserta.id_absensi_peserta
-                                  }
-                                  className={`px-2 py-1 rounded-full text-xs font-semibold border outline-none cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${
-                                    peserta.status_kehadiran === "HADIR"
-                                      ? "bg-green-100 text-green-700 border-green-200"
-                                      : peserta.status_kehadiran ===
-                                          "BELUM ABSEN"
-                                        ? "bg-gray-100 text-gray-600 border-gray-200"
-                                        : "bg-yellow-100 text-yellow-700 border-yellow-200"
-                                  }`}
-                                  title={
-                                    peserta.id_absensi_peserta
-                                      ? "Ubah status kehadiran"
-                                      : "Peserta belum memiliki data absensi"
-                                  }
-                                >
-                                  <option value="HADIR">HADIR</option>
-                                  <option value="IZIN">IZIN</option>
-                                  <option value="SAKIT">SAKIT</option>
-                                  <option value="ALPA">ALPA</option>
-                                  {!peserta.id_absensi_peserta && (
-                                    <option value="BELUM ABSEN">
-                                      BELUM ABSEN
-                                    </option>
-                                  )}
-                                </select>
-                              </td>
-                              <td className="px-4 py-3 text-center">
-                                {formatDateTime(peserta.check_in_at)}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                </div>
-              ) : null}
+            <div>
+              <div className="mb-3 flex flex-wrap items-center gap-2">
+                <h3 className="mr-auto font-bold text-fg">
+                  Kehadiran peserta <span className="font-mono text-fg-subtle">({pesertaDetail.length})</span>
+                </h3>
+                {KEHADIRAN.map(({ value, label, tone }) => (
+                  <Badge key={value} tone={tone}>
+                    {label} <span className="font-mono">{pesertaDetail.filter((item) => item.status_kehadiran === value).length}</span>
+                  </Badge>
+                ))}
+              </div>
+              {pesertaDetail.length === 0 ? (
+                <EmptyState title="Belum ada peserta" description="Jadwal ini belum memiliki data peserta." />
+              ) : (
+                <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line">
+                  {pesertaDetail.map((peserta) => (
+                    <li key={peserta.id_peserta} className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 py-2.5 text-sm">
+                      <span className="min-w-0 flex-1 font-medium text-fg">{peserta.nama_peserta || "-"}</span>
+                      <span className="text-xs tabular-nums text-fg-subtle">{formatDateTime(peserta.check_in_at)}</span>
+                      <span title={peserta.id_absensi_peserta ? "Ubah status kehadiran" : "Peserta belum memiliki data absensi"}>
+                        <StatusSelect
+                          aria-label={`Status kehadiran ${peserta.nama_peserta || ""}`}
+                          value={peserta.status_kehadiran || ""}
+                          onChange={(event) => updateParticipantStatus(peserta, event.target.value)}
+                          disabled={!peserta.id_absensi_peserta || updatingParticipantId === peserta.id_absensi_peserta}
+                          options={KEHADIRAN.filter((k) => k.value !== "BELUM ABSEN" || !peserta.id_absensi_peserta)}
+                        />
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           </div>
-        </div>
-      )}
+        ) : null}
+      </Modal>
 
       {/* MODAL CHECK-OUT OLEH ADMIN */}
       {checkoutTarget && (
-        <div
-          className="fixed inset-0 z-[60] bg-black/40 backdrop-blur-sm flex items-center justify-center p-4"
-          onClick={() => setCheckoutTarget(null)}
-        >
-          <div
-            className="bg-white p-6 rounded-2xl shadow-xl relative w-full max-w-md animate-slide-up"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <button
-              type="button"
-              onClick={() => setCheckoutTarget(null)}
-              className="absolute top-2 right-2 p-3 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-all duration-200 z-[70]"
-              title="Tutup"
-            >
-              <AiOutlineClose size={24} />
-            </button>
-
-            <CheckoutMentorForm
-              absensi={checkoutTarget}
-              onClose={() => setCheckoutTarget(null)}
-              onSuccess={handleCheckoutSuccess}
-            />
-          </div>
-        </div>
+        <ModalShell nested onClose={() => setCheckoutTarget(null)}>
+          <CheckoutMentorForm absensi={checkoutTarget} onClose={() => setCheckoutTarget(null)} onSuccess={handleCheckoutSuccess} />
+        </ModalShell>
       )}
 
       {/* MODAL CHECK-OUT GROUP OLEH ADMIN (v2) */}
       {groupCheckoutTarget && (
-        <div
-          className="fixed inset-0 z-[60] bg-black/40 backdrop-blur-sm flex items-center justify-center p-4"
-          onClick={() => setGroupCheckoutTarget(null)}
-        >
-          <div
-            className="bg-white p-6 rounded-2xl shadow-xl relative w-full max-w-md animate-slide-up"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <button
-              type="button"
-              onClick={() => setGroupCheckoutTarget(null)}
-              className="absolute top-2 right-2 p-3 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-all duration-200 z-[70]"
-              title="Tutup"
-            >
-              <AiOutlineClose size={24} />
-            </button>
-
-            <CheckoutGroupMentorForm
-              group={groupCheckoutTarget}
-              onClose={() => setGroupCheckoutTarget(null)}
-              onSuccess={fetchAbsensi}
-            />
-          </div>
-        </div>
+        <ModalShell nested onClose={() => setGroupCheckoutTarget(null)}>
+          <CheckoutGroupMentorForm group={groupCheckoutTarget} onClose={() => setGroupCheckoutTarget(null)} onSuccess={fetchAbsensi} />
+        </ModalShell>
       )}
 
       {previewImage && (
-        <div
-          className="fixed inset-0 z-[60] bg-black/80 flex items-center justify-center p-4"
-          onClick={() => setPreviewImage(null)}
-        >
-          <div
-            className="relative max-w-5xl max-h-[90vh]"
-            onClick={(event) => event.stopPropagation()}
-          >
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-ink/85 p-4" onClick={() => setPreviewImage(null)}>
+          <div className="relative max-h-[90vh] max-w-5xl" onClick={(event) => event.stopPropagation()}>
             <button
               type="button"
               onClick={() => setPreviewImage(null)}
-              className="absolute -top-10 right-0 text-white hover:text-red-300"
-              title="Tutup preview gambar"
+              aria-label="Tutup preview gambar"
+              className="absolute -top-11 right-0 grid h-9 w-9 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20"
             >
-              <AiOutlineClose size={28} />
+              <FiX size={20} />
             </button>
-            <img
-              src={previewImage.url}
-              alt={previewImage.label}
-              className="max-w-full max-h-[85vh] object-contain rounded-lg bg-white"
-            />
+            <img src={previewImage.url} alt={previewImage.label} className="max-h-[85vh] max-w-full rounded-xl bg-white object-contain" />
           </div>
         </div>
       )}
 
       {previewLokasi && (
-        <div
-          className="fixed inset-0 z-[60] bg-black/80 flex items-center justify-center p-4"
-          onClick={() => setPreviewLokasi(null)}
-        >
-          <div
-            className="bg-white rounded-lg w-full max-w-3xl p-4"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-4 mb-3">
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-ink/70 p-4" onClick={() => setPreviewLokasi(null)}>
+          <div className="w-full max-w-3xl overflow-hidden rounded-2xl bg-white shadow-2xl" onClick={(event) => event.stopPropagation()}>
+            <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
               <div>
-                <h3 className="font-bold text-gray-800">
-                  Lokasi {previewLokasi.label}
-                </h3>
-                <p className="text-sm text-gray-500">
+                <h3 className="font-bold text-fg">Lokasi {previewLokasi.label.toLowerCase()}</h3>
+                <p className="font-mono text-xs text-fg-muted">
                   {previewLokasi.latitude}, {previewLokasi.longitude}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setPreviewLokasi(null)}
-                className="text-gray-500 hover:text-red-500"
-                title="Tutup peta"
-              >
-                <AiOutlineClose size={24} />
-              </button>
+              <IconButton label="Tutup peta" onClick={() => setPreviewLokasi(null)}>
+                <FiX />
+              </IconButton>
             </div>
             <iframe
               src={getMapsEmbedUrl(previewLokasi)}
               title={`Peta lokasi ${previewLokasi.label}`}
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
-              className="h-[60vh] w-full rounded-lg border-0"
+              className="block h-[60vh] w-full border-0"
             />
           </div>
         </div>
       )}
-    </div>
+    </AdminPage>
   );
 };
 

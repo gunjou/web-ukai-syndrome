@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { FiUser, FiChevronDown } from "react-icons/fi";
-import { toast } from "react-toastify";
+import { toast } from "../../../components/ui/Notify";
 import Api from "../../../utils/Api";
 
 // variant="sidebar": tampilan untuk sidebar admin (teks putih, menu membuka ke atas). Default = tampilan lama.

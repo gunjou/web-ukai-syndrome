@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
-import { AiOutlineClose } from "react-icons/ai";
+import { FiUploadCloud, FiFileText, FiDownload } from "react-icons/fi";
+import { Field, Select, FormHeader, FormSection, FormFooter, Button, Alert, Table, Th, Td, Tr, ModalShell } from "../../../components/ui";
 import Api from "../../../utils/Api.jsx";
 
 const getPayloadLayers = (payload) => {
@@ -257,219 +258,130 @@ const ImportKelompokModal = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-black/50 p-4"
-      onClick={onClose}
-    >
-      <section
-        className="my-6 max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="import-kelompok-title"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="mb-5 flex items-center justify-between">
-          <h2 id="import-kelompok-title" className="text-xl font-bold">
-            {title}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Tutup"
-            className="rounded-full p-2 text-gray-600 hover:bg-gray-100 hover:text-red-600"
-          >
-            <AiOutlineClose size={22} />
-          </button>
-        </div>
+    <ModalShell size="xl" onClose={onClose}>
+      <section role="dialog" aria-modal="true" aria-labelledby="import-kelompok-title">
+        <span id="import-kelompok-title" className="sr-only">{title}</span>
+        <FormHeader icon={<FiUploadCloud size={22} />} eyebrow="Import massal" title={title} description={columnHint} />
 
-        <form onSubmit={handleValidate} className="space-y-4">
-          <label className="block space-y-1 text-sm font-medium text-gray-700">
-            Batch <span className="text-red-600">*</span>
-            <select
-              required
-              value={batchId}
-              onChange={handleBatchChange}
-              className="w-full rounded-lg border px-3 py-2 font-normal focus:outline-none focus:ring-2 focus:ring-red-500"
-            >
-              <option value="">Pilih batch</option>
-              {batchData.map((batch) => (
-                <option key={batch.id_batch} value={batch.id_batch}>
-                  {batch.nama_batch}
-                </option>
-              ))}
-            </select>
-          </label>
+        <form onSubmit={handleValidate} className="space-y-6">
+          <FormSection step="01" title="Batch & file">
+            <Field label="Batch" required>
+              <Select required value={batchId} onChange={handleBatchChange} placeholder="Pilih batch">
+                <option value="">Pilih batch</option>
+                {batchData.map((batch) => (
+                  <option key={batch.id_batch} value={batch.id_batch}>
+                    {batch.nama_batch}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="File CSV atau XLSX" required hint={file ? `File dipilih: ${file.name}` : undefined}>
+              <input
+                required
+                type="file"
+                accept=".csv,.xlsx"
+                onChange={handleFileChange}
+                className="block w-full rounded-xl border border-line bg-white p-1.5 text-sm text-fg-muted file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-surface file:px-3 file:py-2 file:font-semibold file:text-fg hover:file:bg-accent-50"
+              />
+            </Field>
+          </FormSection>
 
-          <label className="block space-y-1 text-sm font-medium text-gray-700">
-            File CSV atau XLSX <span className="text-red-600">*</span>
-            <input
-              required
-              type="file"
-              accept=".csv,.xlsx"
-              onChange={handleFileChange}
-              className="block w-full rounded-lg border p-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-gray-100 file:px-3 file:py-2"
-            />
-            <span className="block text-xs font-normal text-gray-500">
-              {columnHint}
-            </span>
-          </label>
-          {file && (
-            <p className="text-sm text-gray-600">File dipilih: {file.name}</p>
-          )}
-
-          {formError && (
-            <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700" role="alert">
-              {formError}
-            </p>
-          )}
-
-          <div className="flex flex-wrap justify-end gap-3 border-t pt-4">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-lg border px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
-            >
-              Tutup
-            </button>
-            <button
-              type="submit"
-              disabled={
-                isValidating || isImporting || Boolean(downloadingFormat) || !file || !batchId
-              }
-              className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-gray-400"
-            >
-              {isValidating ? "Memvalidasi..." : "Validasi & Preview"}
-            </button>
-            <button
-              type="button"
-              onClick={handleImport}
-              disabled={!canImport}
-              className="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:bg-gray-400"
-            >
-              {isImporting ? "Mengimpor..." : "Import Data"}
-            </button>
-          </div>
-        </form>
-
-        <div className="mt-5 rounded-lg border border-blue-100 bg-blue-50 p-4">
-          <p className="text-sm font-semibold text-gray-800">
-            Unduh template import
-          </p>
-          <p className="mt-1 text-xs text-gray-600">
-            Batch yang dipilih akan digunakan untuk mengisi daftar anggota dan
-            dropdown nama kelompok pada template Excel. Jika batch belum
-            dipilih, template dibuat tanpa filter batch.
-          </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => handleDownloadTemplate("xlsx")}
-              disabled={Boolean(downloadingFormat)}
-              className="rounded-lg border border-blue-600 bg-white px-3 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {downloadingFormat === "xlsx"
-                ? "Mengunduh Excel..."
-                : "Unduh Excel (.xlsx)"}
-            </button>
-            <button
-              type="button"
-              onClick={() => handleDownloadTemplate("csv")}
-              disabled={Boolean(downloadingFormat)}
-              className="rounded-lg border border-blue-600 bg-white px-3 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {downloadingFormat === "csv"
-                ? "Mengunduh CSV..."
-                : "Unduh CSV"}
-            </button>
-          </div>
-          {templateError && (
-            <p className="mt-3 text-sm text-red-700" role="alert">
-              {templateError}
-            </p>
-          )}
-        </div>
-
-        {resultPayload && (
-          <div
-            className={`mt-5 rounded-lg border p-4 ${
-              hasValidationErrors
-                ? "border-red-200 bg-red-50 text-red-800"
-                : "border-green-200 bg-green-50 text-green-800"
-            }`}
-            role="status"
-          >
-            <p className="font-semibold">
-              {getMessage(
-                resultPayload,
-                hasValidationErrors
-                  ? "Validasi menemukan error. Data belum diimpor."
-                  : importResult
-                    ? "Import selesai."
-                    : "Validasi berhasil. Periksa preview sebelum import."
-              )}
-            </p>
-            {canImport && (
-              <p className="mt-1 text-sm">
-                Tidak ada error validasi. Tekan Import Data untuk menyimpan
-                seluruh anggota.
+          <FormSection step="02" title="Template">
+            <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface/60 p-4 sm:col-span-2 sm:flex-row sm:items-center">
+              <FiFileText size={22} className="shrink-0 text-fg-subtle" />
+              <p className="min-w-0 flex-1 text-xs text-fg-muted">
+                Batch yang dipilih dipakai untuk mengisi daftar anggota dan dropdown nama kelompok pada template Excel. Jika batch belum dipilih,
+                template dibuat tanpa filter batch.
               </p>
-            )}
-
-            {errorRows.length > 0 && (
-              <div className="mt-3">
-                <h3 className="font-semibold">Error validasi</h3>
-                <ul className="mt-1 list-inside list-disc space-y-1 text-sm">
-                  {errorRows.map((error, index) => (
-                    <li key={index}>
-                      {typeof error === "string"
-                        ? error
-                        : [
-                            error.row != null ? `Baris ${error.row}` : null,
-                            error.message || error.error || error.reason,
-                            error.email,
-                            error.nama,
-                          ]
-                            .filter(Boolean)
-                            .join(": ") || JSON.stringify(error)}
-                    </li>
-                  ))}
-                </ul>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="secondary" icon={<FiDownload />} onClick={() => handleDownloadTemplate("xlsx")} disabled={Boolean(downloadingFormat)}>
+                  {downloadingFormat === "xlsx" ? "Mengunduh…" : "Excel"}
+                </Button>
+                <Button size="sm" variant="secondary" icon={<FiDownload />} onClick={() => handleDownloadTemplate("csv")} disabled={Boolean(downloadingFormat)}>
+                  {downloadingFormat === "csv" ? "Mengunduh…" : "CSV"}
+                </Button>
               </div>
-            )}
+            </div>
+            {templateError && <Alert tone="danger" title={templateError} className="sm:col-span-2" />}
+          </FormSection>
 
-            {previewRows.length > 0 && (
-              <div className="mt-4 overflow-x-auto rounded-lg border border-gray-200 bg-white">
-                <h3 className="border-b px-3 py-2 font-semibold text-gray-800">
-                  Preview ({previewRows.length} baris ditampilkan)
-                </h3>
-                <table className="min-w-full text-left text-sm text-gray-800">
-                  <thead className="bg-gray-100">
-                    <tr>
-                      {previewColumns.map((column) => (
-                        <th key={column} className="whitespace-nowrap px-3 py-2">
-                          {column}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {previewRows.map((row, index) => (
-                      <tr key={index} className="border-t">
-                        {previewColumns.map((column) => (
-                          <td key={column} className="px-3 py-2">
-                            {formatValue(row?.[column])}
-                          </td>
-                        ))}
-                      </tr>
+          {formError && <Alert tone="danger" title={formError} />}
+
+          {resultPayload && (
+            <FormSection step="03" title="Hasil">
+              <div className="space-y-3 sm:col-span-2" role="status">
+                <Alert
+                  tone={hasValidationErrors ? "danger" : "success"}
+                  title={getMessage(
+                    resultPayload,
+                    hasValidationErrors
+                      ? "Validasi menemukan error. Data belum diimpor."
+                      : importResult
+                        ? "Import selesai."
+                        : "Validasi berhasil. Periksa preview sebelum import."
+                  )}
+                >
+                  {canImport && "Tidak ada error validasi. Tekan Import Data untuk menyimpan seluruh anggota."}
+                </Alert>
+                {errorRows.length > 0 && (
+                  <ul className="max-h-48 space-y-1 overflow-y-auto rounded-xl border border-danger/20 bg-white p-3 text-[13px] text-danger">
+                    {errorRows.map((error, index) => (
+                      <li key={index} className="flex gap-2">
+                        <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-danger" />
+                        <span>
+                          {typeof error === "string"
+                            ? error
+                            : [error.row != null ? `Baris ${error.row}` : null, error.message || error.error || error.reason, error.email, error.nama]
+                                .filter(Boolean)
+                                .join(": ") || JSON.stringify(error)}
+                        </span>
+                      </li>
                     ))}
-                  </tbody>
-                </table>
+                  </ul>
+                )}
+                {previewRows.length > 0 && (
+                  <div className="overflow-hidden rounded-xl border border-line">
+                    <p className="border-b border-line bg-surface px-3 py-2 text-[13px] font-semibold text-fg">
+                      Preview <span className="font-normal text-fg-muted">({previewRows.length} baris ditampilkan)</span>
+                    </p>
+                    <Table maxHeight="40vh">
+                      <thead>
+                        <tr>
+                          {previewColumns.map((column) => (
+                            <Th key={column}>{column}</Th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {previewRows.map((row, index) => (
+                          <Tr key={index}>
+                            {previewColumns.map((column) => (
+                              <Td key={column}>{formatValue(row?.[column])}</Td>
+                            ))}
+                          </Tr>
+                        ))}
+                      </tbody>
+                    </Table>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-        )}
+            </FormSection>
+          )}
+
+          <FormFooter note={<><span className="text-danger">*</span> wajib diisi</>}>
+            <Button variant="ghost" onClick={onClose}>
+              Tutup
+            </Button>
+            <Button type="submit" variant="secondary" loading={isValidating} disabled={isImporting || Boolean(downloadingFormat) || !file || !batchId}>
+              {isValidating ? "Memvalidasi…" : "Validasi & Preview"}
+            </Button>
+            <Button onClick={handleImport} loading={isImporting} disabled={!canImport}>
+              {isImporting ? "Mengimpor…" : "Import Data"}
+            </Button>
+          </FormFooter>
+        </form>
       </section>
-    </div>
+    </ModalShell>
   );
 };
 

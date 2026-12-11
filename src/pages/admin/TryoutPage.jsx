@@ -1,14 +1,15 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import debounce from "lodash/debounce";
 import Header from "../../components/admin/Header.jsx";
-import { AiOutlinePlus, AiOutlineClose, AiOutlineEye } from "react-icons/ai";
-import { LuPencil } from "react-icons/lu";
-import { BsTrash3 } from "react-icons/bs";
-import { toast } from "react-toastify";
+import { FiPlus, FiEye, FiEdit2, FiTrash2, FiBookOpen } from "react-icons/fi";
+import { toast, confirm as confirmDialog } from "../../components/ui/Notify";
+import {
+  AdminPage, PageHero, PageSheet, Card, Toolbar, SearchInput, Button, IconButton, DataTable, ModalShell, FormHeader, Skeleton, EmptyState, StatusSelect,
+} from "../../components/ui";
 
 import { ConfirmToast } from "./modal/ConfirmToast.jsx";
 import TambahTryoutModal from "./modal/TambahTryoutModal.jsx";
-import Api, { CDN_ASSET_URL } from "../../utils/Api.jsx";
+import Api from "../../utils/Api.jsx";
 import LihatSoalModal from "./modal/LihatSoalModal.jsx";
 import EditTryoutModal from "./modal/EditTryoutModal.jsx";
 
@@ -134,8 +135,13 @@ const TryoutPage = () => {
 
   const handleVisibilityChange = async (id_tryout, newStatus) => {
     // 1. Tampilkan konfirmasi (Opsional tapi disarankan agar tidak salah klik)
-    const confirm = window.confirm(`Ubah status menjadi ${newStatus}?`);
-    if (!confirm) return;
+    const ok = await confirmDialog({
+      title: "Ubah status tryout?",
+      message: `Ubah status menjadi ${newStatus}?`,
+      confirmLabel: "Ubah",
+      tone: "warning",
+    });
+    if (!ok) return;
 
     setUpdatingId(id_tryout);
     try {
@@ -232,346 +238,195 @@ const TryoutPage = () => {
   }, [isLoading]);
 
   // === RENDER TABEL ===
-  const renderTableRows = () =>
-    tryoutData.map((t, index) => (
-      <tr
-        key={t.id_tryout}
-        className="bg-gray-100 hover:bg-gray-200 transition text-xs sm:text-sm"
-      >
-        <td className="px-2 py-3 text-center border">
-          {(currentPage - 1) * limit + (index + 1)}
-        </td>
-        <td className="px-4 py-3 border font-semibold text-gray-800">
-          {t.judul}
-        </td>
-        <td className="px-4 py-3 border text-center font-bold text-blue-600">
-          {t.jumlah_soal}
-        </td>
-        <td className="px-4 py-3 border text-center">{t.durasi} mnt</td>
-        <td className="px-4 py-3 border text-center">{t.max_attempt}x</td>
-        <td className="px-4 py-3 border text-center">
-          <button
-            onClick={() => handleOpenKelasModal(t)}
-            className="group flex items-center justify-center gap-2 mx-auto bg-white border border-blue-500 text-blue-600 px-3 py-1 rounded-full hover:bg-blue-600 hover:text-white transition-all shadow-sm"
-          >
-            <span className="font-bold text-xs">{t.total_kelas || 0}</span>
-            <span className="text-[10px] uppercase font-medium">Kelas</span>
-          </button>
-        </td>
-        <td className="px-2 py-3 border text-center text-[10px] leading-tight">
-          <div className="font-bold text-green-600">Start:</div>
-          {formatTanggalJamWIB(t.access_start_at_date, t.access_start_at_time)}
-        </td>
-        <td className="px-2 py-3 border text-center text-[10px] leading-tight">
-          <div className="font-bold text-red-600">End:</div>
-          {formatTanggalJamWIB(t.access_end_at_date, t.access_end_at_time)}
-        </td>
-        <td className="px-4 py-3 border text-center">
-          <select
-            value={t.visibility || "hold"}
-            disabled={updatingId === t.id_tryout} // Tambahkan ini
-            onChange={(e) =>
-              handleVisibilityChange(t.id_tryout, e.target.value)
-            }
-            className={`font-bold rounded-md px-2 py-1 text-xs border focus:outline-none capitalize
-    ${updatingId === t.id_tryout ? "opacity-50 cursor-not-allowed" : ""}
-    ${t.visibility === "open" ? "text-green-600 bg-green-50 border-green-200" : "text-yellow-600 bg-yellow-50 border-yellow-200"}
-  `}
-          >
-            <option value="open">Open</option>
-            <option value="hold">Hold</option>
-          </select>
-        </td>
-        <td className="px-4 py-3 border text-center">
-          <div className="flex justify-center items-center gap-2">
-            <div className="relative inline-block">
-              <button
-                onClick={() => setSelectedTryoutForQuestions(t)}
-                className="p-2 rounded-full bg-blue-500 text-white hover:bg-blue-600 shadow-sm"
-              >
-                <AiOutlineEye size={16} />
-              </button>
-
-              {t.has_unanswered && (
-                <div className="absolute -top-2 -right-2 group">
-                  {/* Badge */}
-                  <span className=" min-w-5 h-5 px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center shadow-md border-2 border-white cursor-help">
-                    {t.unanswered_count}
-                  </span>
-
-                  {/* Tooltip */}
-                  <div className="absolute bottom-full right-0 mb-2 whitespace-nowrap rounded-md bg-gray-900 px-3 py-2 text-xs text-white shadow-lg opacity-0 invisible transition-all duration-200 group-hover:opacity-100 group-hover:visible z-50">
-                    ⚠ {t.unanswered_count} soal belum memiliki jawaban benar
-                    {/* Panah tooltip */}
-                    <div className="absolute top-full right-3 w-2 h-2 bg-gray-900 rotate-45 -mt-1" />
-                  </div>
-                </div>
-              )}
-            </div>
-            <button
-              onClick={() => setSelectedTryout(t)}
-              className="p-2 rounded-full bg-yellow-500 text-white hover:bg-yellow-600 shadow-sm"
+  const columns = [
+    { key: "no", header: "No", numeric: true, muted: true, render: (_, i) => (currentPage - 1) * limit + (i + 1) },
+    { key: "judul", header: "Judul Tryout", className: "font-semibold" },
+    {
+      key: "jumlah_soal",
+      header: "Soal",
+      render: (t) => (
+        <button
+          type="button"
+          onClick={() => setSelectedTryoutForQuestions(t)}
+          title="Buka bank soal"
+          className="group inline-flex items-center gap-2 whitespace-nowrap text-left"
+        >
+          <span className="font-mono text-[15px] font-bold text-fg group-hover:underline group-hover:decoration-accent group-hover:decoration-2">{t.jumlah_soal}</span>
+          {t.has_unanswered && (
+            <span
+              title={`${t.unanswered_count} soal belum punya kunci jawaban`}
+              aria-label={`${t.unanswered_count} soal tanpa kunci`}
+              className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-danger px-1 text-[10px] font-bold leading-none text-white"
             >
-              <LuPencil size={16} />
-            </button>
-            <button
-              onClick={() => handleDelete(t.id_tryout)}
-              className="p-2 rounded-full bg-red-500 text-white hover:bg-red-600 shadow-sm"
-            >
-              <BsTrash3 size={14} />
-            </button>
-          </div>
-        </td>
-      </tr>
-    ));
+              {t.unanswered_count}
+            </span>
+          )}
+        </button>
+      ),
+    },
+    { key: "durasi", header: "Durasi", nowrap: true, render: (t) => `${t.durasi} mnt` },
+    { key: "max_attempt", header: "Limit", nowrap: true, render: (t) => `${t.max_attempt}x` },
+    {
+      key: "kelas",
+      header: "Kelas",
+      render: (t) => (
+        <button
+          type="button"
+          onClick={() => handleOpenKelasModal(t)}
+          className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-white px-3 py-1 text-[13px] font-semibold text-fg transition-colors hover:border-accent hover:bg-accent-50"
+        >
+          <FiBookOpen size={13} className="text-fg-subtle" />
+          <span className="tabular-nums">{t.total_kelas || 0}</span> kelas
+        </button>
+      ),
+    },
+    {
+      key: "akses",
+      header: "Periode Akses",
+      render: (t) => (
+        <div className="space-y-0.5 whitespace-nowrap text-[12px] leading-tight">
+          <p>
+            <span className="mr-1.5 inline-block font-semibold lg:mr-0 lg:w-12 text-success">Mulai</span>
+            {formatTanggalJamWIB(t.access_start_at_date, t.access_start_at_time)}
+          </p>
+          <p>
+            <span className="mr-1.5 inline-block font-semibold lg:mr-0 lg:w-12 text-danger">Selesai</span>
+            {formatTanggalJamWIB(t.access_end_at_date, t.access_end_at_time)}
+          </p>
+        </div>
+      ),
+    },
+    {
+      key: "visibility",
+      header: "Status",
+      render: (t) => (
+        <StatusSelect
+          value={t.visibility || "hold"}
+          onChange={(e) => handleVisibilityChange(t.id_tryout, e.target.value)}
+          aria-label={`Status ${t.judul}`}
+          disabled={updatingId === t.id_tryout}
+          options={[{ value: "open", label: "Open", tone: "success" }, { value: "hold", label: "Hold", tone: "warning" }]}
+        />
+      ),
+    },
+    {
+      key: "aksi",
+      header: "Aksi",
+      align: "right",
+      render: (t) => (
+        <div className="inline-flex gap-1.5">
+          <IconButton label="Lihat soal" onClick={() => setSelectedTryoutForQuestions(t)}>
+            <FiEye />
+          </IconButton>
+          <IconButton label="Edit tryout" onClick={() => setSelectedTryout(t)}>
+            <FiEdit2 />
+          </IconButton>
+          <IconButton label="Hapus tryout" tone="danger" onClick={() => handleDelete(t.id_tryout)}>
+            <FiTrash2 />
+          </IconButton>
+        </div>
+      ),
+    },
+  ];
 
   return (
-    <div className="bg-brand min-h-screen relative px-4">
-      {/* Background Pattern */}
-      {/* <img
-        src={`${CDN_ASSET_URL}/garis-kanan.png`}
-        className="absolute top-0 right-0 pt-[90px] h-full w-auto opacity-40 z-0"
-        alt=""
-      />
-      <img
-        src={`${CDN_ASSET_URL}/garis-kanan.png`}
-        className="absolute bottom-0 left-0 pt-[90px] h-full w-auto opacity-40 rotate-180 transform z-0"
-        alt=""
-      /> */}
-
+    <AdminPage>
       <Header />
-
-      <div className="bg-white shadow-md rounded-[30px] mx-4 mt-8 pb-4 relative">
-        {/* Header Atas */}
-        <div className="grid grid-cols-3 items-center py-2 px-8 gap-4">
-          {/* Kolom kiri */}
-          <div className="flex gap-2">
-            <input
-              type="text"
+      <PageHero
+        loading={isLoading}
+        crumb="Konten"
+        title="Tryout"
+        meta={`${Number(totalData || 0).toLocaleString("id-ID")} tryout`}
+        actions={
+          <Button icon={<FiPlus />} onClick={() => setShowAddTryoutModal(true)}>
+            Tambah Tryout
+          </Button>
+        }
+      />
+      <PageSheet>
+        <Card fill>
+          <Toolbar>
+            <SearchInput
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
+              onClear={() => setSearchTerm("")}
               placeholder="Cari tryout..."
-              className="border rounded-lg px-4 py-2 w-full text-sm focus:ring-2 focus:ring-red-500 outline-none"
+              aria-label="Cari tryout"
+              className="w-full sm:w-80"
             />
-          </div>
-          <div className="flex justify-center">
-            <h1 className="text-xl font-bold text-center">Daftar Tryout</h1>
-          </div>
-          <div className="flex justify-end">
-            <button
-              onClick={() => setShowAddTryoutModal(true)}
-              className="bg-yellow-500 hover:bg-yellow-700 text-white px-4 py-2 rounded-xl flex items-center gap-2 text-sm shadow-md"
-            >
-              <AiOutlinePlus /> Tambah Tryout
-            </button>
-          </div>
-        </div>
+          </Toolbar>
+          <DataTable
+            columns={columns}
+            rows={tryoutData}
+            rowKey={(t) => t.id_tryout}
+            loading={isLoading}
+            empty={{ title: "Belum ada tryout", description: searchTerm ? "Coba kata kunci lain." : "Klik Tambah Tryout untuk membuat." }}
+            minWidth={1100}
+            pagination={{
+              page: currentPage,
+              totalPages: totalPage,
+              total: totalData,
+              limit,
+              limits: [10, 20, 50],
+              unit: "tryout",
+              onPageChange: handlePageChange,
+              onLimitChange: (n) => setLimit(Number(n)),
+            }}
+          />
+        </Card>
+      </PageSheet>
 
-        {/* Tabel */}
-        {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-12 space-y-2">
-            <div className="w-10 h-10 border-4 border-yellow-500 border-t-transparent rounded-full animate-spin"></div>
-            <p className="text-gray-500 text-sm italic">Memuat data...</p>
-          </div>
-        ) : (
-          <>
-            <div className="overflow-x-auto max-h-[66vh]">
-              <table className="min-w-full bg-white border-collapse">
-                <thead className="bg-gray-200 sticky top-0 z-10 border-b">
-                  <tr className="text-[10px] uppercase text-gray-600 tracking-widest font-extrabold">
-                    <th className="px-2 py-4">No</th>
-                    <th className="px-4 py-4 text-left">Judul Tryout</th>
-                    <th className="px-4 py-4">Soal</th>
-                    <th className="px-4 py-4">Durasi</th>
-                    <th className="px-4 py-4">Limit</th>
-                    <th className="px-4 py-4">Total Kelas</th>
-                    <th className="px-4 py-4">Mulai Akses</th>
-                    <th className="px-4 py-4">Selesai Akses</th>
-                    <th className="px-4 py-4 text-center">Status</th>
-                    <th className="px-4 py-4">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody>{renderTableRows()}</tbody>
-              </table>
-            </div>
-
-            {/* --- PAGINATION CONTROL --- */}
-            <div className="flex flex-col sm:flex-row items-center justify-between px-8 mt-6 gap-4">
-              <div className="flex items-center gap-4">
-                <div className="flex items-center gap-2 border px-2 py-1 rounded-lg bg-gray-50 text-xs font-bold">
-                  <span className="text-gray-400">LIMIT:</span>
-                  <select
-                    value={limit}
-                    onChange={(e) => setLimit(Number(e.target.value))}
-                    className="bg-transparent text-blue-600 focus:outline-none"
-                  >
-                    <option value={10}>10</option>
-                    <option value={20}>20</option>
-                    <option value={50}>50</option>
-                  </select>
-                </div>
-                <p className="text-[11px] font-bold text-gray-500">
-                  Total: <span className="text-red-600">{totalData}</span> Data
-                  | Hal <span className="text-red-600">{currentPage}</span> /{" "}
-                  {totalPage}
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  disabled={currentPage === 1}
-                  onClick={() => handlePageChange(currentPage - 1)}
-                  className={`px-4 py-1.5 rounded-lg text-xs font-bold transition ${currentPage === 1 ? "bg-gray-100 text-gray-400 cursor-not-allowed" : "bg-white border border-red-500 text-red-500 hover:bg-red-50 shadow-sm"}`}
-                >
-                  Previous
-                </button>
-                <div className="w-8 h-8 flex items-center justify-center rounded-full bg-red-600 text-white text-xs font-bold shadow-md">
-                  {currentPage}
-                </div>
-                <button
-                  disabled={currentPage === totalPage}
-                  onClick={() => handlePageChange(currentPage + 1)}
-                  className={`px-4 py-1.5 rounded-lg text-xs font-bold transition ${currentPage === totalPage ? "bg-gray-100 text-gray-400 cursor-not-allowed" : "bg-white border border-red-500 text-red-500 hover:bg-red-50 shadow-sm"}`}
-                >
-                  Next
-                </button>
-              </div>
-            </div>
-          </>
-        )}
-      </div>
-
-      {/* Modal Tambah Tryout */}
       {showAddTryoutModal && (
-        <div
-          className="fixed inset-0 z-50 bg-black bg-opacity-40 backdrop-blur-sm flex items-center justify-center overflow-y-auto"
-          onClick={() => setShowAddTryoutModal(false)}
-        >
-          <div
-            className="bg-white rounded-xl shadow-lg w-[90%] max-w-md p-6 relative animate-fade-in-down my-10 max-h-[90vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              onClick={() => setShowAddTryoutModal(false)}
-              className="absolute top-3 right-3 text-gray-600 hover:text-red-500"
-            >
-              <AiOutlineClose size={24} />
-            </button>
-
-            <TambahTryoutModal
-              onClose={() => setShowAddTryoutModal(false)}
-              onRefresh={fetchTryoutData}
-            />
-          </div>
-        </div>
+        <ModalShell size="xl" onClose={() => setShowAddTryoutModal(false)}>
+          <TambahTryoutModal onClose={() => setShowAddTryoutModal(false)} onRefresh={fetchTryoutData} />
+        </ModalShell>
       )}
-      {/* Modal Lihat Soal */}
+
       {selectedTryoutForQuestions && (
-        <div
-          className="fixed inset-0 z-50 bg-black bg-opacity-40 backdrop-blur-sm flex items-center justify-center overflow-y-auto"
-          onClick={() => setSelectedTryoutForQuestions(null)}
-        >
-          <div
-            className="bg-white rounded-xl shadow-lg w-[95%] max-w-4xl p-6 relative animate-fade-in-down my-10 max-h-[90vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <LihatSoalModal
-              tryout={selectedTryoutForQuestions}
-              onClose={() => setSelectedTryoutForQuestions(null)}
-            />
-          </div>
-        </div>
+        <LihatSoalModal tryout={selectedTryoutForQuestions} onClose={() => setSelectedTryoutForQuestions(null)} />
       )}
 
-      {/* Modal Edit Tryout */}
       {selectedTryout && (
-        <div
-          className="fixed inset-0 z-50 bg-black bg-opacity-40 backdrop-blur-sm flex items-center justify-center overflow-y-auto"
-          onClick={() => setSelectedTryout(null)}
-        >
-          <div
-            className="bg-white rounded-xl shadow-lg w-[95%] max-w-4xl p-6 relative animate-fade-in-down my-10 max-h-[90vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <EditTryoutModal
-              data={selectedTryout}
-              onClose={() => setSelectedTryout(null)}
-              onRefresh={fetchTryoutData}
-            />
-          </div>
-        </div>
+        <EditTryoutModal data={selectedTryout} onClose={() => setSelectedTryout(null)} onRefresh={fetchTryoutData} />
       )}
 
-      {/* --- MODAL DETAIL KELAS --- */}
       {kelasModalData && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm animate-fade-in"
-          onClick={() => setKelasModalData(null)}
-        >
-          <div
-            className="bg-white shadow-2xl rounded-2xl w-[95%] max-w-2xl relative animate-slide-up max-h-[80vh] overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="p-6 border-b bg-gray-50">
-              <button
-                onClick={() => setKelasModalData(null)}
-                className="absolute top-5 right-6 text-gray-400 hover:text-red-500 transition"
-              >
-                <AiOutlineClose size={24} />
-              </button>
-              <h2 className="text-lg font-bold text-gray-800">
-                Daftar Akses Kelas
-              </h2>
-              <p className="text-xs text-gray-500 mt-1">
-                Tryout:{" "}
-                <span className="text-blue-600 font-bold">
-                  {kelasModalData.judul}
-                </span>
-              </p>
-              <input
-                type="text"
-                placeholder="Cari nama kelas..."
-                className="w-full px-4 py-2 rounded-lg border mt-4 text-sm outline-none focus:ring-2 focus:ring-blue-400 transition-all"
-                onChange={(e) => setSearchKelas(e.target.value)}
-              />
-            </div>
-            <div className="p-6 overflow-y-auto max-h-[50vh]">
-              {isLoadingKelas ? (
-                <div className="flex justify-center py-10">
-                  <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {listKelasTryout
-                    .filter((kls) =>
-                      kls.nama_kelas
-                        .toLowerCase()
-                        .includes(searchKelas.toLowerCase()),
-                    )
-                    .map((kls, i) => (
-                      <div
-                        key={i}
-                        className="p-3 bg-white border border-gray-100 rounded-xl shadow-sm flex flex-col hover:border-blue-300 transition-colors"
-                      >
-                        <span className="text-xs font-bold text-gray-800">
-                          {kls.nama_kelas}
-                        </span>
-                        <span className="text-[10px] text-gray-400 font-medium">
-                          {kls.nama_batch}
-                        </span>
-                      </div>
-                    ))}
-                </div>
-              )}
-              {!isLoadingKelas && listKelasTryout.length === 0 && (
-                <p className="text-center text-gray-400 py-10 text-sm italic">
-                  Belum ada kelas yang didaftarkan untuk tryout ini.
-                </p>
-              )}
-            </div>
+        <ModalShell size="lg" onClose={() => setKelasModalData(null)}>
+          <FormHeader icon={<FiBookOpen size={22} />} eyebrow="Daftar akses kelas" title={kelasModalData.judul} />
+          <SearchInput
+            value={searchKelas}
+            onChange={(e) => setSearchKelas(e.target.value)}
+            onClear={() => setSearchKelas("")}
+            placeholder="Cari nama kelas..."
+            aria-label="Cari nama kelas"
+            className="mb-4"
+          />
+          <div className="max-h-[50vh] overflow-y-auto">
+            {isLoadingKelas ? (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {[0, 1, 2, 3].map((i) => (
+                  <Skeleton key={i} className="h-[58px] rounded-xl" />
+                ))}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {listKelasTryout
+                  .filter((kls) => kls.nama_kelas.toLowerCase().includes(searchKelas.toLowerCase()))
+                  .map((kls, i) => (
+                    <div key={i} className="flex flex-col rounded-xl border border-line bg-white px-4 py-3 transition-colors hover:border-accent">
+                      <span className="text-[13px] font-bold text-fg">{kls.nama_kelas}</span>
+                      <span className="text-[11px] font-medium text-fg-subtle">{kls.nama_batch}</span>
+                    </div>
+                  ))}
+              </div>
+            )}
+            {!isLoadingKelas && listKelasTryout.length === 0 && (
+              <EmptyState title="Belum ada kelas" description="Belum ada kelas yang didaftarkan untuk tryout ini." />
+            )}
           </div>
-        </div>
+        </ModalShell>
       )}
-    </div>
+    </AdminPage>
   );
 };
 

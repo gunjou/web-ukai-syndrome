@@ -1,6 +1,7 @@
 import { useState } from "react";
 import Api from "../../../utils/Api";
-import { toast } from "react-toastify";
+import { toast } from "../../../components/ui/Notify";
+import { Field, Input, Select, Button } from "../../../components/ui";
 import VideoR2Panel, { isR2 } from "../components/VideoR2Panel.jsx";
 
 const EditMateriPrivateForm = ({ materi, setEditMode, onRefresh }) => {
@@ -42,68 +43,36 @@ const EditMateriPrivateForm = ({ materi, setEditMode, onRefresh }) => {
   };
 
   return (
-    <div className="bg-blue-50 p-4 rounded-xl border border-blue-200 mb-6 animate-fadeIn">
-      <h3 className="text-sm font-bold mb-4 text-blue-800 uppercase tracking-wider">
-        Edit Materi Private
-      </h3>
-      <form
-        onSubmit={handleSubmit}
-        className="grid grid-cols-1 md:grid-cols-2 gap-4"
-      >
-        <div className="md:col-span-2">
-          <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">
-            Judul Materi
-          </label>
-          <input
-            type="text"
-            name="judul"
-            value={formData.judul}
-            onChange={handleChange}
-            className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
-            required
-          />
-        </div>
-        <div className="md:col-span-2">
-          <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">
-            URL File
-          </label>
-          <input
+    <div className="notify-pop mb-5 rounded-2xl border border-line bg-surface/70 p-4 sm:p-5">
+      <div className="mb-4 flex items-center gap-2">
+        <span className="h-2 w-2 rounded-full bg-info" />
+        <h3 className="text-[13px] font-bold uppercase tracking-[.08em] text-fg">Edit materi private</h3>
+      </div>
+      <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <Field label="Judul materi" required className="md:col-span-2">
+          <Input name="judul" value={formData.judul} onChange={handleChange} required />
+        </Field>
+        <Field label="URL file" hint={isR2(formData.url_file) ? "File di R2 — ganti lewat panel video di bawah" : undefined} className="md:col-span-2">
+          <Input
             type={isR2(formData.url_file) ? "text" : "url"}
             name="url_file"
             value={formData.url_file}
             onChange={handleChange}
             readOnly={isR2(formData.url_file)}
-            className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
           />
-        </div>
-        <div>
-          <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">
-            Tipe
-          </label>
-          <select
-            name="tipe_materi"
-            value={formData.tipe_materi}
-            onChange={handleChange}
-            className="w-full border rounded-lg px-3 py-2 text-sm outline-none"
-          >
+        </Field>
+        <Field label="Tipe">
+          <Select name="tipe_materi" value={formData.tipe_materi} onChange={handleChange}>
             <option value="document">Document</option>
             <option value="video">Video</option>
-          </select>
-        </div>
-        <div>
-          <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">
-            Status
-          </label>
-          <select
-            name="visibility"
-            value={formData.visibility}
-            onChange={handleChange}
-            className="w-full border rounded-lg px-3 py-2 text-sm outline-none"
-          >
+          </Select>
+        </Field>
+        <Field label="Status">
+          <Select name="visibility" value={formData.visibility} onChange={handleChange}>
             <option value="hold">Hold</option>
             <option value="open">Open</option>
-          </select>
-        </div>
+          </Select>
+        </Field>
         {formData.tipe_materi === "video" && (
           <div className="md:col-span-2">
             <VideoR2Panel
@@ -117,21 +86,13 @@ const EditMateriPrivateForm = ({ materi, setEditMode, onRefresh }) => {
             />
           </div>
         )}
-                <div className="md:col-span-2 flex justify-end gap-2 pt-2">
-          <button
-            type="button"
-            onClick={() => setEditMode(null)}
-            className="px-4 py-2 text-xs font-bold text-gray-500"
-          >
+        <div className="flex justify-end gap-2 md:col-span-2">
+          <Button variant="ghost" onClick={() => setEditMode(null)}>
             Batal
-          </button>
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="bg-blue-600 text-white px-6 py-2 rounded-lg text-xs font-bold transition shadow-md"
-          >
-            {isSubmitting ? "Menyimpan..." : "Update Materi"}
-          </button>
+          </Button>
+          <Button type="submit" loading={isSubmitting}>
+            {isSubmitting ? "Menyimpan…" : "Update materi"}
+          </Button>
         </div>
       </form>
     </div>

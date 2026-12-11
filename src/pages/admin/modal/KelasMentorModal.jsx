@@ -1,7 +1,11 @@
 import { useEffect, useState, useMemo, useRef } from "react";
-import { BsTrash3, BsPlus, BsSearch, BsX } from "react-icons/bs";
+import { FiTrash2, FiPlus, FiUserCheck } from "react-icons/fi";
+import {
+  FormHeader, FormFooter, SearchInput, Button, IconButton,
+  Table, Th, Td, Tr, TableSkeleton, EmptyState, cn, ModalShell
+} from "../../../components/ui";
 import Api from "../../../utils/Api";
-import { toast } from "react-toastify";
+import { toast } from "../../../components/ui/Notify";
 import { ConfirmToast } from "./ConfirmToast.jsx";
 import AssignMentorModal from "./AssignMentorModal.jsx";
 
@@ -177,192 +181,116 @@ const KelasMentorModal = ({ idTarget, namaTarget, onRefresh }) => {
 
   return (
     <div className="relative">
-      {/* HEADER */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-3">
-        <h2 className="text-lg font-bold">
-          Daftar Mentor Kelas - {namaTarget}
-        </h2>
+      <FormHeader
+        icon={<FiUserCheck size={22} />}
+        eyebrow="Mentor kelas"
+        title={namaTarget}
+        description={loading ? "Memuat…" : `${mentorData.length} mentor ter-assign`}
+      />
 
-        {/* SEARCH */}
-        <div className="relative w-full sm:w-64">
-          <BsSearch className="absolute left-2.5 top-2.5 text-gray-400" />
-
-          <input
-            type="text"
-            placeholder="Cari mentor..."
-            className="pl-8 pr-3 py-2 border rounded-lg text-xs w-full outline-none focus:ring-1 focus:ring-blue-500"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-        </div>
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <SearchInput
+          className="min-w-[180px] flex-1"
+          placeholder="Cari mentor…"
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          onClear={() => setSearchTerm("")}
+        />
       </div>
 
-      {/* CONTENT */}
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-12">
-          <div className="w-8 h-8 border-4 border-blue-500 border-dashed rounded-full animate-spin"></div>
-
-          <p className="text-gray-500 text-xs mt-3">Memuat data mentor...</p>
+        <div className="overflow-hidden rounded-xl border border-line">
+          <TableSkeleton rows={6} columns={["", "No", "Nama", "Email", "No HP", "Aksi"].map((h, i) => ({ key: h === "Aksi" ? "aksi" : h === "No" ? "no" : i, header: h }))} />
         </div>
       ) : mentorData.length === 0 ? (
-        <div className="py-12 text-center text-gray-500 bg-gray-50 rounded-xl border-2 border-dashed">
-          Belum ada mentor pada kelas ini.
-        </div>
+        <EmptyState title="Belum ada mentor" description="Klik Assign mentor untuk menambahkan." />
       ) : (
         <>
-          {/* BULK ACTION BAR */}
-          <div className="flex justify-between items-center mb-3 min-h-[40px]">
+          <div className="mb-2 flex h-10 items-center">
             {selectedIds.length > 0 ? (
-              <div className="flex items-center gap-3 bg-red-50 px-3 py-1.5 rounded-lg border border-red-100 w-full justify-between">
-                <span className="text-xs font-bold text-red-700">
-                  {selectedIds.length} mentor terpilih
+              <div className="flex w-full items-center justify-between rounded-xl bg-ink py-1.5 pl-4 pr-1.5 text-white">
+                <span className="text-[13px] font-semibold">
+                  <span className="mr-1 font-mono text-accent">{selectedIds.length}</span> mentor terpilih
                 </span>
-
-                <button
-                  onClick={handleBulkDelete}
-                  className="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded-md text-xs font-bold shadow-sm"
-                >
-                  Hapus Terpilih
-                </button>
+                <Button variant="danger" size="sm" icon={<FiTrash2 />} onClick={handleBulkDelete}>
+                  Hapus terpilih
+                </Button>
               </div>
             ) : (
-              <div className="text-[10px] text-gray-400 font-medium italic">
-                * Gunakan checkbox untuk menghapus banyak mentor
-              </div>
+              <p className="text-xs text-fg-subtle">Centang baris untuk menghapus beberapa mentor sekaligus.</p>
             )}
           </div>
 
-          {/* TABLE */}
-          <div className="overflow-x-auto max-h-[400px] overflow-y-auto border rounded-xl shadow-sm">
-            <table className="w-full border-collapse text-xs">
-              <thead className="bg-gray-50 sticky top-0 z-10 border-b">
-                <tr className="text-gray-600">
-                  <th className="px-3 py-3 text-center w-10">
+          <div className="overflow-hidden rounded-xl border border-line">
+            <Table maxHeight={400}>
+              <thead>
+                <tr>
+                  <Th align="center" className="w-10">
                     <input
                       type="checkbox"
                       ref={selectAllRef}
                       checked={isAllFilteredSelected}
                       onChange={handleSelectAllFiltered}
-                      className="w-3.5 h-3.5"
+                      aria-label="Pilih semua"
+                      className="h-4 w-4 cursor-pointer accent-[#a16207]"
                     />
-                  </th>
-
-                  <th className="px-3 py-3 text-center">No</th>
-
-                  <th className="px-3 py-3 text-left">Nama</th>
-
-                  <th className="px-3 py-3 text-left">Email</th>
-
-                  <th className="px-3 py-3 text-left">No HP</th>
-
-                  <th className="px-3 py-3 text-center">Aksi</th>
+                  </Th>
+                  <Th align="center">No</Th>
+                  <Th>Nama</Th>
+                  <Th>Email</Th>
+                  <Th>No HP</Th>
+                  <Th align="center">Aksi</Th>
                 </tr>
               </thead>
-
-              <tbody className="divide-y divide-gray-100 bg-white">
+              <tbody>
                 {filteredData.map((mentor, index) => {
                   const id = mentor.id_mentorkelas;
-
                   const isSelected = selectedIds.includes(id);
-
                   return (
-                    <tr
-                      key={id}
-                      className={`transition-colors cursor-pointer ${
-                        isSelected ? "bg-red-50" : "hover:bg-blue-50/30"
-                      }`}
-                      onClick={() => handleCheckboxChange(id)}
-                    >
-                      <td className="px-3 py-2.5 text-center">
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          onChange={() => {}}
-                          className="w-3.5 h-3.5 cursor-pointer"
-                        />
-                      </td>
-
-                      <td className="px-3 py-2.5 text-center text-gray-400">
-                        {index + 1}
-                      </td>
-
-                      <td className="px-3 py-2.5 font-semibold text-gray-800 whitespace-nowrap">
-                        {toTitleCase(mentor.nama)}
-                      </td>
-
-                      <td className="px-3 py-2.5 text-gray-600 whitespace-nowrap">
-                        {mentor.email}
-                      </td>
-
-                      <td className="px-3 py-2.5 text-gray-600 whitespace-nowrap">
-                        {mentor.no_hp}
-                      </td>
-
-                      <td className="px-3 py-2.5 text-center">
-                        <button
+                    <Tr key={id ?? index} className={cn("cursor-pointer", isSelected && "bg-accent-50 hover:bg-accent-50")} onClick={() => handleCheckboxChange(id)}>
+                      <Td className="text-center">
+                        <input type="checkbox" checked={isSelected} onChange={() => {}} className="h-4 w-4 cursor-pointer accent-[#a16207]" />
+                      </Td>
+                      <Td muted className="text-center tabular-nums">{index + 1}</Td>
+                      <Td className="whitespace-nowrap font-semibold">{toTitleCase(mentor.nama)}</Td>
+                      <Td className="whitespace-nowrap text-fg-muted">{mentor.email}</Td>
+                      <Td className="whitespace-nowrap tabular-nums text-fg-muted">{mentor.no_hp || "-"}</Td>
+                      <Td className="text-center">
+                        <IconButton
+                          label="Hapus"
+                          tone="danger"
                           onClick={(e) => {
                             e.stopPropagation();
                             handleDelete(id);
                           }}
-                          className="p-1.5 rounded-lg bg-red-100 text-red-600 hover:bg-red-600 hover:text-white transition-all"
                         >
-                          <BsTrash3 size={14} />
-                        </button>
-                      </td>
-                    </tr>
+                          <FiTrash2 size={14} />
+                        </IconButton>
+                      </Td>
+                    </Tr>
                   );
                 })}
               </tbody>
-            </table>
-
-            {filteredData.length === 0 && (
-              <div className="py-10 text-center text-gray-400 italic">
-                Mentor tidak ditemukan.
-              </div>
-            )}
+            </Table>
+            {filteredData.length === 0 && <EmptyState title="Tidak ditemukan" description="Coba kata kunci atau filter lain." />}
           </div>
         </>
       )}
 
-      {/* FOOTER */}
-      <div className="flex justify-between items-center pt-5">
-        <p className="text-[10px] text-gray-400 font-bold uppercase">
-          Total: {filteredData.length} Mentor
-        </p>
+      <FormFooter note={`Menampilkan ${filteredData.length} dari ${mentorData.length} mentor`}>
+        <Button icon={<FiPlus />} onClick={() => setShowAssignModal(true)}>
+          Assign mentor
+        </Button>
+      </FormFooter>
 
-        <button
-          onClick={() => setShowAssignModal(true)}
-          className="bg-yellow-500 hover:bg-yellow-600 text-white px-5 py-2 rounded-xl flex items-center gap-2 text-xs font-bold shadow-md transition-transform hover:scale-105"
-        >
-          <BsPlus size={18} />
-          Assign Mentor
-        </button>
-      </div>
-
-      {/* ASSIGN MODAL */}
       {showAssignModal && (
-        <div
-          className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-[60]"
-          onClick={() => setShowAssignModal(false)}
-        >
-          <div
-            className="bg-white rounded-xl shadow-2xl w-full max-w-3xl p-6 relative"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              onClick={() => setShowAssignModal(false)}
-              className="absolute top-4 right-4 text-gray-400 hover:text-red-500 transition-colors"
-            >
-              <BsX size={24} />
-            </button>
-
+        <ModalShell nested size="lg" onClose={() => setShowAssignModal(false)}>
             <AssignMentorModal
               onClose={() => setShowAssignModal(false)}
               onSave={handleSaveAssign}
               excludedIds={mentorData.map((mentor) => mentor.id_user)}
             />
-          </div>
-        </div>
+        </ModalShell>
       )}
     </div>
   );

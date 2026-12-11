@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import debounce from "lodash/debounce";
-import { toast } from "react-toastify";
+import { toast } from "../../components/ui/Notify";
 import { FiEdit2, FiTrash2, FiPlus } from "react-icons/fi";
 
 import Api from "../../utils/Api.jsx";
@@ -160,6 +160,7 @@ const DaftarMentor = () => {
     <AdminPage>
       <Header />
       <PageHero
+        loading={fetchingData}
         crumb="Pengguna"
         title="Mentor"
         meta={`${totalData.toLocaleString("id-ID")} mentor terdaftar`}
@@ -205,7 +206,7 @@ const DaftarMentor = () => {
       </PageSheet>
 
       {showModal && (
-        <ModalShell onClose={() => setShowModal(false)}>
+        <ModalShell size="lg" onClose={() => setShowModal(false)}>
           <TambahMentorForm
             showModal={showModal}
             fetchMentorData={fetchMentorData}
@@ -216,7 +217,7 @@ const DaftarMentor = () => {
         </ModalShell>
       )}
       {editModal && (
-        <ModalShell onClose={() => setEditModal(false)}>
+        <ModalShell size="lg" onClose={() => setEditModal(false)}>
           <EditMentorForm
             showModal={editModal}
             initialData={selectedMentor}

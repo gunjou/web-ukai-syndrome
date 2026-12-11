@@ -1,17 +1,16 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import debounce from "lodash/debounce";
-import { AiOutlinePlus, AiOutlineClose } from "react-icons/ai";
-import { BsTrash3 } from "react-icons/bs";
-import { LuPencil } from "react-icons/lu";
-import { toast } from "react-toastify";
+import { FiEdit2, FiTrash2, FiPlus, FiFileText } from "react-icons/fi";
+import { toast } from "../../components/ui/Notify";
 
 import { ConfirmToast } from "./modal/ConfirmToast.jsx";
 import Header from "../../components/admin/Header.jsx";
-import Api, { CDN_ASSET_URL } from "../../utils/Api.jsx";
+import Api from "../../utils/Api.jsx";
 
 import TambahPrivateForm from "./modal/TambahPrivateForm.jsx";
 import PrivateMateriModal from "./modal/PrivateMateriModal.jsx";
 import EditPrivateForm from "./modal/EditPrivateForm.jsx";
+import { AdminPage, PageHero, PageSheet, Card, Toolbar, SearchInput, Button, IconButton, DataTable, ModalShell } from "../../components/ui";
 
 const DaftarPrivate = () => {
   const [searchTerm, setSearchTerm] = useState("");
@@ -124,278 +123,122 @@ const DaftarPrivate = () => {
     setShowMateriModal(true);
   };
 
-  const renderTableRows = () =>
-    privateData.map((item, index) => (
-      <tr
-        key={item.id_mentorship || index}
-        className="bg-gray-100 hover:bg-gray-300"
-      >
-        <td className="px-2 py-2 text-xs sm:text-sm border text-center">
-          {(currentPage - 1) * limit + (index + 1)}
-        </td>
-        <td className="px-4 py-2 text-sm border font-semibold">
-          {item.nama_mentorship}
-        </td>
-        <td className="px-4 py-2 text-sm border capitalize font-medium text-gray-800">
-          {item.nama_mentor}
-        </td>
-        {/* Peserta + Email Peserta */}
-        <td className="px-4 py-3 border capitalize">
-          <div className="flex flex-col text-xs">
-            <span className="font-semibold text-gray-800 leading-tight">
-              {item.nama_peserta}
-            </span>
-            <span className="text-[10px] text-gray-500 lowercase mt-0.5">
-              {item.email_peserta}
-            </span>
-          </div>
-        </td>
-        <td className="px-2 py-2 text-xs sm:text-sm text-center border">
-          <button
-            onClick={() => handleOpenDetail(item)}
-            className="px-4 py-1 text-white text-[10px] rounded-full bg-blue-600 hover:bg-blue-700 transition shadow-sm font-bold"
-          >
-            {item.total_materi} Materi
-          </button>
-        </td>
-
-        {/* Kolom Aksi */}
-        <td className="px-4 py-2 text-xs sm:text-sm border w-[100px]">
-          <div className="flex justify-center gap-2">
-            <div className="relative group">
-              <button
-                onClick={() => handleEditClick(item)}
-                className="p-2 rounded-full bg-blue-500 hover:bg-blue-600 text-white"
-              >
-                <LuPencil className="w-4 h-4" />
-              </button>
-              <span className="absolute bottom-full z-10 mb-1 left-1/2 -translate-x-1/2 hidden group-hover:block bg-gray-700 text-white text-xs px-2 py-1 rounded shadow-md whitespace-nowrap">
-                Edit data
-              </span>
-            </div>
-            <div className="relative group">
-              <button
-                onClick={() => handleDelete(item.id_mentorship)}
-                className="p-2 rounded-full bg-red-500 hover:bg-red-600 text-white"
-              >
-                <BsTrash3 className="w-4 h-4" />
-              </button>
-              <span className="absolute bottom-full z-10 mb-1 left-1/2 -translate-x-1/2 hidden group-hover:block bg-gray-700 text-white text-xs px-2 py-1 rounded shadow-md whitespace-nowrap">
-                Hapus data
-              </span>
-            </div>
-          </div>
-        </td>
-      </tr>
-    ));
+  const columns = [
+    { key: "no", header: "No", numeric: true, muted: true, render: (_, i) => (currentPage - 1) * limit + (i + 1) },
+    { key: "nama_mentorship", header: "Nama Mentorship", className: "font-semibold" },
+    { key: "nama_mentor", header: "Mentor", className: "capitalize" },
+    {
+      key: "nama_peserta",
+      header: "Peserta",
+      primary: false,
+      render: (item) => (
+        <div className="leading-tight">
+          <p className="font-medium capitalize text-fg">{item.nama_peserta}</p>
+          <p className="mt-0.5 text-xs lowercase text-fg-subtle">{item.email_peserta}</p>
+        </div>
+      ),
+    },
+    {
+      key: "total_materi",
+      header: "Materi",
+      render: (item) => (
+        <button
+          type="button"
+          onClick={() => handleOpenDetail(item)}
+          className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-white px-3 py-1 text-[13px] font-semibold text-fg transition-colors hover:border-accent hover:bg-accent-50"
+        >
+          <FiFileText size={13} className="text-fg-subtle" />
+          <span className="tabular-nums">{item.total_materi}</span> materi
+        </button>
+      ),
+    },
+    {
+      key: "aksi",
+      header: "Aksi",
+      align: "right",
+      render: (item) => (
+        <div className="inline-flex gap-1.5">
+          <IconButton label="Edit data" onClick={() => handleEditClick(item)}>
+            <FiEdit2 />
+          </IconButton>
+          <IconButton label="Hapus data" tone="danger" onClick={() => handleDelete(item.id_mentorship)}>
+            <FiTrash2 />
+          </IconButton>
+        </div>
+      ),
+    },
+  ];
 
   return (
-    <div className="user bg-brand min-h-screen relative px-4">
+    <AdminPage>
       <Header />
-      <div className="bg-white shadow-md rounded-[30px] mx-4 mt-8 pb-4 max-h-screen relative">
-        <div className="grid grid-cols-1 md:grid-cols-3 items-center py-4 px-8 gap-4">
-          {/* Kolom kiri (Search) */}
-          <div className="flex justify-start">
-            <input
-              type="text"
+      <PageHero
+        loading={isLoading}
+        crumb="Akademik"
+        title="Kelas Private"
+        meta={`${totalData.toLocaleString("id-ID")} kelas private`}
+        actions={
+          <Button icon={<FiPlus />} onClick={() => setShowTambahModal(true)}>
+            Tambah Private
+          </Button>
+        }
+      />
+      <PageSheet>
+        <Card fill>
+          <Toolbar>
+            <SearchInput
               value={searchTerm}
               onChange={handleSearchChange}
+              onClear={() => setSearchTerm("")}
               placeholder="Cari mentor, peserta, atau mentorship..."
-              className="border rounded-lg px-4 py-2 w-full text-sm focus:ring-2 focus:ring-red-500 outline-none transition-all"
+              aria-label="Cari kelas private"
+              className="w-full sm:w-96"
             />
-          </div>
+          </Toolbar>
+          <DataTable
+            columns={columns}
+            rows={privateData}
+            rowKey={(item, i) => item.id_mentorship || i}
+            loading={isLoading}
+            error={error}
+            empty={{ title: "Tidak ada kelas private", description: searchTerm ? "Coba kata kunci lain." : "Klik Tambah Private untuk membuat kelas private." }}
+            minWidth={860}
+            pagination={{
+              page: currentPage,
+              totalPages: totalPage,
+              total: totalData,
+              limit,
+              limits: [10, 20, 50],
+              unit: "kelas",
+              onPageChange: handlePageChange,
+              onLimitChange: (n) => setLimit(Number(n)),
+            }}
+          />
+        </Card>
+      </PageSheet>
 
-          {/* Kolom tengah (Judul) */}
-          <div className="flex justify-center">
-            <h1 className="text-xl font-bold text-center text-gray-800 tracking-tight">
-              Daftar Kelas Private
-            </h1>
-          </div>
-
-          {/* Kolom kanan (Button) */}
-          <div className="flex justify-end">
-            <button
-              onClick={() => setShowTambahModal(true)}
-              className="bg-yellow-500 hover:bg-yellow-700 text-white px-5 py-2 rounded-xl flex items-center gap-2 text-sm font-bold shadow-md transition-transform hover:scale-105"
-            >
-              <AiOutlinePlus /> Tambah Private
-            </button>
-          </div>
-        </div>
-
-        {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-12 space-y-2">
-            <div className="w-10 h-10 border-4 border-yellow-500 border-t-transparent rounded-full animate-spin"></div>
-            <p className="text-gray-500 text-sm italic">Memuat data...</p>
-          </div>
-        ) : error ? (
-          <p className="text-center text-red-500 mt-4">{error}</p>
-        ) : (
-          <>
-            <div className="overflow-x-auto max-h-[66vh]">
-              <table className="min-w-full bg-white">
-                <thead className="bg-gray-200 sticky top-0 z-10 border-b">
-                  <tr className="text-xs uppercase text-gray-600 tracking-widest font-extrabold">
-                    <th className="px-4 py-4 w-16">No</th>
-                    <th className="px-4 py-4 text-left">Nama Mentorship</th>
-                    <th className="px-4 py-4 text-left">Mentor</th>
-                    <th className="px-4 py-4 text-left">Peserta</th>
-                    <th className="px-4 py-4 text-center">List Materi</th>
-                    <th className="px-4 py-4">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {privateData.length > 0 ? (
-                    renderTableRows()
-                  ) : (
-                    <tr>
-                      <td
-                        colSpan="6"
-                        className="text-center py-20 text-gray-400 italic"
-                      >
-                        Belum ada data kelas private yang terdaftar.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            {/* --- PAGINATION & LIMIT CONTROL --- */}
-            <div className="flex flex-col sm:flex-row items-center justify-between px-8 mt-6 gap-4">
-              <div className="flex items-center gap-4">
-                <div className="flex items-center gap-2 border px-2 py-1 rounded-lg bg-gray-50 text-xs font-bold">
-                  <span className="text-gray-400 uppercase">Limit:</span>
-                  <select
-                    value={limit}
-                    onChange={(e) => setLimit(Number(e.target.value))}
-                    className="bg-transparent focus:outline-none text-blue-600 cursor-pointer"
-                  >
-                    <option value={10}>10</option>
-                    <option value={20}>20</option>
-                    <option value={50}>50</option>
-                  </select>
-                </div>
-                <p className="text-[11px] font-bold text-gray-500">
-                  Total: <span className="text-red-600">{totalData}</span> Data
-                  | Hal <span className="text-red-600">{currentPage}</span> /{" "}
-                  {totalPage}
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  disabled={currentPage === 1}
-                  onClick={() => handlePageChange(currentPage - 1)}
-                  className={`px-4 py-1.5 rounded-lg text-xs font-bold transition ${
-                    currentPage === 1
-                      ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-                      : "bg-white border border-red-500 text-red-500 hover:bg-red-50 shadow-sm"
-                  }`}
-                >
-                  Prev
-                </button>
-                <div className="w-8 h-8 flex items-center justify-center rounded-full bg-red-600 text-white text-xs font-bold shadow-md">
-                  {currentPage}
-                </div>
-                <button
-                  disabled={currentPage === totalPage}
-                  onClick={() => handlePageChange(currentPage + 1)}
-                  className={`px-4 py-1.5 rounded-lg text-xs font-bold transition ${
-                    currentPage === totalPage
-                      ? "bg-gray-100 text-gray-400"
-                      : "bg-white border border-red-500 text-red-500 hover:bg-red-50 shadow-sm"
-                  }`}
-                >
-                  Next
-                </button>
-              </div>
-            </div>
-          </>
-        )}
-      </div>
-
-      {/* 3. Integrasi Modal Tambah Private */}
       {showTambahModal && (
-        <div
-          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4"
-          onClick={() => setShowTambahModal(false)}
-        >
-          <div
-            className="bg-white p-6 rounded-2xl shadow-xl relative w-full max-w-md animate-slide-up"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              onClick={() => setShowTambahModal(false)}
-              className="absolute top-2 right-2 p-3 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-all duration-200 z-[70] flex items-center justify-center"
-              title="Tutup"
-            >
-              <AiOutlineClose size={24} strokeWidth={20} />
-            </button>
-
-            {/* Masukkan Form Tambah di sini */}
-            <TambahPrivateForm
-              setShowModal={setShowTambahModal}
-              fetchPrivateData={() =>
-                fetchPrivateData(currentPage, searchTerm, limit)
-              }
-            />
-          </div>
-        </div>
+        <ModalShell onClose={() => setShowTambahModal(false)}>
+          <TambahPrivateForm setShowModal={setShowTambahModal} fetchPrivateData={() => fetchPrivateData(currentPage, searchTerm, limit)} />
+        </ModalShell>
       )}
 
-      {/* MODAL LIST MATERI PRIVATE */}
       {showMateriModal && (
-        <div
-          className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4"
-          onClick={() => setShowMateriModal(false)}
-        >
-          <div
-            className="bg-white rounded-xl shadow-2xl w-full max-w-4xl p-8 relative animate-slide-up"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              onClick={() => setShowMateriModal(false)}
-              className="absolute top-2 right-2 p-3 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-all duration-200 z-[70]"
-            >
-              <AiOutlineClose size={24} />
-            </button>
-
-            <PrivateMateriModal
-              idTarget={selectedId}
-              namaTarget={selectedNama}
-              onRefresh={handleRefreshFetch}
-            />
-          </div>
-        </div>
+        <ModalShell size="xl" onClose={() => setShowMateriModal(false)}>
+          <PrivateMateriModal idTarget={selectedId} namaTarget={selectedNama} onRefresh={handleRefreshFetch} />
+        </ModalShell>
       )}
 
-      {/* MODAL EDIT PRIVATE */}
       {showEditModal && selectedData && (
-        <div
-          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4"
-          onClick={() => setShowEditModal(false)}
-        >
-          <div
-            className="bg-white p-8 rounded-2xl shadow-2xl relative w-full max-w-md animate-slide-up"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              onClick={() => setShowEditModal(false)}
-              className="absolute top-2 right-2 p-3 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-all z-[70]"
-            >
-              <AiOutlineClose size={24} />
-            </button>
-
-            <EditPrivateForm
-              initialData={selectedData}
-              setShowModal={setShowEditModal}
-              fetchPrivateData={handleRefreshFetch} // Menggunakan fungsi refresh yang sudah dibuat
-            />
-          </div>
-        </div>
+        <ModalShell onClose={() => setShowEditModal(false)}>
+          <EditPrivateForm
+            initialData={selectedData}
+            setShowModal={setShowEditModal}
+            fetchPrivateData={handleRefreshFetch} // Menggunakan fungsi refresh yang sudah dibuat
+          />
+        </ModalShell>
       )}
-    </div>
+    </AdminPage>
   );
 };
 

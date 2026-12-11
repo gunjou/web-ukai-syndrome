@@ -1,7 +1,8 @@
 import { useEffect, useState, useMemo } from "react";
-import { BsSearch } from "react-icons/bs";
+import { FiUserPlus } from "react-icons/fi";
+import { FormHeader, FormFooter, SearchInput, Button, Table, Th, Td, Tr, TableSkeleton, EmptyState, cn } from "../../../components/ui";
 import Api from "../../../utils/Api";
-import { toast } from "react-toastify";
+import { toast } from "../../../components/ui/Notify";
 
 const AssignMentorModal = ({ onClose, onSave, excludedIds = [] }) => {
   const [mentorList, setMentorList] = useState([]);
@@ -117,124 +118,71 @@ const AssignMentorModal = ({ onClose, onSave, excludedIds = [] }) => {
       .join(" ");
 
   return (
-    <div className="flex flex-col max-h-[75vh]">
-      <h2 className="text-lg font-bold mb-4">Assign Mentor</h2>
+    <div>
+      <FormHeader icon={<FiUserPlus size={22} />} eyebrow="Mentor" title="Assign mentor ke kelas" description="Centang yang ingin ditambahkan." />
+      <SearchInput
+        className="mb-3"
+        placeholder="Cari nama, email, atau no HP…"
+        value={searchTerm}
+        onChange={(e) => setSearchTerm(e.target.value)}
+        onClear={() => setSearchTerm("")}
+      />
 
-      {/* SEARCH */}
-      <div className="relative mb-3">
-        <BsSearch className="absolute left-2.5 top-2.5 text-gray-400" />
-
-        <input
-          type="text"
-          placeholder="Cari nama, email, atau no HP..."
-          className="pl-8 pr-3 py-2 border rounded-lg text-xs w-full outline-none focus:ring-1 focus:ring-blue-500"
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-        />
-      </div>
-
-      {/* DATA */}
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-12">
-          <div className="w-8 h-8 border-4 border-blue-500 border-dashed rounded-full animate-spin"></div>
+        <div className="overflow-hidden rounded-xl border border-line">
+          <TableSkeleton rows={6} columns={["", "No", "Nama", "Email", "No HP"].map((h, i) => ({ key: h === "No" ? "no" : i, header: h }))} />
         </div>
       ) : filteredMentor.length === 0 ? (
-        <div className="py-12 text-center text-gray-500 bg-gray-50 rounded-xl border-2 border-dashed">
-          Tidak ada mentor yang bisa di-assign.
-        </div>
+        <EmptyState title="Tidak ada mentor yang bisa di-assign" />
       ) : (
-        <div className="overflow-y-auto border rounded-xl shadow-sm flex-1">
-          <table className="w-full border-collapse text-xs">
-            <thead className="bg-gray-50 sticky top-0 z-10 border-b">
-              <tr className="text-gray-600">
-                <th className="px-3 py-3 text-center w-10">
-                  <input
-                    type="checkbox"
-                    checked={isAllSelected}
-                    onChange={handleSelectAll}
-                    className="w-3.5 h-3.5"
-                  />
-                </th>
-
-                <th className="px-3 py-3 text-center">No</th>
-
-                <th className="px-3 py-3 text-left">Nama</th>
-
-                <th className="px-3 py-3 text-left">Email</th>
-
-                <th className="px-3 py-3 text-left">No HP</th>
+        <div className="overflow-hidden rounded-xl border border-line">
+          <Table maxHeight={420}>
+            <thead>
+              <tr>
+                <Th align="center" className="w-10">
+                  <input type="checkbox" checked={isAllSelected} onChange={handleSelectAll} aria-label="Pilih semua" className="h-4 w-4 cursor-pointer accent-[#a16207]" />
+                </Th>
+                <Th align="center">No</Th>
+                <Th>Nama</Th>
+                <Th>Email</Th>
+                <Th>No HP</Th>
               </tr>
             </thead>
-
-            <tbody className="divide-y divide-gray-100 bg-white">
+            <tbody>
               {filteredMentor.map((mentor, index) => {
                 const id = mentor.id_user;
-
                 const isSelected = selectedIds.includes(id);
-
                 return (
-                  <tr
-                    key={id}
-                    className={`transition-colors cursor-pointer ${
-                      isSelected ? "bg-blue-50" : "hover:bg-blue-50/30"
-                    }`}
-                    onClick={() => handleToggle(id)}
-                  >
-                    <td className="px-3 py-2.5 text-center">
-                      <input
-                        type="checkbox"
-                        checked={isSelected}
-                        onChange={() => {}}
-                        className="w-3.5 h-3.5 cursor-pointer"
-                      />
-                    </td>
-
-                    <td className="px-3 py-2.5 text-center text-gray-400">
-                      {index + 1}
-                    </td>
-
-                    <td className="px-3 py-2.5 font-semibold text-gray-800 whitespace-nowrap">
-                      {toTitleCase(mentor.nama)}
-                    </td>
-
-                    <td className="px-3 py-2.5 text-gray-600 whitespace-nowrap">
-                      {mentor.email}
-                    </td>
-
-                    <td className="px-3 py-2.5 text-gray-600 whitespace-nowrap">
-                      {mentor.no_hp}
-                    </td>
-                  </tr>
+                  <Tr key={id} className={cn("cursor-pointer", isSelected && "bg-accent-50 hover:bg-accent-50")} onClick={() => handleToggle(id)}>
+                    <Td className="text-center">
+                      <input type="checkbox" checked={isSelected} onChange={() => {}} className="h-4 w-4 cursor-pointer accent-[#a16207]" />
+                    </Td>
+                    <Td muted className="text-center tabular-nums">{index + 1}</Td>
+                    <Td className="whitespace-nowrap font-semibold">{toTitleCase(mentor.nama)}</Td>
+                    <Td className="whitespace-nowrap text-fg-muted">{mentor.email}</Td>
+                    <Td className="whitespace-nowrap tabular-nums text-fg-muted">{mentor.no_hp || "-"}</Td>
+                  </Tr>
                 );
               })}
             </tbody>
-          </table>
+          </Table>
         </div>
       )}
 
-      {/* FOOTER */}
-      <div className="flex justify-between items-center pt-5">
-        <p className="text-[10px] text-gray-400 font-bold uppercase">
-          {selectedIds.length} Mentor Terpilih
-        </p>
-
-        <div className="flex gap-2">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 rounded-xl text-xs font-bold border border-gray-300 text-gray-600 hover:bg-gray-50"
-          >
-            Batal
-          </button>
-
-          <button
-            onClick={handleSave}
-            disabled={saving}
-            className="bg-yellow-500 hover:bg-yellow-600 disabled:opacity-50 text-white px-5 py-2 rounded-xl text-xs font-bold shadow-md transition-transform hover:scale-105"
-          >
-            {saving ? "Menyimpan..." : "Simpan"}
-          </button>
-        </div>
-      </div>
+      <FormFooter
+        note={
+          <>
+            <span className="font-mono font-bold text-fg">{selectedIds.length}</span> mentor dipilih
+          </>
+        }
+      >
+        <Button variant="secondary" onClick={onClose}>
+          Batal
+        </Button>
+        <Button onClick={handleSave} loading={saving}>
+          {saving ? "Menyimpan…" : "Simpan"}
+        </Button>
+      </FormFooter>
     </div>
   );
 };

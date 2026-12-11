@@ -1,8 +1,56 @@
 import React, { useState } from "react";
-import { AiOutlineClose } from "react-icons/ai";
-import { toast } from "react-toastify";
+import { FiCalendar } from "react-icons/fi";
+import { Modal, Button, Field, Input, Alert, toast } from "../../../../components/ui";
+import { JadwalTicket } from "./GroupJadwalInfo.jsx";
 
 import Api from "../../../../utils/Api";
+
+// Field tanggal + jam reschedule; dipakai juga oleh RescheduleGroupJadwalModal.
+export const RescheduleFields = ({ formData, errors, onChange }) => (
+  <>
+    <Field label="Tanggal reschedule" required error={errors.tanggal_reschedule} htmlFor="tanggal_reschedule">
+      <Input
+        id="tanggal_reschedule"
+        type="date"
+        name="tanggal_reschedule"
+        value={formData.tanggal_reschedule}
+        onChange={onChange}
+        invalid={!!errors.tanggal_reschedule}
+      />
+    </Field>
+    <div className="grid grid-cols-2 gap-3">
+      <Field label="Waktu mulai" required error={errors.waktu_mulai_reschedule} htmlFor="waktu_mulai_reschedule">
+        <Input
+          id="waktu_mulai_reschedule"
+          type="time"
+          name="waktu_mulai_reschedule"
+          value={formData.waktu_mulai_reschedule}
+          onChange={onChange}
+          invalid={!!errors.waktu_mulai_reschedule}
+        />
+      </Field>
+      <Field label="Waktu selesai" required error={errors.waktu_selesai_reschedule} htmlFor="waktu_selesai_reschedule">
+        <Input
+          id="waktu_selesai_reschedule"
+          type="time"
+          name="waktu_selesai_reschedule"
+          value={formData.waktu_selesai_reschedule}
+          onChange={onChange}
+          invalid={!!errors.waktu_selesai_reschedule}
+        />
+      </Field>
+    </div>
+  </>
+);
+
+export const RescheduleFooter = ({ onCancel, isSubmitting, formId }) => (
+  <>
+    <Button variant="secondary" onClick={onCancel}>Batal</Button>
+    <Button type="submit" form={formId} loading={isSubmitting} disabled={isSubmitting}>
+      {isSubmitting ? "Menyimpan…" : "Simpan Reschedule"}
+    </Button>
+  </>
+);
 
 // ========================================================================
 // COMPONENT
@@ -125,201 +173,28 @@ const RescheduleJadwalModal = ({
     }
   };
 
-  // ========================================================================
-  // MODAL
-  // ========================================================================
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black bg-opacity-40 backdrop-blur-sm"
-      onClick={() => setShowModal(false)}
+    <Modal icon={<FiCalendar />} eyebrow="Jadwal"
+      open
+      onClose={() => setShowModal(false)}
+      title="Reschedule Jadwal"
+      description="Atur ulang tanggal dan waktu pertemuan"
+      footer={<RescheduleFooter formId="form-reschedule" onCancel={() => setShowModal(false)} isSubmitting={isSubmitting} />}
     >
-      <div
-        className="my-10 max-h-[90vh] w-[90%] max-w-md animate-fade-in-down overflow-y-auto rounded-xl bg-white p-6 shadow-lg"
-        onClick={(event) => event.stopPropagation()}
-      >
-        {/* ================================================================== */}
-        {/* MODAL HEADER                                                       */}
-        {/* ================================================================== */}
-
-        <div className="space-y-4">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <h2 className="text-xl font-bold text-gray-800">
-                Reschedule Jadwal
-              </h2>
-
-              <p className="mt-1 text-sm text-gray-500">
-                Atur ulang tanggal dan waktu pertemuan
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setShowModal(false)}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-gray-500 transition-colors duration-200 hover:bg-yellow-500 hover:text-white"
-              aria-label="Tutup modal"
-            >
-              <AiOutlineClose size={20} />
-            </button>
-          </div>
-
-          {/* ================================================================== */}
-          {/* FORM                                                               */}
-          {/* ================================================================== */}
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {/* ================================================================ */}
-            {/* INFO JADWAL ORIGINAL                                             */}
-            {/* ================================================================ */}
-
-            <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm">
-              <p className="text-gray-700">
-                <span className="font-semibold">Kelas:</span>{" "}
-                {initialData?.nama_kelas}
-              </p>
-
-              <p className="text-gray-700">
-                <span className="font-semibold">Mentor:</span>{" "}
-                {initialData?.nama_mentor}
-              </p>
-
-              <p className="text-gray-700">
-                <span className="font-semibold">Tanggal Original:</span>{" "}
-                {initialData?.tanggal
-                  ? new Date(initialData.tanggal).toLocaleDateString("id-ID", {
-                      year: "numeric",
-                      month: "short",
-                      day: "numeric",
-                    })
-                  : "-"}
-              </p>
-
-              <p className="text-gray-700">
-                <span className="font-semibold">Jam Original:</span>{" "}
-                {initialData?.waktu_mulai?.substring(0, 5) || "-"} -{" "}
-                {initialData?.waktu_selesai?.substring(0, 5) || "-"}
-              </p>
-            </div>
-
-            {/* ================================================================ */}
-            {/* TANGGAL RESCHEDULE                                                */}
-            {/* ================================================================ */}
-
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-gray-700">
-                Tanggal Reschedule <span className="text-red-500">*</span>
-              </label>
-
-              <input
-                type="date"
-                name="tanggal_reschedule"
-                value={formData.tanggal_reschedule}
-                onChange={handleInputChange}
-                className={`w-full rounded-lg border px-3 py-2 text-sm outline-none transition focus:ring-2 focus:ring-red-500 ${
-                  errors.tanggal_reschedule
-                    ? "border-red-500"
-                    : "border-gray-300"
-                }`}
-              />
-
-              {errors.tanggal_reschedule && (
-                <p className="mt-1 text-xs text-red-500">
-                  {errors.tanggal_reschedule}
-                </p>
-              )}
-            </div>
-
-            {/* ================================================================ */}
-            {/* WAKTU MULAI & SELESAI                                            */}
-            {/* ================================================================ */}
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-gray-700">
-                  Waktu Mulai <span className="text-red-500">*</span>
-                </label>
-
-                <input
-                  type="time"
-                  name="waktu_mulai_reschedule"
-                  value={formData.waktu_mulai_reschedule}
-                  onChange={handleInputChange}
-                  className={`w-full rounded-lg border px-3 py-2 text-sm outline-none transition focus:ring-2 focus:ring-red-500 ${
-                    errors.waktu_mulai_reschedule
-                      ? "border-red-500"
-                      : "border-gray-300"
-                  }`}
-                />
-
-                {errors.waktu_mulai_reschedule && (
-                  <p className="mt-1 text-xs text-red-500">
-                    {errors.waktu_mulai_reschedule}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-gray-700">
-                  Waktu Selesai <span className="text-red-500">*</span>
-                </label>
-
-                <input
-                  type="time"
-                  name="waktu_selesai_reschedule"
-                  value={formData.waktu_selesai_reschedule}
-                  onChange={handleInputChange}
-                  className={`w-full rounded-lg border px-3 py-2 text-sm outline-none transition focus:ring-2 focus:ring-red-500 ${
-                    errors.waktu_selesai_reschedule
-                      ? "border-red-500"
-                      : "border-gray-300"
-                  }`}
-                />
-
-                {errors.waktu_selesai_reschedule && (
-                  <p className="mt-1 text-xs text-red-500">
-                    {errors.waktu_selesai_reschedule}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            {/* ================================================================ */}
-            {/* INFO ALERT                                                        */}
-            {/* ================================================================ */}
-
-            <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-3 text-xs text-gray-600">
-              <p>
-                <span className="font-semibold">Catatan:</span> Tanggal dan
-                waktu baru akan menjadi jadwal efektif untuk pertemuan ini.
-              </p>
-            </div>
-
-            {/* ================================================================ */}
-            {/* ACTION                                                            */}
-            {/* ================================================================ */}
-
-            <div className="flex gap-3 pt-4">
-              <button
-                type="button"
-                onClick={() => setShowModal(false)}
-                className="flex-1 rounded-lg bg-gray-300 py-2 font-semibold text-gray-800 transition hover:bg-gray-400"
-              >
-                Batal
-              </button>
-
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="flex-1 rounded-lg bg-yellow-500 py-2 font-semibold text-white transition hover:bg-yellow-600 disabled:bg-yellow-300"
-              >
-                {isSubmitting ? "Menyimpan..." : "Simpan Reschedule"}
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
-    </div>
+      <form id="form-reschedule" onSubmit={handleSubmit} className="space-y-4">
+        <JadwalTicket
+          tanggal={initialData?.tanggal}
+          mulai={initialData?.waktu_mulai?.substring(0, 5)}
+          selesai={initialData?.waktu_selesai?.substring(0, 5)}
+          mentor={initialData?.nama_mentor}
+          names={initialData?.nama_kelas ? [initialData.nama_kelas] : []}
+          tipe={initialData?.type_pertemuan}
+        />
+        <RescheduleFields formData={formData} errors={errors} onChange={handleInputChange} />
+        <Alert tone="warning">Tanggal dan waktu baru akan menjadi jadwal efektif untuk pertemuan ini.</Alert>
+      </form>
+    </Modal>
   );
 };
 

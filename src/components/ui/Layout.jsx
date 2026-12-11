@@ -1,3 +1,5 @@
+import { Skeleton } from "./Feedback";
+import { TableSkeleton, CardSkeleton } from "./Table";
 const cn = (...c) => c.filter(Boolean).join(" ");
 
 // Kerangka halaman admin: tinggi pas layar (100dvh), halaman tidak scroll — yang scroll hanya isi tabel.
@@ -7,13 +9,18 @@ export function AdminPage({ children, className }) {
 }
 
 // Pita hero halaman (di atas bingkai merah): breadcrumb, judul, ringkasan, aksi utama.
-export function PageHero({ crumb, title, meta, actions }) {
+// loading → meta diganti skeleton terang (angka belum ada, jangan tampilkan "0").
+export function PageHero({ crumb, title, meta, actions, loading }) {
   return (
     <div className="flex shrink-0 flex-wrap items-end justify-between gap-3 px-1 pb-14 pt-4 text-white sm:pt-6 lg:px-4 lg:pb-16 lg:pt-7">
       <div className="min-w-0">
         {crumb && <p className="text-[12.5px] font-semibold text-[#f3dada]">{crumb}</p>}
         <h1 className="mt-0.5 truncate text-[22px] font-bold leading-tight tracking-tight sm:text-[28px]">{title}</h1>
-        {meta && <p className="mt-0.5 text-[13px] text-white/75">{meta}</p>}
+        {loading ? (
+          <Skeleton tone="dark" className="mt-1.5 h-3.5 w-36" />
+        ) : (
+          meta && <p className="mt-0.5 text-[13px] text-white/75">{meta}</p>
+        )}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -74,6 +81,7 @@ export function Toolbar({ children, actions }) {
   );
 }
 
+// Aktif = teks gelap + garis kuning (merah ≠ aktif).
 export function Tabs({ tabs, value, onChange }) {
   return (
     <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-line px-4">
@@ -88,12 +96,12 @@ export function Tabs({ tabs, value, onChange }) {
             onClick={() => onChange(t.value)}
             className={cn(
               "-mb-px whitespace-nowrap border-b-2 px-3 py-3 text-sm font-semibold transition-colors",
-              active ? "border-brand text-brand" : "border-transparent text-fg-muted hover:text-fg"
+              active ? "border-accent text-ink" : "border-transparent text-fg-muted hover:border-line hover:text-fg"
             )}
           >
             {t.label}
             {t.count != null && (
-              <span className={cn("ml-2 rounded-full px-2 py-0.5 text-[11px]", active ? "bg-brand-50" : "bg-surface")}>{t.count}</span>
+              <span className={cn("ml-2 rounded-full px-2 py-0.5 text-[11px]", active ? "bg-accent-50 text-accent-dark" : "bg-surface text-fg-muted")}>{t.count}</span>
             )}
           </button>
         );
@@ -110,5 +118,34 @@ export function StatCard({ label, value, hint }) {
       <p className="mt-1 text-2xl font-bold tabular-nums text-fg">{value}</p>
       {hint && <p className="mt-0.5 text-xs text-fg-subtle">{hint}</p>}
     </div>
+  );
+}
+
+// Kerangka satu halaman admin selama kode halaman dimuat (fallback lazy route).
+// header = <Header /> asli supaya sidebar tidak berkedip; sisanya hero + tabel skeleton.
+export function PageSkeleton({ header }) {
+  return (
+    <AdminPage>
+      {header}
+      <div className="flex shrink-0 flex-col gap-2 px-1 pb-14 pt-4 sm:pt-6 lg:px-4 lg:pb-16 lg:pt-7" role="status" aria-label="Memuat halaman">
+        <Skeleton tone="dark" className="h-3 w-20" />
+        <Skeleton tone="dark" className="h-7 w-48" />
+        <Skeleton tone="dark" className="h-3.5 w-36" />
+      </div>
+      <PageSheet>
+        <Card fill>
+          <div className="flex gap-2 border-b border-line p-3 sm:p-4">
+            <Skeleton className="h-10 flex-1 rounded-full sm:max-w-sm" />
+            <Skeleton className="h-10 w-28 rounded-full" />
+          </div>
+          <div className="flex min-h-0 flex-1 flex-col lg:hidden">
+            <CardSkeleton />
+          </div>
+          <div className="hidden min-h-0 flex-1 flex-col lg:flex">
+            <TableSkeleton columns={6} rows={10} fill />
+          </div>
+        </Card>
+      </PageSheet>
+    </AdminPage>
   );
 }

@@ -17,7 +17,7 @@ import {
 import { IoCreateSharp } from "react-icons/io5";
 import { AiOutlineSwap } from "react-icons/ai";
 import { Link, useNavigate } from "react-router-dom";
-import { toast } from "react-toastify";
+import { confirm } from "../../components/ui/Notify";
 
 import { CDN_ASSET_URL } from "../../utils/Api";
 import ProfileDropdown from "./components/ProfileDropdown";
@@ -37,63 +37,13 @@ const HomeAdmin = () => {
   const nickname = user?.nickname;
 
   const confirmLogout = () => {
-    const toastId = toast(
-      ({ closeToast }) => (
-        <div className="flex flex-col gap-3">
-          <p className="text-sm font-medium text-gray-800">
-            Yakin ingin logout?
-          </p>
-
-          <div className="flex justify-end gap-2">
-            <button
-              onClick={() => {
-                closeToast();
-
-                // 1️⃣ FRONTEND LOGOUT (langsung)
-                localStorage.removeItem("token");
-                localStorage.removeItem("user");
-                navigate("/");
-
-                // 2️⃣ BACKEND LOGOUT (tidak blocking)
-                // Api.post("/auth/logout").catch((err) =>
-                //   console.warn("Logout API gagal:", err)
-                // );
-              }}
-              className="px-3 py-1 text-sm bg-red-600 text-white rounded-md hover:bg-red-700"
-            >
-              Logout
-            </button>
-
-            <button
-              onClick={closeToast}
-              className="px-3 py-1 text-sm bg-gray-200 rounded-md"
-            >
-              Batal
-            </button>
-          </div>
-        </div>
-      ),
-      {
-        toastId: "confirm-logout",
-        autoClose: false,
-        closeButton: false,
-        draggable: false,
-        pauseOnHover: false,
-      }
-    );
-
-    // OUTSIDE CLICK CLOSE
-    const handleOutsideClick = (e) => {
-      const toastEl = document.querySelector(".Toastify__toast");
-      if (toastEl && !toastEl.contains(e.target)) {
-        toast.dismiss(toastId);
-        document.removeEventListener("mousedown", handleOutsideClick);
-      }
-    };
-
-    setTimeout(() => {
-      document.addEventListener("mousedown", handleOutsideClick);
-    }, 0);
+    confirm({ title: "Keluar dari akun?", message: "Kamu perlu login lagi untuk masuk ke panel admin.", confirmLabel: "Logout", tone: "warning" }).then((ok) => {
+      if (!ok) return;
+      // 1️⃣ FRONTEND LOGOUT (langsung)
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      navigate("/");
+    });
   };
 
   const menus = [

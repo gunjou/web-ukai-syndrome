@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import debounce from "lodash/debounce";
 import { FiEdit2, FiTrash2, FiPlus } from "react-icons/fi";
-import { toast } from "react-toastify";
+import { toast } from "../../components/ui/Notify";
 
 import Api from "../../utils/Api.jsx";
 import Header from "../../components/admin/Header.jsx";
@@ -23,7 +23,7 @@ const DaftarPeserta = () => {
   const [activeTab, setActiveTab] = useState("single"); // tab aktif
 
   // --- STATE BARU UNTUK SERVER-SIDE ---
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true); // render pertama = sedang memuat
   const [error, setError] = useState("");
   const [batchOptions, setBatchOptions] = useState([]);
   const [selectedBatch, setSelectedBatch] = useState("");
@@ -239,6 +239,7 @@ const DaftarPeserta = () => {
     <AdminPage>
       <Header />
       <PageHero
+        loading={isLoading}
         crumb="Pengguna"
         title="Peserta"
         meta={`${totalData.toLocaleString("id-ID")} peserta ${selectedBatchName ? `· ${selectedBatchName}` : "aktif"}`}
@@ -323,7 +324,7 @@ const DaftarPeserta = () => {
       </PageSheet>
 
       {showModal && (
-        <ModalShell onClose={closeModal}>
+        <ModalShell size="lg" onClose={closeModal}>
           {/* Kalau EDIT → langsung form edit */}
           {editMode && editData ? (
             <EditPesertaForm
@@ -345,7 +346,7 @@ const DaftarPeserta = () => {
                     role="tab"
                     aria-selected={activeTab === key}
                     className={`-mb-px flex-1 border-b-2 py-2 text-center text-sm font-semibold transition-colors ${
-                      activeTab === key ? "border-brand text-brand" : "border-transparent text-fg-muted hover:text-fg"
+                      activeTab === key ? "border-accent text-ink" : "border-transparent text-fg-muted hover:text-fg"
                     }`}
                     onClick={() => setActiveTab(key)}
                   >

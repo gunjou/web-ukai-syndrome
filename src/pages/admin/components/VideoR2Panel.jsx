@@ -1,7 +1,9 @@
 // VideoR2Panel.jsx — kelola sumber video materi (Google Drive / R2) untuk admin
 import { useEffect, useRef, useState } from "react";
-import { toast } from "react-toastify";
+import { toast } from "../../../components/ui/Notify";
 import Api from "../../../utils/Api";
+import { FiUploadCloud, FiPlay } from "react-icons/fi";
+import { controlClass } from "../../../components/ui";
 import { ConfirmToast } from "../modal/ConfirmToast.jsx";
 
 export const isR2 = (url) => typeof url === "string" && url.startsWith("r2://");
@@ -55,7 +57,7 @@ export const uploadVideoChunked = async (file, target, { signal, onProgress }) =
 
 const errorMessage = (err) => {
   const status = err.response?.status;
-  if (status === 507) return "Kuota penyimpanan R2 penuh / tidak cukup untuk file ini.";
+  if (status === 507) return "Kuota penyimpanan CDN penuh / tidak cukup untuk file ini.";
   if (status === 413) return "Ukuran file terlalu besar.";
   if (status === 403) return "Anda tidak punya akses ke materi ini.";
   if (!err.response) return "Koneksi terputus saat upload. Silakan ulangi.";
@@ -104,24 +106,26 @@ export const R2LibraryUpload = ({ onUploaded }) => {
   };
 
   return (
-    <div className="border rounded-lg p-3 space-y-2 bg-gray-50">
-      <span className="text-sm font-medium text-gray-700">Upload Video ke R2</span>
+    <div className="w-full space-y-2.5 rounded-xl border border-line bg-white p-3 text-left sm:min-w-[300px]">
+      <span className="flex items-center gap-2 text-[13px] font-semibold text-fg">
+        <FiUploadCloud className="text-fg-subtle" /> Upload video ke CDN
+      </span>
       <input
         type="file"
         accept="video/mp4,.mp4"
         disabled={uploading}
         onChange={(e) => setFile(e.target.files?.[0] || null)}
-        className="block w-full text-sm"
+        className="block w-full rounded-xl border border-line bg-white p-1.5 text-sm text-fg-muted file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-surface file:px-3 file:py-2 file:font-semibold file:text-fg hover:file:bg-accent-50 disabled:opacity-60"
       />
-      {file && <p className="text-xs text-gray-500">{file.name} — {formatGB(file.size)}</p>}
+      {file && <p className="text-xs text-fg-muted">{file.name} — <span className="font-mono">{formatGB(file.size)}</span></p>}
       {uploading ? (
         <div className="space-y-1">
-          <div className="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
-            <div className="bg-orange-500 h-3 transition-all" style={{ width: `${progress}%` }} />
+          <div className="h-2 w-full overflow-hidden rounded-full bg-surface">
+            <div className="h-2 rounded-full bg-accent transition-all" style={{ width: `${progress}%` }} />
           </div>
-          <div className="flex justify-between text-xs text-gray-600">
+          <div className="flex justify-between text-xs text-fg-muted">
             <span>{progress < 100 ? `Mengupload ${progress}%` : "Memproses di server..."}</span>
-            <button type="button" onClick={() => abortRef.current?.abort()} className="text-red-600 font-semibold">
+            <button type="button" onClick={() => abortRef.current?.abort()} className="font-semibold text-danger hover:underline">
               Batalkan
             </button>
           </div>
@@ -131,9 +135,9 @@ export const R2LibraryUpload = ({ onUploaded }) => {
           type="button"
           onClick={handleUpload}
           disabled={!file}
-          className="px-3 py-1 rounded-md text-sm text-white bg-orange-500 hover:bg-orange-600 disabled:bg-gray-400"
+          className="inline-flex items-center justify-center rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-accent-dark hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Upload ke R2
+          Upload ke CDN
         </button>
       )}
     </div>
@@ -149,15 +153,20 @@ export const VideoSourceInput = ({ urlFile, onChange, inputClassName }) => {
   };
   const opsi = [
     ["drive", "Link Google Drive"],
-    ["r2", "Upload Video (R2)"],
+    ["r2", "Upload Video (CDN)"],
   ];
 
   return (
     <div className="space-y-2">
-      <div className="flex gap-4 text-sm">
+      <div className="flex flex-wrap gap-2 text-sm">
         {opsi.map(([val, label]) => (
-          <label key={val} className="flex items-center gap-1 cursor-pointer">
-            <input type="radio" checked={sumber === val} onChange={() => pilih(val)} />
+          <label
+            key={val}
+            className={`flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-[13px] font-semibold transition-colors ${
+              sumber === val ? "border-accent bg-accent-50 text-ink" : "border-line bg-white text-fg-muted hover:text-fg"
+            }`}
+          >
+            <input type="radio" className="accent-[#a16207]" checked={sumber === val} onChange={() => pilih(val)} />
             {label}
           </label>
         ))}
@@ -175,9 +184,9 @@ export const VideoSourceInput = ({ urlFile, onChange, inputClassName }) => {
         <>
           <R2LibraryUpload onUploaded={onChange} />
           {urlFile ? (
-            <p className="text-xs text-green-700 break-all">Video siap dipakai: {urlFile}</p>
+            <p className="break-all text-xs font-medium text-success">Video siap dipakai: {urlFile}</p>
           ) : (
-            <p className="text-xs text-gray-500">Upload video dulu sebelum menyimpan materi.</p>
+            <p className="text-xs text-fg-subtle">Upload video dulu sebelum menyimpan materi.</p>
           )}
         </>
       )}
@@ -241,7 +250,7 @@ const VideoR2Panel = ({ jenis, id, urlFile, onChanged }) => {
   const handleRevert = () => {
     if (!/drive\.google\.com|docs\.google\.com/i.test(driveUrl))
       return toast.error("Isi link Google Drive pengganti terlebih dahulu.");
-    ConfirmToast("Hapus video di R2 dan kembalikan ke Google Drive?", async () => {
+    ConfirmToast("Hapus video di CDN dan kembalikan ke Google Drive?", async () => {
       try {
         await Api.delete(`/video/${jenis}/${id}`, { data: { drive_url: driveUrl } });
         toast.success("Video dikembalikan ke Google Drive.");
@@ -263,21 +272,21 @@ const VideoR2Panel = ({ jenis, id, urlFile, onChanged }) => {
   };
 
   return (
-    <div className="border rounded-lg p-3 space-y-3 bg-gray-50">
+    <div className="space-y-3 rounded-xl border border-line bg-surface/60 p-4">
       <div className="flex items-center justify-between">
-        <span className="text-sm font-medium text-gray-700">Sumber Video</span>
+        <span className="text-[13px] font-semibold text-fg">Sumber video</span>
         <span
           className={`px-3 py-1 text-xs font-semibold rounded-full border ${
-            r2 ? "bg-orange-100 text-orange-700 border-orange-300" : "bg-blue-100 text-blue-700 border-blue-300"
+            r2 ? "border-ink bg-ink text-accent" : "border-line bg-white text-fg-muted"
           }`}
         >
-          {r2 ? "R2" : "Google Drive"}
+          {r2 ? "CDN" : "Google Drive"}
         </span>
       </div>
 
       {quota && (
-        <p className="text-xs text-gray-500">
-          Kuota R2: {formatGB(quota.used_bytes)} / {formatGB(quota.quota_bytes)} terpakai (sisa{" "}
+        <p className="text-xs text-fg-muted">
+          Kuota CDN: {formatGB(quota.used_bytes)} / {formatGB(quota.quota_bytes)} terpakai (sisa{" "}
           {formatGB(quota.remaining_bytes)})
         </p>
       )}
@@ -289,18 +298,18 @@ const VideoR2Panel = ({ jenis, id, urlFile, onChanged }) => {
           accept="video/mp4,.mp4"
           disabled={uploading}
           onChange={(e) => setFile(e.target.files?.[0] || null)}
-          className="block w-full text-sm"
+          className="block w-full rounded-xl border border-line bg-white p-1.5 text-sm text-fg-muted file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-surface file:px-3 file:py-2 file:font-semibold file:text-fg hover:file:bg-accent-50 disabled:opacity-60"
         />
-        {file && <p className="text-xs text-gray-500">{file.name} — {formatGB(file.size)}</p>}
+        {file && <p className="text-xs text-fg-muted">{file.name} — <span className="font-mono">{formatGB(file.size)}</span></p>}
 
         {uploading ? (
           <div className="space-y-1">
-            <div className="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
-              <div className="bg-orange-500 h-3 transition-all" style={{ width: `${progress}%` }} />
+            <div className="h-2 w-full overflow-hidden rounded-full bg-surface">
+              <div className="h-2 rounded-full bg-accent transition-all" style={{ width: `${progress}%` }} />
             </div>
-            <div className="flex justify-between text-xs text-gray-600">
+            <div className="flex justify-between text-xs text-fg-muted">
               <span>{progress < 100 ? `Mengupload ${progress}%` : "Memproses di server..."}</span>
-              <button type="button" onClick={() => abortRef.current?.abort()} className="text-red-600 font-semibold">
+              <button type="button" onClick={() => abortRef.current?.abort()} className="font-semibold text-danger hover:underline">
                 Batalkan
               </button>
             </div>
@@ -310,13 +319,13 @@ const VideoR2Panel = ({ jenis, id, urlFile, onChanged }) => {
             type="button"
             onClick={handleUpload}
             disabled={!file}
-            className="px-3 py-1 rounded-md text-sm text-white bg-orange-500 hover:bg-orange-600 disabled:bg-gray-400"
+            className="inline-flex items-center justify-center rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-accent-dark hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {lastError ? "Ulangi Upload" : r2 ? "Ganti Video R2" : "Pindah ke R2 / Upload Video"}
+            {lastError ? "Ulangi Upload" : r2 ? "Ganti Video CDN" : "Pindah ke CDN / Upload Video"}
           </button>
         )}
-        {lastError && !uploading && <p className="text-xs text-red-600">{lastError}</p>}
-        <p className="text-[11px] text-gray-400">
+        {lastError && !uploading && <p className="text-xs font-medium text-danger">{lastError}</p>}
+        <p className="text-[11px] text-fg-subtle">
           Tips agar video cepat diputar: ffmpeg -i in.mp4 -c copy -movflags +faststart out.mp4
         </p>
       </div>
@@ -330,15 +339,15 @@ const VideoR2Panel = ({ jenis, id, urlFile, onChanged }) => {
               value={driveUrl}
               onChange={(e) => setDriveUrl(e.target.value)}
               placeholder="Link Google Drive pengganti"
-              className="block w-full border px-3 py-1 rounded-md text-sm"
+              className={controlClass}
             />
             <button
               type="button"
               onClick={handleRevert}
               disabled={uploading}
-              className="px-3 py-1 rounded-md text-sm text-white bg-red-500 hover:bg-red-600 disabled:bg-gray-400"
+              className="inline-flex items-center justify-center rounded-xl border border-danger/30 bg-white px-4 py-2 text-sm font-semibold text-danger transition-colors hover:bg-danger hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Hapus dari R2 & Kembali ke Drive
+              Hapus dari CDN & Kembali ke Drive
             </button>
           </div>
 
@@ -347,15 +356,15 @@ const VideoR2Panel = ({ jenis, id, urlFile, onChanged }) => {
             <video
               src={previewUrl}
               controls
-              className="w-full rounded-md bg-black"
+              className="w-full rounded-lg bg-black"
               onError={() => {
                 toast.error("URL video kedaluwarsa atau tidak bisa diputar. Muat ulang preview.");
                 setPreviewUrl("");
               }}
             />
           ) : (
-            <button type="button" onClick={handlePreview} className="text-sm text-blue-600 font-semibold">
-              ▶ Preview Video R2
+            <button type="button" onClick={handlePreview} className="inline-flex items-center gap-1.5 text-sm font-semibold text-fg underline decoration-accent decoration-2 underline-offset-4">
+              <FiPlay size={14} /> Preview Video CDN
             </button>
           )}
         </>

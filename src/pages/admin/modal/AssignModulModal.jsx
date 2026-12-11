@@ -1,8 +1,9 @@
 // AssignModulModal.jsx
 import { useEffect, useState, useMemo } from "react";
-import { AiOutlineSearch } from "react-icons/ai";
+import { FiBookOpen } from "react-icons/fi";
+import { FormHeader, FormFooter, SearchInput, Button, Badge, Table, Th, Td, Tr, TableSkeleton, EmptyState, cn } from "../../../components/ui";
 import Api from "../../../utils/Api";
-import { toast } from "react-toastify";
+import { toast } from "../../../components/ui/Notify";
 
 const AssignModulModal = ({
   onClose,
@@ -94,118 +95,71 @@ const AssignModulModal = ({
   };
 
   return (
-    <div className="flex flex-col max-h-[75vh]">
-      <h2 className="text-lg font-bold mb-4">Assign Modul</h2>
-
-      <div className="relative mb-3">
-        <AiOutlineSearch className="absolute left-2.5 top-2.5 text-gray-400" />
-        <input
-          type="text"
-          placeholder="Cari judul modul..."
-          className="pl-8 pr-3 py-2 border rounded-lg text-xs w-full outline-none focus:ring-1 focus:ring-blue-500"
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-        />
-      </div>
+    <div>
+      <FormHeader icon={<FiBookOpen size={22} />} eyebrow="Modul" title="Assign modul ke kelas" description="Centang yang ingin ditambahkan." />
+      <SearchInput
+        className="mb-3"
+        placeholder="Cari judul modul…"
+        value={searchTerm}
+        onChange={(e) => setSearchTerm(e.target.value)}
+        onClear={() => setSearchTerm("")}
+      />
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-12">
-          <div className="w-8 h-8 border-4 border-blue-500 border-dashed rounded-full animate-spin"></div>
+        <div className="overflow-hidden rounded-xl border border-line">
+          <TableSkeleton rows={6} columns={["", "No", "Judul", "Owner", "Status"].map((h, i) => ({ key: h === "No" ? "no" : i, header: h }))} />
         </div>
       ) : filteredModul.length === 0 ? (
-        <div className="py-12 text-center text-gray-500 bg-gray-50 rounded-xl border-2 border-dashed">
-          Tidak ada modul yang bisa di-assign.
-        </div>
+        <EmptyState title="Tidak ada modul yang bisa di-assign" />
       ) : (
-        <div className="overflow-y-auto border rounded-xl shadow-sm flex-1">
-          <table className="w-full border-collapse text-xs">
-            <thead className="bg-gray-50 sticky top-0 z-10 border-b">
-              <tr className="text-gray-600">
-                <th className="px-3 py-3 text-center w-10">
-                  <input
-                    type="checkbox"
-                    checked={isAllSelected}
-                    onChange={handleSelectAll}
-                    className="w-3.5 h-3.5"
-                  />
-                </th>
-                <th className="px-3 py-3 text-center">No</th>
-                <th className="px-3 py-3 text-left">Judul</th>
-                <th className="px-3 py-3 text-center">Owner</th>
-                <th className="px-3 py-3 text-center">Status</th>
+        <div className="overflow-hidden rounded-xl border border-line">
+          <Table maxHeight={420}>
+            <thead>
+              <tr>
+                <Th align="center" className="w-10">
+                  <input type="checkbox" checked={isAllSelected} onChange={handleSelectAll} aria-label="Pilih semua" className="h-4 w-4 cursor-pointer accent-[#a16207]" />
+                </Th>
+                <Th align="center">No</Th>
+                <Th>Judul</Th>
+                <Th align="center">Owner</Th>
+                <Th align="center">Status</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100 bg-white">
+            <tbody>
               {filteredModul.map((modul, index) => {
-                const isSelected = selectedIds.includes(modul.id_modul);
+                const id = modul.id_modul;
+                const isSelected = selectedIds.includes(id);
                 return (
-                  <tr
-                    key={modul.id_modul}
-                    className={`transition-colors cursor-pointer ${
-                      isSelected ? "bg-blue-50" : "hover:bg-blue-50/30"
-                    }`}
-                    onClick={() => handleToggle(modul.id_modul)}
-                  >
-                    <td className="px-3 py-2.5 text-center">
-                      <input
-                        type="checkbox"
-                        checked={isSelected}
-                        onChange={() => {}}
-                        className="w-3.5 h-3.5 cursor-pointer"
-                      />
-                    </td>
-                    <td className="px-3 py-2.5 text-center text-gray-400">
-                      {index + 1}
-                    </td>
-                    <td className="px-3 py-2.5 font-semibold text-gray-800">
-                      {modul.judul}
-                    </td>
-                    <td className="px-3 py-2.5 text-center capitalize text-gray-600">
-                      {modul.owner}
-                    </td>
-                    <td className="px-3 py-2.5 text-center">
-                      <span
-                        className={`capitalize font-semibold text-[11px] px-2 py-1 rounded-md ${
-                          modul.visibility === "open"
-                            ? "text-green-600 bg-green-50"
-                            : modul.visibility === "hold"
-                            ? "text-yellow-600 bg-yellow-50"
-                            : modul.visibility === "close"
-                            ? "text-red-600 bg-red-50"
-                            : "text-gray-600 bg-gray-50"
-                        }`}
-                      >
-                        {modul.visibility}
-                      </span>
-                    </td>
-                  </tr>
+                  <Tr key={id} className={cn("cursor-pointer", isSelected && "bg-accent-50 hover:bg-accent-50")} onClick={() => handleToggle(id)}>
+                    <Td className="text-center">
+                      <input type="checkbox" checked={isSelected} onChange={() => {}} className="h-4 w-4 cursor-pointer accent-[#a16207]" />
+                    </Td>
+                    <Td muted className="text-center tabular-nums">{index + 1}</Td>
+                    <Td className="font-semibold">{modul.judul}</Td>
+                    <Td className="text-center capitalize text-fg-muted">{modul.owner}</Td>
+                    <Td className="text-center"><Badge tone={{ open: "success", hold: "warning", close: "danger" }[modul.visibility] || "neutral"} className="capitalize">{modul.visibility}</Badge></Td>
+                  </Tr>
                 );
               })}
             </tbody>
-          </table>
+          </Table>
         </div>
       )}
 
-      <div className="flex justify-between items-center pt-5">
-        <p className="text-[10px] text-gray-400 font-bold uppercase">
-          {selectedIds.length} Modul Terpilih
-        </p>
-        <div className="flex gap-2">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 rounded-xl text-xs font-bold border border-gray-300 text-gray-600 hover:bg-gray-50"
-          >
-            Batal
-          </button>
-          <button
-            onClick={handleSave}
-            disabled={saving}
-            className="bg-yellow-500 hover:bg-yellow-600 disabled:opacity-50 text-white px-5 py-2 rounded-xl text-xs font-bold shadow-md transition-transform hover:scale-105"
-          >
-            {saving ? "Menyimpan..." : "Simpan"}
-          </button>
-        </div>
-      </div>
+      <FormFooter
+        note={
+          <>
+            <span className="font-mono font-bold text-fg">{selectedIds.length}</span> modul dipilih
+          </>
+        }
+      >
+        <Button variant="secondary" onClick={onClose}>
+          Batal
+        </Button>
+        <Button onClick={handleSave} loading={saving}>
+          {saving ? "Menyimpan…" : "Simpan"}
+        </Button>
+      </FormFooter>
     </div>
   );
 };

@@ -3,7 +3,7 @@
 Panel admin UKAI Syndrome: batch, kelas, kelompok, **booster**, jadwal, absensi, tukar jadwal, tryout, payroll, laporan. Juga memuat UI mentor & peserta lama (`Mentor.js`, `User.js`) — aplikasi mentor baru ada di `../web-ukai-mentor`.
 
 ## Arsitektur
-- React 19 + CRA (`react-scripts`), react-router-dom 7, axios (`src/utils/Api.jsx`), Tailwind, react-toastify.
+- React 19 + CRA (`react-scripts`), react-router-dom 7, axios (`src/utils/Api.jsx`), Tailwind. Notifikasi/konfirmasi buatan sendiri: `src/components/ui/Notify.jsx` (`toast.*`, `confirm()`, `<Toaster/>` di App) — react-toastify tidak dipakai lagi.
 - Backend: Flask `../api-ukai-syndrome` (lihat CLAUDE.md & `docs/BOOSTER.md` di sana untuk endpoint).
 - Route & guard: `src/App.js` (lazy route, `ProtectedRoute allow={[...]}`), menu: `src/components/admin/Header.jsx`.
 - **UI: wajib ikut `docs/UI-STYLE.md` (gaya & keputusan) + `docs/UI-STANDARD.md` (aturan komponen)**; komponen `src/components/ui`, katalog `/komponen-ui`, status `docs/UI-ROADMAP.md`.

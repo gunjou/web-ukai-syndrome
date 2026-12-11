@@ -38,7 +38,8 @@ export function Listbox({ value, onChange, options, renderTrigger, searchable, p
     if (!r) return;
     const below = window.innerHeight - r.bottom;
     const up = below < 300 && r.top > below; // buka ke atas bila ruang bawah sempit
-    setPos({ left: r.left, width: r.width, ...(up ? { bottom: window.innerHeight - r.top + 6 } : { top: r.bottom + 6 }) });
+    const w = Math.min(Math.max(r.width, 200), 360, window.innerWidth - 24); // geser ke kiri bila panel akan keluar layar
+    setPos({ left: Math.max(12, Math.min(r.left, window.innerWidth - w - 12)), width: r.width, ...(up ? { bottom: window.innerHeight - r.top + 6 } : { top: r.bottom + 6 }) });
   };
 
   useLayoutEffect(() => {

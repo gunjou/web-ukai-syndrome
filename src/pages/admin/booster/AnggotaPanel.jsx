@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from "react";
-import { AiOutlinePlus } from "react-icons/ai";
-import { BsTrash3 } from "react-icons/bs";
-import { toast } from "react-toastify";
+import { FiUserPlus, FiUserMinus } from "react-icons/fi";
+import {
+  Button, IconButton, SearchInput, FormHeader, Table, Th, Td, Tr, EmptyState, Skeleton, skeletonWidth, ModalShell
+} from "../../../components/ui";
+import { toast } from "../../../components/ui/Notify";
 import Api from "../../../utils/Api.jsx";
 import { ConfirmToast } from "../modal/ConfirmToast.jsx";
 import { getErrorMessage } from "./boosterShared";
@@ -104,146 +106,132 @@ const AnggotaPanel = ({
 
   return (
     <div>
-      <div className="mb-3 flex items-center justify-between">
-        <p className="text-sm font-semibold text-gray-600">{rows.length} peserta</p>
-        <button
-          type="button"
-          onClick={() => setShowPicker(true)}
-          className="inline-flex items-center gap-2 rounded-xl bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700"
-        >
-          <AiOutlinePlus size={16} />
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-fg-muted">
+          <span className="font-mono font-bold text-fg">{rows.length}</span> peserta
+        </p>
+        <Button icon={<FiUserPlus />} onClick={() => setShowPicker(true)}>
           Tambah Peserta
-        </button>
+        </Button>
       </div>
 
-      <div className="max-h-[55vh] overflow-x-auto">
-        <table className="min-w-full bg-white text-sm">
-          <thead className="sticky top-0 border-b bg-gray-200">
-            <tr className="text-left text-xs uppercase text-gray-700">
-              <th className="px-3 py-2 text-center">No</th>
-              <th className="px-3 py-2">Nama</th>
-              <th className="px-3 py-2">Email</th>
-              {showKelas && <th className="px-3 py-2">Kelas</th>}
-              <th className="px-3 py-2 text-center">Aksi</th>
+      <div className="overflow-hidden rounded-xl border border-line">
+        <Table maxHeight="55vh">
+          <thead>
+            <tr>
+              <Th align="center" className="w-12">No</Th>
+              <Th>Nama</Th>
+              <Th>Email</Th>
+              {showKelas && <Th>Kelas</Th>}
+              <Th align="right">Aksi</Th>
             </tr>
           </thead>
           <tbody>
-            {rows.length > 0 ? (
+            {rows.length > 0 &&
               rows.map((row, index) => (
-                <tr key={row[rowIdKey]} className="bg-gray-100 hover:bg-gray-200">
-                  <td className="border px-3 py-2 text-center">{index + 1}</td>
-                  <td className="border px-3 py-2 font-medium">{row.nama}</td>
-                  <td className="border px-3 py-2">{row.email || "-"}</td>
-                  {showKelas && <td className="border px-3 py-2">{row.nama_kelas || "-"}</td>}
-                  <td className="border px-3 py-2 text-center">
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(row)}
-                      className="text-red-600 hover:text-red-800"
-                      title="Keluarkan peserta"
-                      aria-label={`Keluarkan ${row.nama}`}
-                    >
-                      <BsTrash3 size={16} />
-                    </button>
-                  </td>
-                </tr>
-              ))
-            ) : (
-              <tr>
-                <td colSpan={showKelas ? 5 : 4} className="px-3 py-8 text-center text-gray-500">
-                  Belum ada peserta.
-                </td>
-              </tr>
-            )}
+                <Tr key={row[rowIdKey]}>
+                  <Td muted className="text-center tabular-nums">{index + 1}</Td>
+                  <Td className="font-semibold">{row.nama}</Td>
+                  <Td muted>{row.email || "-"}</Td>
+                  {showKelas && <Td>{row.nama_kelas || "-"}</Td>}
+                  <Td className="text-right">
+                    <IconButton label={`Keluarkan ${row.nama}`} tone="danger" onClick={() => handleDelete(row)}>
+                      <FiUserMinus />
+                    </IconButton>
+                  </Td>
+                </Tr>
+              ))}
           </tbody>
-        </table>
+        </Table>
+        {rows.length === 0 && <EmptyState title="Belum ada peserta" description="Klik Tambah Peserta untuk memasukkan peserta." />}
       </div>
 
       {showPicker && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="anggota-picker-title"
-            className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-2xl bg-white p-6 shadow-xl"
-          >
-            <h2 id="anggota-picker-title" className="mb-3 text-lg font-bold">
-              Tambah Peserta ke {label}
-            </h2>
-            <input
-              type="search"
-              value={searchInput}
-              onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="Cari nama / email / kelas..."
-              aria-label="Cari peserta tersedia"
-              className="mb-3 w-full rounded-lg border px-3 py-2 text-sm"
-            />
-            <div className="flex-1 overflow-y-auto rounded-lg border">
+        <ModalShell bare size="lg" onClose={() => !isAssigning && setShowPicker(false)}>
+          <div role="dialog" aria-modal="true" aria-labelledby="anggota-picker-title" className="flex min-h-0 flex-1 flex-col">
+            <div className="px-6 pt-6">
+              <span id="anggota-picker-title" className="sr-only">
+                Tambah Peserta ke {label}
+              </span>
+              <FormHeader icon={<FiUserPlus size={22} />} eyebrow="Tambah peserta" title={`Ke ${label}`} description="Centang peserta yang ingin dimasukkan." />
+              <SearchInput
+                value={searchInput}
+                onChange={(event) => setSearchInput(event.target.value)}
+                onClear={() => setSearchInput("")}
+                placeholder="Cari nama / email / kelas..."
+                aria-label="Cari peserta tersedia"
+                className="mb-3"
+              />
+            </div>
+            <div className="mx-6 min-h-0 flex-1 overflow-y-auto rounded-xl border border-line">
               {isLoadingTersedia ? (
-                <p className="p-6 text-center text-sm italic text-gray-500">Memuat...</p>
+                <div className="space-y-3 p-4">
+                  {[0, 1, 2, 3, 4].map((i) => (
+                    <div key={i} className="flex items-center gap-3">
+                      <Skeleton className="h-4 w-4 rounded" />
+                      <Skeleton className={`h-3.5 ${skeletonWidth(i)}`} />
+                    </div>
+                  ))}
+                </div>
               ) : tersedia.length === 0 ? (
-                <p className="p-6 text-center text-sm text-gray-500">Tidak ada peserta tersedia.</p>
+                <EmptyState title="Tidak ada peserta tersedia" />
               ) : (
-                tersediaTampil.map((item) => (
-                  <label
-                    key={item.id_peserta}
-                    className="flex cursor-pointer items-start gap-3 border-b px-3 py-2 text-sm hover:bg-gray-50"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={selectedIds.includes(item.id_peserta)}
-                      onChange={() => toggleSelected(item.id_peserta)}
-                      className="mt-1"
-                    />
-                    <span>
-                      <span className="font-medium">{item.nama}</span>{" "}
-                      <span className="text-gray-500">{item.email}</span>
-                      {item.nama_kelas && (
-                        <span className="block text-xs text-gray-500">{item.nama_kelas}</span>
-                      )}
-                      {item[pindahKey] && (
-                        <span className="block text-xs text-amber-700">
-                          {pindahLabel}: {item[pindahKey]} (akan dipindahkan)
-                        </span>
-                      )}
-                    </span>
-                  </label>
-                ))
+                tersediaTampil.map((item) => {
+                  const checked = selectedIds.includes(item.id_peserta);
+                  return (
+                    <label
+                      key={item.id_peserta}
+                      className={`flex cursor-pointer items-start gap-3 border-b border-[#f1eeeb] px-4 py-2.5 text-sm transition-colors last:border-0 ${
+                        checked ? "bg-accent-50" : "hover:bg-surface"
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleSelected(item.id_peserta)}
+                        className="mt-0.5 h-4 w-4 cursor-pointer accent-[#a16207]"
+                      />
+                      <span className="min-w-0">
+                        <span className="font-semibold text-fg">{item.nama}</span> <span className="text-fg-subtle">{item.email}</span>
+                        {item.nama_kelas && <span className="block text-xs text-fg-muted">{item.nama_kelas}</span>}
+                        {item[pindahKey] && (
+                          <span className="mt-0.5 block text-xs font-medium text-warning">
+                            {pindahLabel}: {item[pindahKey]} (akan dipindahkan)
+                          </span>
+                        )}
+                      </span>
+                    </label>
+                  );
+                })
               )}
             </div>
-            {tersedia.length > MAX_TAMPIL && (
-              <p className="mt-2 text-xs text-gray-500">
-                Menampilkan {MAX_TAMPIL} dari {tersedia.length} peserta. Gunakan pencarian untuk mempersempit.
+            <div className="space-y-1 px-6 pt-2">
+              {tersedia.length > MAX_TAMPIL && (
+                <p className="text-xs text-fg-subtle">
+                  Menampilkan {MAX_TAMPIL} dari {tersedia.length} peserta. Gunakan pencarian untuk mempersempit.
+                </p>
+              )}
+              {pindahCount > 0 && (
+                <p className="text-xs font-medium text-warning">
+                  {pindahCount} peserta terpilih akan dipindahkan dari {pindahLabel.toLowerCase()} lamanya.
+                </p>
+              )}
+            </div>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-line px-6 py-4">
+              <p className="text-[13px] text-fg-muted">
+                <span className="font-mono font-bold text-fg">{selectedIds.length}</span> dipilih
               </p>
-            )}
-            {pindahCount > 0 && (
-              <p className="mt-2 text-xs text-amber-700">
-                {pindahCount} peserta terpilih akan dipindahkan dari {pindahLabel.toLowerCase()} lamanya.
-              </p>
-            )}
-            <div className="mt-4 flex items-center justify-between">
-              <p className="text-sm text-gray-600">{selectedIds.length} dipilih</p>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={closePicker}
-                  disabled={isAssigning}
-                  className="rounded-lg border px-4 py-2 text-sm font-semibold hover:bg-gray-100"
-                >
+              <div className="ml-auto flex gap-2">
+                <Button variant="secondary" onClick={closePicker} disabled={isAssigning}>
                   Batal
-                </button>
-                <button
-                  type="button"
-                  onClick={handleAssign}
-                  disabled={isAssigning || selectedIds.length === 0}
-                  className="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-60"
-                >
-                  {isAssigning ? "Menyimpan..." : "Tambahkan"}
-                </button>
+                </Button>
+                <Button onClick={handleAssign} loading={isAssigning} disabled={selectedIds.length === 0}>
+                  {isAssigning ? "Menyimpan…" : "Tambahkan"}
+                </Button>
               </div>
             </div>
           </div>
-        </div>
+        </ModalShell>
       )}
     </div>
   );

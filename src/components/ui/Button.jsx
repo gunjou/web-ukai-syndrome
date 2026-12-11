@@ -36,14 +36,17 @@ export function Button({ variant = "primary", size = "md", loading = false, icon
 }
 
 // Tombol ikon: label wajib (dibaca screen reader & muncul sebagai tooltip).
-export function IconButton({ label, tone = "default", children, className, type = "button", ...props }) {
+// size="md" = 40px bulat, sejajar kontrol toolbar; default "sm" (32px) untuk aksi baris tabel.
+export function IconButton({ label, tone = "default", size = "sm", children, className, type = "button", ...props }) {
   return (
     <button
       type={type}
       aria-label={label}
       title={label}
       className={cn(
-        "inline-grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-line bg-white text-fg-muted transition-colors disabled:opacity-50",
+        "inline-grid shrink-0 place-items-center border",
+        size === "md" ? "h-10 w-10 rounded-full" : "h-8 w-8 rounded-lg",
+        "border-line bg-white text-fg-muted transition-colors disabled:opacity-50",
         tone === "danger" ? "hover:border-danger/30 hover:bg-danger-50 hover:text-danger" : "hover:bg-surface hover:text-fg",
         className
       )}

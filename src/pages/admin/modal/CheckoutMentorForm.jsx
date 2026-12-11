@@ -1,7 +1,9 @@
 import { useState } from "react";
-import { AiOutlineInfoCircle } from "react-icons/ai";
-import { toast } from "react-toastify";
+import { FiLogOut, FiInfo } from "react-icons/fi";
+import { FormHeader, Field, Input, Alert, Button, FormFooter } from "../../../components/ui";
+import { toast } from "../../../components/ui/Notify";
 import Api from "../../../utils/Api";
+import { getTargetLabel, getTargetName } from "../jadwal/jadwalTarget.js";
 
 // "2026-10-01 19:05:00" / ISO -> "19:05" (jam lokal)
 const getJamDariDatetime = (datetime) => {
@@ -29,6 +31,14 @@ const formatTanggal = (tanggal) => {
 };
 
 const formatTime = (time) => (time ? time.slice(0, 5) : "-");
+
+const Baris = ({ label, children, className = "text-fg" }) => (
+  <div className="flex justify-between gap-4 py-1.5">
+    <dt className="text-fg-muted">{label}</dt>
+    <dd className={`text-right font-semibold ${className}`}>{children}</dd>
+  </div>
+);
+
 
 const CheckoutMentorForm = ({ absensi, onClose, onSuccess }) => {
   const jamCheckIn = getJamDariDatetime(absensi.check_in_at);
@@ -76,89 +86,45 @@ const CheckoutMentorForm = ({ absensi, onClose, onSuccess }) => {
 
   return (
     <form onSubmit={handleSubmit}>
-      <h2 className="text-lg font-bold text-gray-800">Check-out Mentor</h2>
-      <p className="text-xs text-gray-500 mb-4">
-        Isi jam check-out untuk mentor yang lupa melakukan check-out.
-      </p>
-
-      {/* INFO JADWAL */}
-      <div className="rounded-xl border bg-gray-50 px-4 py-3 mb-4 text-xs space-y-1.5">
-        <div className="flex justify-between gap-4">
-          <span className="text-gray-500">Kelas</span>
-          <span className="font-semibold text-gray-800 text-right">
-            {absensi.nama_kelas || "-"}
-          </span>
-        </div>
-        <div className="flex justify-between gap-4">
-          <span className="text-gray-500">Mentor</span>
-          <span className="font-semibold text-gray-800 text-right">
-            {absensi.nickname_mentor || absensi.nama_mentor || "-"}
-          </span>
-        </div>
-        <div className="flex justify-between gap-4">
-          <span className="text-gray-500">Tanggal</span>
-          <span className="font-semibold text-gray-800 text-right">
-            {formatTanggal(absensi.tanggal)}
-          </span>
-        </div>
-        <div className="flex justify-between gap-4">
-          <span className="text-gray-500">Jadwal</span>
-          <span className="font-semibold text-gray-800 text-right">
-            {formatTime(absensi.waktu_mulai)} -{" "}
-            {formatTime(absensi.waktu_selesai)}
-          </span>
-        </div>
-        <div className="flex justify-between gap-4">
-          <span className="text-gray-500">Check-in</span>
-          <span className="font-semibold text-green-700 text-right">
-            {jamCheckIn || "-"}
-          </span>
-        </div>
-      </div>
-
-      {/* INPUT JAM CHECK-OUT */}
-      <label className="block text-xs font-bold text-gray-600 mb-1">
-        Jam Check-out
-      </label>
-      <input
-        type="time"
-        value={waktuCheckOut}
-        onChange={(e) => setWaktuCheckOut(e.target.value)}
-        disabled={isSubmitting}
-        className="border rounded-lg px-4 py-2 w-full text-sm focus:ring-2 focus:ring-red-500 outline-none transition-all disabled:bg-gray-100"
+      <FormHeader
+        icon={<FiLogOut />}
+        eyebrow="Absensi mentor"
+        title="Check-out mentor"
+        description="Isi jam check-out untuk mentor yang lupa melakukan check-out."
       />
 
-      <div className="flex items-start gap-1.5 mt-2 text-[10px] text-gray-500">
-        <AiOutlineInfoCircle className="mt-0.5 shrink-0" />
-        <span>
-          Tanggal check-out mengikuti tanggal check-in. Durasi yang dibayar
-          maksimal sesuai durasi jadwal.
-        </span>
-      </div>
+      <dl className="mb-5 divide-y divide-line rounded-xl border border-line bg-surface/60 px-4 py-1 text-[13px]">
+        <Baris label={getTargetLabel([absensi])}>{getTargetName(absensi)}</Baris>
+        <Baris label="Mentor">{absensi.nickname_mentor || absensi.nama_mentor || "-"}</Baris>
+        <Baris label="Tanggal">{formatTanggal(absensi.tanggal)}</Baris>
+        <Baris label="Jadwal" className="font-mono tabular-nums text-fg">
+          {formatTime(absensi.waktu_mulai)}–{formatTime(absensi.waktu_selesai)}
+        </Baris>
+        <Baris label="Check-in" className="font-mono tabular-nums text-success">{jamCheckIn || "-"}</Baris>
+      </dl>
+
+      <Field label="Jam check-out" htmlFor="jam-checkout" required>
+        <Input id="jam-checkout" type="time" value={waktuCheckOut} onChange={(e) => setWaktuCheckOut(e.target.value)} disabled={isSubmitting} className="font-mono" />
+      </Field>
+      <p className="mt-2 flex items-start gap-1.5 text-xs text-fg-subtle">
+        <FiInfo className="mt-0.5 shrink-0" />
+        Tanggal check-out mengikuti tanggal check-in. Durasi yang dibayar maksimal sesuai durasi jadwal.
+      </p>
 
       {errorMsg && (
-        <p className="mt-3 px-3 py-2 rounded-lg bg-red-50 text-xs text-red-600">
-          {errorMsg}
-        </p>
+        <div className="mt-4">
+          <Alert tone="danger" title={errorMsg} />
+        </div>
       )}
 
-      <div className="flex justify-end gap-2 mt-6">
-        <button
-          type="button"
-          onClick={onClose}
-          disabled={isSubmitting}
-          className="px-4 py-2 rounded-xl text-sm font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 transition"
-        >
+      <FormFooter>
+        <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
           Batal
-        </button>
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="px-5 py-2 rounded-xl text-sm font-bold text-white bg-orange-500 hover:bg-orange-600 disabled:bg-gray-300 disabled:cursor-not-allowed shadow-md transition"
-        >
-          {isSubmitting ? "Menyimpan..." : "Simpan Check-out"}
-        </button>
-      </div>
+        </Button>
+        <Button type="submit" icon={<FiLogOut />} loading={isSubmitting}>
+          {isSubmitting ? "Menyimpan…" : "Simpan check-out"}
+        </Button>
+      </FormFooter>
     </form>
   );
 };

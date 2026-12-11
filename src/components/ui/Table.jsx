@@ -1,5 +1,5 @@
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
-import { LoadingState, EmptyState, Alert } from "./Feedback";
+import { EmptyState, Alert, Skeleton, skeletonWidth } from "./Feedback";
 import { Select } from "./Form";
 
 const cn = (...c) => c.filter(Boolean).join(" ");
@@ -28,7 +28,7 @@ export function Th({ children, align = "left", className, onSort, sorted, ...pro
       {...props}
     >
       {children}
-      {onSort && <span className={cn("ml-1 text-[10px]", sorted ? "text-brand" : "text-fg-subtle/50")}>{sorted === "desc" ? "▼" : "▲"}</span>}
+      {onSort && <span className={cn("ml-1 text-[10px]", sorted ? "text-accent-dark" : "text-fg-subtle/50")}>{sorted === "desc" ? "▼" : "▲"}</span>}
     </th>
   );
 }
@@ -117,15 +117,93 @@ export function Pagination({ page, totalPages, total, limit, onPageChange, onLim
 // Kolom aksi menempel di kanan saat tabel digeser horizontal (selalu bisa diklik).
 const STICKY_END = "sticky right-0 shadow-[-8px_0_12px_-10px_rgba(31,26,26,.25)]";
 
+// ===== Skeleton tabel & kartu =====
+// columns: kolom DataTable (header asli ikut tampil) atau angka jumlah kolom. Kolom "no" & "aksi" punya bentuk khusus.
+export function TableSkeleton({ columns = 5, rows = 8, maxHeight, fill, minWidth }) {
+  const cols = typeof columns === "number" ? Array.from({ length: columns }, (_, i) => ({ key: i })) : columns;
+  return (
+    <div role="status" aria-label="Memuat data" className={cn(fill && "flex min-h-0 flex-1 flex-col")}>
+      <Table fill={fill} maxHeight={maxHeight} style={minWidth ? { minWidth } : undefined}>
+        <thead>
+          <tr>
+            {cols.map((c, ci) => (
+              <Th key={c.key ?? ci} align={c.align || (c.numeric ? "right" : "left")}>
+                {c.header ?? <Skeleton className="h-3 w-16" />}
+              </Th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {Array.from({ length: rows }, (_, r) => (
+            <tr key={r} style={{ opacity: 1 - r * (0.6 / rows) }}>
+              {cols.map((c, ci) => (
+                <Td key={c.key ?? ci}>
+                  {c.key === "aksi" ? (
+                    <div className="flex justify-end gap-1.5">
+                      <Skeleton className="h-8 w-8 rounded-lg" />
+                      <Skeleton className="h-8 w-8 rounded-lg" />
+                    </div>
+                  ) : c.key === "no" ? (
+                    <Skeleton className="h-3.5 w-5" />
+                  ) : (
+                    <Skeleton className={cn("h-3.5", skeletonWidth(r + ci * 2), (c.align === "center" || c.numeric) && "ml-auto mr-auto max-w-[3rem]")} />
+                  )}
+                </Td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+    </div>
+  );
+}
+
+// Versi kartu (layar < lg), bentuknya sama dengan kartu DataTable.
+export function CardSkeleton({ rows = 6, details = 3 }) {
+  return (
+    <ul role="status" aria-label="Memuat data" className="grid min-h-0 flex-1 grid-cols-1 content-start gap-2.5 overflow-hidden bg-surface/60 p-3 md:grid-cols-2">
+      {Array.from({ length: rows }, (_, r) => (
+        <li key={r} className="rounded-xl border border-line bg-white p-3.5">
+          <div className="flex items-start gap-3">
+            <div className="flex-1 space-y-2">
+              <Skeleton className="h-2.5 w-6" />
+              <Skeleton className={cn("h-4", skeletonWidth(r))} />
+            </div>
+            <Skeleton className="h-8 w-16 rounded-lg" />
+          </div>
+          <div className="mt-3 space-y-2 border-t border-[#f1eeeb] pt-3">
+            {Array.from({ length: details }, (_, d) => (
+              <div key={d} className="flex justify-between gap-4">
+                <Skeleton className="h-3 w-16" />
+                <Skeleton className={cn("h-3", d % 2 ? "w-20" : "w-28")} />
+              </div>
+            ))}
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 // ===== DataTable: satu pola tabel untuk semua halaman daftar =====
 // columns: [{ key, header, sortable, align, numeric, nowrap, muted, className, render(row, i),
 //             primary (judul kartu di mobile; default kolom ke-2), mobile: false (sembunyikan di kartu mobile) }]
 // Kolom "aksi" otomatis jadi tombol di pojok kartu. < lg (1024px: HP & tablet tegak) tampil kartu (2 kolom di tablet), ≥ lg tabel.
-// Status: loading → LoadingState, error → Alert, rows kosong → EmptyState. pagination: props <Pagination>.
+// Status: loading → skeleton (kartu < lg, tabel ≥ lg, header asli), error → Alert, rows kosong → EmptyState. pagination: props <Pagination>.
 export function DataTable({
-  columns, rows, rowKey = (r, i) => i, loading, error, empty = {}, sort, onSort, pagination, minWidth = 720,
+  columns, rows, rowKey = (r, i) => i, loading, error, empty = {}, sort, onSort, pagination, minWidth = 720, rowClassName,
 }) {
-  if (loading) return <LoadingState />;
+  if (loading)
+    return (
+      <>
+        <div className="flex min-h-0 flex-1 flex-col lg:hidden">
+          <CardSkeleton details={Math.min(4, Math.max(1, columns.filter((c) => c.key !== "no" && c.key !== "aksi" && c.mobile !== false).length - 1))} />
+        </div>
+        <div className="hidden min-h-0 flex-1 flex-col lg:flex">
+          <TableSkeleton columns={columns} rows={10} fill minWidth={minWidth} />
+        </div>
+      </>
+    );
   if (error)
     return (
       <div className="p-4">
@@ -144,9 +222,9 @@ export function DataTable({
       ) : (
         <>
           {/* HP & tablet tegak: kartu */}
-          <ul className="grid min-h-0 flex-1 content-start gap-2.5 overflow-y-auto overscroll-contain bg-surface/60 p-3 md:grid-cols-2 lg:hidden">
+          <ul className="grid min-h-0 flex-1 grid-cols-1 content-start gap-2.5 overflow-y-auto overscroll-contain bg-surface/60 p-3 md:grid-cols-2 lg:hidden">
             {rows.map((row, i) => (
-              <li key={rowKey(row, i)} className="rounded-xl border border-line bg-white p-3.5">
+              <li key={rowKey(row, i)} className={cn("rounded-xl border border-line bg-white p-3.5", rowClassName?.(row))}>
                 <div className="flex items-start gap-3">
                   <div className="min-w-0 flex-1">
                     {no && <p className="text-[11px] tabular-nums text-fg-subtle">#{cell(no, row, i)}</p>}
@@ -189,7 +267,7 @@ export function DataTable({
               </thead>
               <tbody>
                 {rows.map((row, i) => (
-                  <Tr key={rowKey(row, i)}>
+                  <Tr key={rowKey(row, i)} className={rowClassName?.(row)}>
                     {columns.map((c) => (
                       <Td
                         key={c.key}

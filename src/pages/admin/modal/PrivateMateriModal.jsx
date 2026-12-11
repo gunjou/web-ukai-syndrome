@@ -1,19 +1,13 @@
 import { useEffect, useState } from "react";
-import {
-  AiOutlinePlayCircle,
-  AiOutlineFile,
-  AiOutlinePlus,
-  AiOutlineClose,
-} from "react-icons/ai";
-import { BsTrash3 } from "react-icons/bs";
+import { FiPlayCircle, FiFile, FiPlus, FiX, FiEdit2, FiTrash2, FiFileText } from "react-icons/fi";
+import { FormHeader, DataTable, Button, IconButton, Badge } from "../../../components/ui";
 import Api from "../../../utils/Api";
-import { toast } from "react-toastify";
+import { toast } from "../../../components/ui/Notify";
 import { ConfirmToast } from "./ConfirmToast.jsx";
 import { isR2, openVideoPreview } from "../components/VideoR2Panel.jsx";
 
 import TambahMateriPrivateForm from "./TambahMateriPrivateForm.jsx";
 import EditMateriPrivateForm from "./EditMateriPrivateForm.jsx";
-import { LuPencil } from "react-icons/lu";
 
 // idMentorship di sini adalah idTarget yang dipassing dari luar
 const PrivateMateriModal = ({
@@ -59,28 +53,89 @@ const PrivateMateriModal = ({
     });
   };
 
-  return (
-    <div className="relative">
-      <div className="flex justify-between items-center mb-4">
-        <div>
-          <h2 className="text-lg font-bold text-gray-800">
-            Daftar Materi Private
-          </h2>
-          <p className="text-xs text-gray-500">
-            Mentorship:{" "}
-            <span className="font-semibold text-red-600">{namaTarget}</span>
-          </p>
+  const columns = [
+    { key: "no", header: "No", numeric: true, muted: true, render: (_, i) => i + 1 },
+    { key: "judul", header: "Judul Materi", className: "font-semibold" },
+    {
+      key: "tipe_materi",
+      header: "Tipe",
+      render: (m) => (
+        <Badge tone={m.tipe_materi === "video" ? "brand" : "info"} className="capitalize">
+          {m.tipe_materi}
+        </Badge>
+      ),
+    },
+    {
+      key: "visibility",
+      header: "Status",
+      render: (m) => (
+        <Badge tone={m.visibility === "open" ? "success" : "warning"} className="capitalize">
+          {m.visibility}
+        </Badge>
+      ),
+    },
+    {
+      key: "preview",
+      header: "Preview",
+      render: (materi) => (
+        <a
+          href={materi.url_file}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={(e) => {
+            if (!isR2(materi.url_file)) return;
+            e.preventDefault();
+            openVideoPreview("private", materi.id_materi_private, materi.url_file);
+          }}
+          className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-white px-3 py-1 text-[13px] font-semibold text-fg transition-colors hover:border-accent hover:bg-accent-50"
+        >
+          {materi.tipe_materi === "video" ? <FiPlayCircle size={14} /> : <FiFile size={14} />}
+          Buka file
+        </a>
+      ),
+    },
+    {
+      key: "aksi",
+      header: "Aksi",
+      align: "right",
+      render: (materi) => (
+        <div className="inline-flex gap-1.5">
+          <IconButton
+            label="Edit materi"
+            onClick={() => {
+              setEditMateri(materi);
+              setShowAddForm(false); // Tutup tambah jika buka edit
+            }}
+          >
+            <FiEdit2 />
+          </IconButton>
+          <IconButton label="Hapus materi" tone="danger" onClick={() => handleDeleteMateri(materi.id_materi_private)}>
+            <FiTrash2 />
+          </IconButton>
         </div>
-        <button
+      ),
+    },
+  ];
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-start justify-between gap-3 pr-8">
+        <FormHeader
+          icon={<FiFileText size={22} />}
+          eyebrow="Materi private"
+          title={namaTarget}
+          description={loading ? "Memuat materi…" : `${materiData.length} materi`}
+        />
+        <Button
+          variant={showAddForm ? "secondary" : "primary"}
+          icon={showAddForm ? <FiX /> : <FiPlus />}
           onClick={() => {
             setShowAddForm(!showAddForm);
             setEditMateri(null); // Tutup edit jika buka tambah
           }}
-          className={`${showAddForm ? "bg-gray-500" : "bg-yellow-500 hover:bg-yellow-600"} text-white px-4 py-1.5 rounded-xl flex items-center gap-2 text-xs font-bold shadow-md transition-all`}
         >
-          {showAddForm ? <AiOutlineClose /> : <AiOutlinePlus />}
-          {showAddForm ? "Tutup Form" : "Tambah Materi"}
-        </button>
+          {showAddForm ? "Tutup form" : "Tambah materi"}
+        </Button>
       </div>
 
       {/* FORM TAMBAH */}
@@ -107,102 +162,16 @@ const PrivateMateriModal = ({
         />
       )}
 
-      {loading ? (
-        <div className="flex flex-col items-center justify-center py-12">
-          <div className="w-8 h-8 border-4 border-red-500 border-dashed rounded-full animate-spin"></div>
-        </div>
-      ) : materiData.length === 0 ? (
-        <div className="py-12 text-center text-gray-500 bg-gray-50 rounded-xl border-2 border-dashed italic">
-          Belum ada materi yang diunggah untuk mentorship ini.
-        </div>
-      ) : (
-        <div className="overflow-x-auto max-h-[400px] border rounded-xl shadow-sm">
-          <table className="w-full border-collapse text-xs">
-            <thead className="bg-gray-50 sticky top-0 z-10 border-b">
-              <tr className="text-gray-600">
-                <th className="px-3 py-3 text-center w-12">No</th>
-                <th className="px-3 py-3 text-left">Judul Materi</th>
-                <th className="px-3 py-3 text-center">Tipe</th>
-                <th className="px-3 py-3 text-center">Status</th>
-                <th className="px-3 py-3 text-center">Preview</th>
-                <th className="px-3 py-3 text-center">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100 bg-white">
-              {materiData.map((materi, index) => (
-                <tr
-                  key={index}
-                  className="hover:bg-blue-50/30 transition-colors"
-                >
-                  <td className="px-3 py-3 text-center text-gray-400">
-                    {index + 1}
-                  </td>
-                  <td className="px-3 py-3 font-semibold text-gray-800">
-                    {materi.judul}
-                  </td>
-                  <td className="px-3 py-3 text-center capitalize">
-                    <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-bold ${materi.tipe_materi === "video" ? "bg-red-100 text-red-600" : "bg-blue-100 text-blue-600"}`}
-                    >
-                      {materi.tipe_materi}
-                    </span>
-                  </td>
-                  <td className="px-3 py-3 text-center">
-                    <span
-                      className={`font-bold uppercase text-[10px] ${materi.visibility === "open" ? "text-green-600" : "text-yellow-600"}`}
-                    >
-                      {materi.visibility}
-                    </span>
-                  </td>
-                  <td className="px-3 py-3 text-center">
-                    <a
-                      href={materi.url_file}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={(e) => {
-                        if (!isR2(materi.url_file)) return;
-                        e.preventDefault();
-                        openVideoPreview("private", materi.id_materi_private, materi.url_file);
-                      }}
-                      className="inline-flex items-center gap-1 bg-gray-800 text-white px-3 py-1 rounded-full hover:bg-black transition-all text-[10px] font-bold"
-                    >
-                      {materi.tipe_materi === "video" ? (
-                        <AiOutlinePlayCircle />
-                      ) : (
-                        <AiOutlineFile />
-                      )}
-                      Buka File
-                    </a>
-                  </td>
-                  <td className="px-3 py-3 text-center">
-                    <div className="flex justify-center gap-1">
-                      {/* TOMBOL EDIT */}
-                      <button
-                        onClick={() => {
-                          setEditMateri(materi);
-                          setShowAddForm(false); // Tutup tambah jika buka edit
-                        }}
-                        className="p-1.5 rounded-lg bg-blue-100 text-blue-600 hover:bg-blue-600 hover:text-white transition-all"
-                      >
-                        <LuPencil size={14} />
-                      </button>
-                      {/* TOMBOL DELETE */}
-                      <button
-                        onClick={() =>
-                          handleDeleteMateri(materi.id_materi_private)
-                        }
-                        className="p-1.5 rounded-lg bg-red-100 text-red-600 hover:bg-red-600 hover:text-white transition-all"
-                      >
-                        <BsTrash3 size={14} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <div className="-mx-6 -mb-6 flex h-[55vh] flex-col overflow-hidden border-t border-line">
+        <DataTable
+          columns={columns}
+          rows={materiData}
+          rowKey={(m, i) => m.id_materi_private || i}
+          loading={loading}
+          empty={{ title: "Belum ada materi", description: "Belum ada materi yang diunggah untuk mentorship ini." }}
+          minWidth={680}
+        />
+      </div>
     </div>
   );
 };

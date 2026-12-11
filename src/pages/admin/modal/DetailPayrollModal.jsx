@@ -1,19 +1,33 @@
 import { useEffect, useState } from "react";
-import { AiOutlineWarning, AiOutlineDownload } from "react-icons/ai";
-import { toast } from "react-toastify";
+import { FiDownload, FiFileText } from "react-icons/fi";
+import {
+  Modal,
+  Button,
+  Input,
+  Badge,
+  Alert,
+  StatCard,
+  EmptyState,
+  Skeleton,
+  SkeletonText,
+  Table,
+  Th,
+  Td,
+  Tr,
+  toast,
+} from "../../../components/ui";
 import Api from "../../../utils/Api.jsx";
 import {
   formatRupiah,
   formatWaktu,
   formatJam,
-  formatTanggal,
   getStatusSesi,
   downloadBlobResponse,
   getPesanErrorBlob,
   STATUS_SESI,
 } from "../../../utils/formatPayroll.js";
 
-const DetailPayrollModal = ({ idMentor, bulanAwal }) => {
+const DetailPayrollModal = ({ open, onClose, idMentor, namaMentor, bulanAwal }) => {
   const [bulan, setBulan] = useState(bulanAwal || "");
   const [detail, setDetail] = useState(null);
   const [meta, setMeta] = useState(null);
@@ -49,9 +63,10 @@ const DetailPayrollModal = ({ idMentor, bulanAwal }) => {
   };
 
   useEffect(() => {
+    if (!open) return;
     fetchDetail();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [idMentor, bulan]);
+  }, [open, idMentor, bulan]);
 
   const handleDownloadSlip = async () => {
     setIsDownloading(true);
@@ -87,266 +102,195 @@ const DetailPayrollModal = ({ idMentor, bulanAwal }) => {
   const ringkasan = detail?.ringkasan;
   const rincian = detail?.rincian || [];
 
+  const targetBadge = (type) =>
+    type === "KELOMPOK"
+      ? ["warning", "KELOMPOK"]
+      : type?.startsWith("BOOSTER")
+        ? ["accent", type === "BOOSTER_KELOMPOK" ? "KEL. BOOSTER" : type]
+        : ["info", type];
+
   const renderKelas = (sesi) => (
-    <div className="flex flex-col gap-1.5">
-      {sesi.kelas.map((kelas) => (
-        <div key={kelas.id_jadwal} className="flex flex-col">
-          <div className="flex items-center gap-1.5">
-            <span
-              className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${kelas.target_type === "KELOMPOK" ? "bg-purple-100 text-purple-600" : kelas.target_type?.startsWith("BOOSTER") ? "bg-orange-100 text-orange-600" : "bg-blue-100 text-blue-600"}`}
-            >
-              {kelas.target_type === "BOOSTER_KELOMPOK" ? "KEL. BOOSTER" : kelas.target_type}
-            </span>
-            <span className="font-semibold text-gray-800">
-              {kelas.nama_kelas ??
-                kelas.nama_kelompok ??
-                kelas.nama_booster_kelompok ??
-                kelas.nama_booster}
-            </span>
-            {!kelas.check_in_at && sesi.check_in_at && (
-              <span className="text-[9px] italic text-gray-400">
-                (tidak absen)
+    <div className="flex flex-col gap-2">
+      {sesi.kelas.map((kelas) => {
+        const [tone, label] = targetBadge(kelas.target_type);
+        return (
+          <div key={kelas.id_jadwal} className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Badge tone={tone} className="!px-2 !text-[10px]">{label}</Badge>
+              <span className="font-semibold text-fg">
+                {kelas.nama_kelas ?? kelas.nama_kelompok ?? kelas.nama_booster_kelompok ?? kelas.nama_booster}
               </span>
-            )}
+              {!kelas.check_in_at && sesi.check_in_at && (
+                <span className="text-[11px] text-fg-subtle">(tidak absen)</span>
+              )}
+            </div>
+            {kelas.topik && <p className="mt-0.5 text-xs text-fg-muted">{kelas.topik}</p>}
           </div>
-          {kelas.topik && (
-            <span className="text-[10px] text-gray-500">{kelas.topik}</span>
-          )}
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 
-  const renderRincianRows = () =>
-    rincian.map((sesi, index) => {
-      const status = getStatusSesi(sesi.status_sesi);
+  const dateParts = (tanggal) => {
+    if (!tanggal) return ["-", ""];
+    const [y, m, d] = tanggal.split("-").map(Number);
+    const dt = new Date(y, m - 1, d);
+    return [
+      dt.toLocaleDateString("id-ID", { weekday: "short" }),
+      d,
+      dt.toLocaleDateString("id-ID", { month: "short" }),
+    ];
+  };
 
-      return (
-        <tr
-          key={sesi.id_sesi}
-          className="hover:bg-blue-50/30 transition-colors align-top"
-        >
-          <td className="px-3 py-3 text-center text-gray-400">{index + 1}</td>
-
-          {/* Tanggal & Jam Jadwal */}
-          <td className="px-3 py-3 whitespace-nowrap">
-            <div className="flex flex-col">
-              <span className="font-semibold text-gray-800">
-                {formatTanggal(sesi.tanggal)}
-              </span>
-              <span className="text-[10px] text-gray-500">
-                {formatWaktu(sesi.waktu_mulai)} -{" "}
-                {formatWaktu(sesi.waktu_selesai)}
-              </span>
-              <span className="text-[10px] font-bold text-gray-400 uppercase mt-0.5">
-                {sesi.type_pertemuan.split(",").join(" / ")}
-              </span>
-            </div>
-          </td>
-
-          <td className="px-3 py-3">{renderKelas(sesi)}</td>
-
-          {/* Check-in / Check-out */}
-          <td className="px-3 py-3 text-center whitespace-nowrap">
-            <div className="flex flex-col">
-              <span className="text-gray-800">
-                <span className="text-[10px] text-gray-400">In </span>
-                {formatJam(sesi.check_in_at)}
-              </span>
-              <span className="text-gray-800">
-                <span className="text-[10px] text-gray-400">Out </span>
-                {formatJam(sesi.check_out_at)}
-              </span>
-            </div>
-          </td>
-
-          {/* Durasi */}
-          <td className="px-3 py-3 text-center whitespace-nowrap">
-            <div className="flex flex-col">
-              <span className="font-semibold text-gray-800">
-                {sesi.durasi_dibayar_label}
-              </span>
-              <span className="text-[10px] text-gray-500">
-                Jadwal {sesi.durasi_jadwal_menit} mnt
-                {sesi.durasi_aktual_menit !== null &&
-                  ` · Aktual ${sesi.durasi_aktual_menit} mnt`}
-              </span>
-            </div>
-          </td>
-
-          <td className="px-3 py-3 text-right font-bold text-gray-800 whitespace-nowrap">
-            {formatRupiah(sesi.honor)}
-          </td>
-
-          <td className="px-3 py-3 text-center">
-            <span
-              className={`px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${status.className}`}
-            >
-              {status.label}
-            </span>
-          </td>
-        </tr>
-      );
-    });
+  const loadingBody = (
+    <div className="space-y-4" role="status" aria-label="Memuat rincian">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="rounded-2xl border border-line p-4">
+            <Skeleton className="h-3 w-16" />
+            <Skeleton className="mt-3 h-6 w-24" />
+          </div>
+        ))}
+      </div>
+      <SkeletonText lines={6} />
+    </div>
+  );
 
   return (
-    <div className="relative">
-      {/* HEADER */}
-      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3 mb-4 pr-8">
-        <div>
-          <h2 className="text-lg font-bold text-gray-800">
-            Rincian Payroll Mentor
-          </h2>
-          {mentor && (
-            <p className="text-xs text-gray-500">
-              <span className="font-semibold text-red-600">
-                {mentor.nama_mentor}
-              </span>
-              {mentor.email && ` · ${mentor.email}`}
-            </p>
-          )}
-          {meta?.nama_bulan && (
-            <p className="text-[11px] font-bold text-gray-400">
-              Periode {meta.nama_bulan}
-            </p>
-          )}
-        </div>
-        <div className="flex items-center gap-2">
-          <input
-            type="month"
-            value={bulanAktif}
-            onChange={(e) => setBulan(e.target.value)}
-            className="border rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-red-500 outline-none transition-all"
-          />
-          <button
-            onClick={handleDownloadSlip}
-            disabled={loading || isDownloading || !ringkasan?.jumlah_sesi}
-            className="bg-green-600 hover:bg-green-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white px-4 py-1.5 rounded-xl flex items-center gap-2 text-xs font-bold shadow-md transition-all whitespace-nowrap"
-          >
-            {isDownloading ? (
-              <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-            ) : (
-              <AiOutlineDownload size={14} />
-            )}
-            {isDownloading ? "Mengunduh..." : "Download Slip"}
-          </button>
-        </div>
-      </div>
-
-      {loading ? (
-        <div className="flex flex-col items-center justify-center py-12">
-          <div className="w-8 h-8 border-4 border-red-500 border-dashed rounded-full animate-spin"></div>
-        </div>
-      ) : error ? (
-        <div className="py-12 text-center text-red-500 bg-red-50 rounded-xl border-2 border-dashed">
-          {error}
-        </div>
-      ) : (
+    <Modal
+      open={open}
+      onClose={onClose}
+      size="2xl"
+      icon={<FiFileText />}
+      eyebrow={meta?.nama_bulan ? `Payroll mentor · ${meta.nama_bulan}` : "Payroll mentor"}
+      title={mentor?.nama_mentor || namaMentor || "Rincian Payroll"}
+      description={mentor?.email || "Rincian sesi, jam, dan honor mentor."}
+      footer={
         <>
-          {/* RINGKASAN */}
-          {ringkasan && (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">
-              <div className="rounded-xl border bg-gray-50 px-4 py-3">
-                <p className="text-[10px] font-bold uppercase text-gray-400 tracking-wider">
-                  Sesi
-                </p>
-                <p className="text-lg font-bold text-gray-800">
-                  {ringkasan.jumlah_sesi}
-                  <span className="text-xs font-semibold text-gray-500">
-                    {" "}
-                    / {ringkasan.jumlah_kelas} kelas
-                  </span>
-                </p>
-              </div>
-              <div className="rounded-xl border bg-gray-50 px-4 py-3">
-                <p className="text-[10px] font-bold uppercase text-gray-400 tracking-wider">
-                  Jam Jadwal
-                </p>
-                <p className="text-lg font-bold text-gray-800">
-                  {ringkasan.total_jam_jadwal_label}
-                </p>
-              </div>
-              <div className="rounded-xl border bg-gray-50 px-4 py-3">
-                <p className="text-[10px] font-bold uppercase text-gray-400 tracking-wider">
-                  Jam Dibayar
-                </p>
-                <p className="text-lg font-bold text-gray-800">
-                  {ringkasan.total_jam_dibayar_label}
-                </p>
-              </div>
-              <div className="rounded-xl border border-green-200 bg-green-50 px-4 py-3">
-                <p className="text-[10px] font-bold uppercase text-green-600 tracking-wider">
-                  Honor
-                </p>
-                <p className="text-lg font-bold text-green-700">
-                  {formatRupiah(ringkasan.honor)}
-                </p>
-              </div>
-            </div>
-          )}
-
-          {/* STATUS SESI */}
-          {ringkasan && (
-            <div className="flex flex-wrap gap-2 mb-3">
+          <Button variant="secondary" onClick={onClose}>Tutup</Button>
+          <Button
+            icon={<FiDownload />}
+            onClick={handleDownloadSlip}
+            loading={isDownloading}
+            disabled={loading || !ringkasan?.jumlah_sesi}
+          >
+            {isDownloading ? "Mengunduh…" : "Download Slip"}
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <label className="flex items-center gap-2">
+            <span className="text-[13px] font-semibold text-fg-muted">Periode</span>
+            <Input type="month" value={bulanAktif} onChange={(e) => setBulan(e.target.value)} className="!w-auto" />
+          </label>
+          {ringkasan && !loading && (
+            <div className="flex flex-wrap gap-1.5">
               {STATUS_SESI.map((status) => (
-                <span
-                  key={status.key}
-                  className={`px-3 py-1 rounded-full text-[11px] font-bold ${status.className}`}
-                >
-                  {status.label}: {ringkasan[status.field]}
-                </span>
+                <Badge key={status.key} tone={ringkasan[status.field] > 0 ? status.tone : "neutral"}>
+                  {status.label} <span className="tabular-nums">{ringkasan[status.field]}</span>
+                </Badge>
               ))}
             </div>
           )}
+        </div>
 
-          {/* PERINGATAN BELUM CHECK-OUT */}
-          {ringkasan?.sesi_belum_check_out > 0 && (
-            <div className="flex items-start gap-2 mb-3 px-4 py-2.5 rounded-xl bg-orange-50 border border-orange-200 text-xs text-orange-700">
-              <AiOutlineWarning className="mt-0.5 shrink-0" size={16} />
-              <span>
-                Ada {ringkasan.sesi_belum_check_out} sesi yang belum check-out
-                dan belum dihitung honornya. Lengkapi data absensinya agar masuk
-                ke payroll.
-              </span>
-            </div>
-          )}
+        {loading ? (
+          loadingBody
+        ) : error ? (
+          <Alert tone="danger" title={error} />
+        ) : (
+          <>
+            {ringkasan && (
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-[1fr_1fr_1fr_1.3fr]">
+                <StatCard label="Sesi" value={ringkasan.jumlah_sesi} hint={`${ringkasan.jumlah_kelas} kelas`} />
+                <StatCard label="Jam jadwal" value={ringkasan.total_jam_jadwal_label} />
+                <StatCard label="Jam dibayar" value={ringkasan.total_jam_dibayar_label} />
+                <div className="rounded-2xl border border-[#fde68a] bg-accent-50 p-4">
+                  <p className="text-[12.5px] font-semibold text-accent-dark">Honor</p>
+                  <p className="mt-1 text-2xl font-extrabold tabular-nums text-fg">{formatRupiah(ringkasan.honor)}</p>
+                </div>
+              </div>
+            )}
 
-          {/* RINCIAN SESI */}
-          {rincian.length === 0 ? (
-            <div className="py-12 text-center text-gray-500 bg-gray-50 rounded-xl border-2 border-dashed italic">
-              Mentor ini belum memiliki sesi pada bulan ini.
-            </div>
-          ) : (
-            <div className="overflow-x-auto max-h-[45vh] border rounded-xl shadow-sm">
-              <table className="w-full border-collapse text-xs">
-                <thead className="bg-gray-50 sticky top-0 z-10 border-b">
-                  <tr className="text-gray-600">
-                    <th className="px-3 py-3 text-center w-12">No</th>
-                    <th className="px-3 py-3 text-left">Jadwal</th>
-                    <th className="px-3 py-3 text-left">Kelas / Kelompok</th>
-                    <th className="px-3 py-3 text-center">Absensi</th>
-                    <th className="px-3 py-3 text-center">Durasi Dibayar</th>
-                    <th className="px-3 py-3 text-right">Honor</th>
-                    <th className="px-3 py-3 text-center">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100 bg-white">
-                  {renderRincianRows()}
-                </tbody>
-              </table>
-            </div>
-          )}
+            {ringkasan?.sesi_belum_check_out > 0 && (
+              <Alert tone="warning" title={`${ringkasan.sesi_belum_check_out} sesi belum check-out`}>
+                Honornya belum dihitung. Lengkapi data absensinya agar masuk ke payroll.
+              </Alert>
+            )}
 
-          {rincian.length > 0 && (
-            <p className="mt-2 text-[10px] italic text-gray-400">
-              Honor per sesi bisa selisih beberapa rupiah dari total karena
-              total dihitung dari akumulasi menit. Angka resmi adalah total
-              honor di ringkasan.
-            </p>
-          )}
-        </>
-      )}
-    </div>
+            {rincian.length === 0 ? (
+              <EmptyState title="Belum ada sesi" description="Mentor ini belum memiliki sesi pada bulan ini. Coba pilih periode lain." />
+            ) : (
+              <div className="overflow-hidden rounded-2xl border border-line">
+                <Table maxHeight="46vh" style={{ minWidth: 820 }}>
+                  <thead>
+                    <tr>
+                      <Th className="w-12">No</Th>
+                      <Th>Jadwal</Th>
+                      <Th>Kelas / Kelompok</Th>
+                      <Th>Absensi</Th>
+                      <Th align="right">Durasi Dibayar</Th>
+                      <Th align="right">Honor</Th>
+                      <Th>Status</Th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rincian.map((sesi, index) => {
+                      const status = getStatusSesi(sesi.status_sesi);
+                      const [hari, tanggal, bulanPendek] = dateParts(sesi.tanggal);
+                      return (
+                        <Tr key={sesi.id_sesi} className="align-top">
+                          <Td muted className="align-top tabular-nums">{index + 1}</Td>
+                          <Td className="align-top">
+                            <div className="flex items-center gap-3">
+                              <span className="grid w-11 shrink-0 place-items-center rounded-xl border border-line bg-surface py-1 leading-none">
+                                <span className="text-[10px] font-bold uppercase text-accent-dark">{hari}</span>
+                                <span className="text-base font-extrabold text-fg">{tanggal}</span>
+                                <span className="text-[10px] text-fg-subtle">{bulanPendek}</span>
+                              </span>
+                              <span className="whitespace-nowrap">
+                                <span className="block font-semibold tabular-nums">
+                                  {formatWaktu(sesi.waktu_mulai)}–{formatWaktu(sesi.waktu_selesai)}
+                                </span>
+                                <span className="block text-[11px] font-semibold uppercase text-fg-subtle">
+                                  {sesi.type_pertemuan.split(",").join(" / ")}
+                                </span>
+                              </span>
+                            </div>
+                          </Td>
+                          <Td className="align-top">{renderKelas(sesi)}</Td>
+                          <Td className="align-top whitespace-nowrap tabular-nums">
+                            <span className="block"><span className="text-[11px] text-fg-subtle">In </span>{formatJam(sesi.check_in_at)}</span>
+                            <span className="block"><span className="text-[11px] text-fg-subtle">Out </span>{formatJam(sesi.check_out_at)}</span>
+                          </Td>
+                          <Td numeric className="align-top whitespace-nowrap">
+                            <span className="block font-semibold">{sesi.durasi_dibayar_label}</span>
+                            <span className="block text-[11px] text-fg-subtle">
+                              Jadwal {sesi.durasi_jadwal_menit} mnt
+                              {sesi.durasi_aktual_menit !== null && ` · Aktual ${sesi.durasi_aktual_menit} mnt`}
+                            </span>
+                          </Td>
+                          <Td numeric className="align-top whitespace-nowrap font-bold">{formatRupiah(sesi.honor)}</Td>
+                          <Td className="align-top"><Badge tone={status.tone}>{status.label}</Badge></Td>
+                        </Tr>
+                      );
+                    })}
+                  </tbody>
+                </Table>
+              </div>
+            )}
+
+            {rincian.length > 0 && (
+              <p className="text-xs text-fg-subtle">
+                Honor per sesi bisa selisih beberapa rupiah dari total karena total dihitung dari akumulasi menit. Angka resmi adalah honor di ringkasan.
+              </p>
+            )}
+          </>
+        )}
+      </div>
+    </Modal>
   );
 };
 

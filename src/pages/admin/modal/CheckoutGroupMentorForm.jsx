@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { AiOutlineInfoCircle } from "react-icons/ai";
-import { toast } from "react-toastify";
+import { FiLogOut, FiInfo } from "react-icons/fi";
+import { FormHeader, Field, Input, Alert, Button, FormFooter } from "../../../components/ui";
+import { toast } from "../../../components/ui/Notify";
 import Api from "../../../utils/Api";
 import { getTargetLabel, getTargetName } from "../jadwal/jadwalTarget.js";
 
@@ -36,6 +37,14 @@ const formatTanggal = (tanggal) => {
 };
 
 const formatTime = (time) => (time ? time.slice(0, 5) : "-");
+
+const Baris = ({ label, children, className = "text-fg" }) => (
+  <div className="flex justify-between gap-4 py-1.5">
+    <dt className="text-fg-muted">{label}</dt>
+    <dd className={`text-right font-semibold ${className}`}>{children}</dd>
+  </div>
+);
+
 
 export const getPendingCheckoutClasses = (group) =>
   (Array.isArray(group?.classes) ? group.classes : []).filter(
@@ -100,103 +109,58 @@ const CheckoutGroupMentorForm = ({ group, onClose, onSuccess }) => {
 
   return (
     <form onSubmit={handleSubmit}>
-      <h2 className="text-lg font-bold text-gray-800">Check-out Mentor</h2>
-      <p className="text-xs text-gray-500 mb-4">
-        Check-out sekaligus untuk {pending.length} {label.toLowerCase()} yang
-        belum check-out.
-      </p>
+      <FormHeader
+        icon={<FiLogOut />}
+        eyebrow="Absensi mentor"
+        title="Check-out sekaligus"
+        description={`Untuk ${pending.length} ${label.toLowerCase()} yang belum check-out.`}
+      />
 
-      {/* INFO JADWAL */}
-      <div className="rounded-xl border bg-gray-50 px-4 py-3 mb-4 text-xs space-y-1.5">
-        <div className="flex justify-between gap-4">
-          <span className="text-gray-500">Mentor</span>
-          <span className="font-semibold text-gray-800 text-right">
-            {group.nickname_mentor || group.nama_mentor || "-"}
-          </span>
-        </div>
-        <div className="flex justify-between gap-4">
-          <span className="text-gray-500">Tanggal</span>
-          <span className="font-semibold text-gray-800 text-right">
-            {formatTanggal(group.tanggal)}
-          </span>
-        </div>
-        <div className="flex justify-between gap-4">
-          <span className="text-gray-500">Jadwal</span>
-          <span className="font-semibold text-gray-800 text-right">
-            {formatTime(group.waktu_mulai)} - {formatTime(group.waktu_selesai)}
-          </span>
-        </div>
-      </div>
+      <dl className="mb-4 divide-y divide-line rounded-xl border border-line bg-surface/60 px-4 py-1 text-[13px]">
+        <Baris label="Mentor">{group.nickname_mentor || group.nama_mentor || "-"}</Baris>
+        <Baris label="Tanggal">{formatTanggal(group.tanggal)}</Baris>
+        <Baris label="Jadwal" className="font-mono tabular-nums text-fg">
+          {formatTime(group.waktu_mulai)}–{formatTime(group.waktu_selesai)}
+        </Baris>
+      </dl>
 
-      {/* DAFTAR KELAS YANG AKAN DI-CHECK-OUT */}
-      <div className="rounded-xl border mb-4 text-xs overflow-hidden">
-        <div className="flex justify-between gap-4 bg-gray-100 px-4 py-2 font-bold text-gray-600">
+      <div className="mb-5 overflow-hidden rounded-xl border border-line text-[13px]">
+        <div className="flex justify-between gap-4 border-b border-line bg-surface px-4 py-2 text-[11px] font-semibold uppercase tracking-wide text-fg-muted">
           <span>{label}</span>
           <span>Check-in</span>
         </div>
-        <div className="max-h-40 overflow-y-auto divide-y">
+        <ul className="max-h-40 divide-y divide-line overflow-y-auto">
           {pending.map((item) => (
-            <div
-              key={item.id_jadwal}
-              className="flex justify-between gap-4 px-4 py-2"
-            >
-              <span className="font-semibold text-gray-800">
-                {getTargetName(item)}
-              </span>
-              <span className="font-semibold text-green-700">
-                {getJamDariDatetime(item.check_in_at) || "-"}
-              </span>
-            </div>
+            <li key={item.id_jadwal} className="flex justify-between gap-4 px-4 py-2">
+              <span className="font-semibold text-fg">{getTargetName(item)}</span>
+              <span className="font-mono font-semibold tabular-nums text-success">{getJamDariDatetime(item.check_in_at) || "-"}</span>
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
 
-      {/* INPUT JAM CHECK-OUT */}
-      <label className="block text-xs font-bold text-gray-600 mb-1">
-        Jam Check-out
-      </label>
-      <input
-        type="time"
-        value={waktuCheckOut}
-        onChange={(e) => setWaktuCheckOut(e.target.value)}
-        disabled={isSubmitting}
-        className="border rounded-lg px-4 py-2 w-full text-sm focus:ring-2 focus:ring-red-500 outline-none transition-all disabled:bg-gray-100"
-      />
-
-      <div className="flex items-start gap-1.5 mt-2 text-[10px] text-gray-500">
-        <AiOutlineInfoCircle className="mt-0.5 shrink-0" />
-        <span>
-          Jam check-out yang sama diterapkan ke semua {label.toLowerCase()} di
-          atas. Tanggal check-out mengikuti tanggal check-in. Durasi yang
-          dibayar maksimal sesuai durasi jadwal.
-        </span>
-      </div>
+      <Field label="Jam check-out" htmlFor="jam-checkout-group" required>
+        <Input id="jam-checkout-group" type="time" value={waktuCheckOut} onChange={(e) => setWaktuCheckOut(e.target.value)} disabled={isSubmitting} className="font-mono" />
+      </Field>
+      <p className="mt-2 flex items-start gap-1.5 text-xs text-fg-subtle">
+        <FiInfo className="mt-0.5 shrink-0" />
+        Jam yang sama diterapkan ke semua {label.toLowerCase()} di atas. Tanggal check-out mengikuti tanggal check-in. Durasi yang dibayar maksimal sesuai durasi jadwal.
+      </p>
 
       {errorMsg && (
-        <p className="mt-3 px-3 py-2 rounded-lg bg-red-50 text-xs text-red-600">
-          {errorMsg}
-        </p>
+        <div className="mt-4">
+          <Alert tone="danger" title={errorMsg} />
+        </div>
       )}
 
-      <div className="flex justify-end gap-2 mt-6">
-        <button
-          type="button"
-          onClick={onClose}
-          disabled={isSubmitting}
-          className="px-4 py-2 rounded-xl text-sm font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 transition"
-        >
+      <FormFooter>
+        <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
           Batal
-        </button>
-        <button
-          type="submit"
-          disabled={isSubmitting || pending.length === 0}
-          className="px-5 py-2 rounded-xl text-sm font-bold text-white bg-orange-500 hover:bg-orange-600 disabled:bg-gray-300 disabled:cursor-not-allowed shadow-md transition"
-        >
-          {isSubmitting
-            ? "Menyimpan..."
-            : `Simpan Check-out (${pending.length})`}
-        </button>
-      </div>
+        </Button>
+        <Button type="submit" icon={<FiLogOut />} loading={isSubmitting} disabled={isSubmitting || pending.length === 0}>
+          {isSubmitting ? "Menyimpan…" : `Simpan check-out (${pending.length})`}
+        </Button>
+      </FormFooter>
     </form>
   );
 };

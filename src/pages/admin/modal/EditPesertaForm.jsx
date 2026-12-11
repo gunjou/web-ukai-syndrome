@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import Select from "react-select";
 import Api from "../../../utils/Api";
+import { Field, Input, FormHeader, FormSection, AutoValue, FormFooter, Button, reactSelectStyles } from "../../../components/ui";
 
 import { ConfirmToast } from "./ConfirmToast";
-import { toast } from "react-toastify";
+import { toast } from "../../../components/ui/Notify";
 import { RiResetLeftFill } from "react-icons/ri";
 
 const EditPesertaForm = ({
@@ -130,7 +131,7 @@ const EditPesertaForm = ({
           return;
         }
       }
-      alert(
+      toast.success(
         `Data peserta berhasil diperbarui!\nNama: ${formData.nama}\nEmail: ${formData.email}`,
       );
       setShowModal(false);
@@ -143,10 +144,10 @@ const EditPesertaForm = ({
         if (data) {
           alertText += `\nNama: ${data.nama}\nEmail: ${data.email}`;
         }
-        alert(alertText);
+        toast.error(alertText);
       } else {
         console.error("Gagal memperbarui peserta:", error);
-        alert("Gagal memperbarui peserta.");
+        toast.error("Gagal memperbarui peserta.");
       }
     } finally {
       setIsSubmitting(false);
@@ -166,141 +167,93 @@ const EditPesertaForm = ({
   };
 
   return (
-    <>
-      <h2 className="text-lg font-bold mb-4 text-center">Edit Data Peserta</h2>
-      <form className="space-y-4" onSubmit={handleUpdate}>
-        {/* Nama (disable) */}
-        <div>
-          <label className="block text-sm font-medium mb-1">Nama</label>
-          <input
-            type="text"
-            name="nama"
-            value={formData.nama}
-            onChange={handleChange}
-            className="w-full border rounded-md px-3 py-2"
-          />
-        </div>
+    <form onSubmit={handleUpdate}>
+      <FormHeader
+        eyebrow="Edit peserta"
+        title={formData.nama || "Tanpa nama"}
+        description={initialData.email}
+        name={formData.nama}
+      />
 
-        {/* Email */}
-        <div>
-          <label className="block text-sm font-medium mb-1">Email</label>
-          <input
-            type="email"
-            name="email"
-            value={formData.email}
-            onChange={handleChange}
-            required
-            className="w-full border rounded-md px-3 py-2"
-          />
-        </div>
+      <div className="space-y-6">
+        <FormSection step="01" title="Identitas">
+          <Field label="Nama lengkap" className="sm:col-span-2">
+            <Input name="nama" value={formData.nama} onChange={handleChange} />
+          </Field>
+          <Field label="Email" required>
+            <Input type="email" name="email" value={formData.email} onChange={handleChange} required />
+          </Field>
+          <Field label="No HP" hint="Opsional">
+            <Input name="no_hp" value={formData.no_hp} onChange={handleChange} />
+          </Field>
+        </FormSection>
 
-        {/* No HP */}
-        <div>
-          <label className="block text-sm font-medium mb-1">No HP</label>
-          <input
-            type="text"
-            name="no_hp"
-            value={formData.no_hp}
-            onChange={handleChange}
-            className="w-full border rounded-md px-3 py-2"
-          />
-        </div>
-
-        {/* Kelas (dropdown searchable) */}
-        <div>
-          <label className="block text-sm font-medium mb-1">Kelas</label>
-          <Select
-            options={kelasOptions}
-            value={kelasOptions.find(
-              (opt) => opt.value.id_paketkelas === formData.id_kelas,
-            )}
-            onChange={handleSelectKelas}
-            placeholder="Pilih kelas..."
-            isSearchable
-          />
-        </div>
-
-        {/* Batch (autofill, disable) */}
-        <div>
-          <label className="block text-sm font-medium mb-1">Batch</label>
-          <input
-            type="text"
-            value={formData.nama_batch || ""}
-            disabled
-            className="w-full border rounded-md px-3 py-2 bg-gray-100"
-          />
-        </div>
-
-        {/* Kelompok (sesuai batch kelas) */}
-        <div>
-          <label className="block text-sm font-medium mb-1">Kelompok</label>
-          <Select
-            options={kelompokOptions}
-            value={
-              kelompokOptions.find((opt) => opt.value === idKelompok) || null
-            }
-            onChange={(opt) => setIdKelompok(opt?.value ?? null)}
-            placeholder={
-              formData.id_batch
-                ? kelompokOptions.length
-                  ? "Pilih kelompok..."
-                  : "Belum ada kelompok di batch ini"
-                : "Pilih kelas terlebih dahulu"
-            }
-            isDisabled={!formData.id_batch}
-            isSearchable
-          />
-          {initialData.id_kelompok &&
-            idKelompok &&
-            idKelompok !== initialData.id_kelompok && (
-              <p className="mt-1 text-xs text-amber-700">
-                Peserta akan dipindahkan dari kelompok{" "}
-                {initialData.nama_kelompok || "lama"}.
-              </p>
-            )}
-        </div>
-
-        {/* Password (kosongkan jika tidak diubah) */}
-        <div className="relative">
-          <label className="block text-sm font-medium mb-1">Password</label>
-          <div className="flex items-center">
-            <input
-              type="password"
-              name="password"
-              placeholder="Kosongkan jika tidak diubah"
-              value={formData.password}
-              onChange={handleChange}
-              className="w-full border rounded-md px-3 py-2 pr-10"
+        <FormSection step="02" title="Penempatan">
+          <Field label="Kelas">
+            <Select
+              options={kelasOptions}
+              value={kelasOptions.find((opt) => opt.value.id_paketkelas === formData.id_kelas)}
+              onChange={handleSelectKelas}
+              placeholder="Cari kelas…"
+              isSearchable
+              styles={reactSelectStyles}
+              menuPortalTarget={document.body}
             />
-            {/* Reset Button */}
+          </Field>
+          <AutoValue label="Batch" value={formData.nama_batch} />
+          <Field
+            label="Kelompok"
+            className="sm:col-span-2"
+            hint={
+              initialData.id_kelompok && idKelompok && idKelompok !== initialData.id_kelompok ? (
+                <span className="font-medium text-warning">
+                  Peserta akan dipindahkan dari kelompok {initialData.nama_kelompok || "lama"}.
+                </span>
+              ) : undefined
+            }
+          >
+            <Select
+              options={kelompokOptions}
+              value={kelompokOptions.find((opt) => opt.value === idKelompok) || null}
+              onChange={(opt) => setIdKelompok(opt?.value ?? null)}
+              placeholder={
+                formData.id_batch
+                  ? kelompokOptions.length
+                    ? "Pilih kelompok…"
+                    : "Belum ada kelompok di batch ini"
+                  : "Pilih kelas terlebih dahulu"
+              }
+              isDisabled={!formData.id_batch}
+              isSearchable
+              styles={reactSelectStyles}
+              menuPortalTarget={document.body}
+            />
+          </Field>
+        </FormSection>
+
+        <FormSection step="03" title="Keamanan">
+          <Field label="Password baru" hint="Kosongkan jika tidak diubah">
+            <Input type="password" name="password" placeholder="••••••" value={formData.password} onChange={handleChange} />
+          </Field>
+          <div className="flex flex-col justify-center rounded-xl border border-dashed border-line px-3.5 py-2.5">
+            <p className="text-[13px] text-fg-muted">Lupa password?</p>
             <button
               type="button"
               onClick={() => handleResetPassword()}
-              className="absolute right-3 text-red-500 hover:text-red-800 transition-colors group"
+              className="mt-0.5 inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-fg underline decoration-accent decoration-2 underline-offset-4 hover:text-accent-dark"
             >
-              <RiResetLeftFill size={18} />
-              {/* Tooltip */}
-              <span className="absolute bottom-full z-10 mb-1 right-1/2 translate-x-3 hidden group-hover:block bg-gray-700 text-white text-xs px-2 py-1 rounded shadow-md whitespace-nowrap">
-                Reset password ke default
-              </span>
+              <RiResetLeftFill size={15} /> Reset ke default
             </button>
           </div>
-        </div>
+        </FormSection>
+      </div>
 
-        {/* Tombol Submit */}
-        <div className="text-right">
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className={`px-4 py-2 rounded-md text-white ${
-              isSubmitting ? "bg-gray-400" : "bg-blue-600 hover:bg-blue-700"
-            }`}
-          >
-            {isSubmitting ? "Menyimpan..." : "Simpan"}
-          </button>
-        </div>
-      </form>
-    </>
+      <FormFooter note={<><span className="text-danger">*</span> wajib diisi</>}>
+        <Button type="submit" loading={isSubmitting}>
+          {isSubmitting ? "Menyimpan…" : "Simpan perubahan"}
+        </Button>
+      </FormFooter>
+    </form>
   );
 };
 

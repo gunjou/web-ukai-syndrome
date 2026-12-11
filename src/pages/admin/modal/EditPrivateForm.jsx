@@ -1,7 +1,9 @@
 import { useState } from "react";
 import AsyncSelect from "react-select/async";
 import Api from "../../../utils/Api";
-import { toast } from "react-toastify";
+import { toast } from "../../../components/ui/Notify";
+import { FiLink } from "react-icons/fi";
+import { Field, Input, FormHeader, FormSection, FormFooter, Button, reactSelectStyles } from "../../../components/ui";
 
 const EditPrivateForm = ({ setShowModal, fetchPrivateData, initialData }) => {
   // initialData dikirim dari halaman utama saat tombol edit diklik
@@ -70,112 +72,69 @@ const EditPrivateForm = ({ setShowModal, fetchPrivateData, initialData }) => {
   };
 
   return (
-    <div className="relative">
-      <h2 className="text-lg font-bold mb-4 text-center">Edit Kelas Private</h2>
-
-      <form className="space-y-4" onSubmit={handleSubmit}>
-        {/* Nama Mentorship */}
-        <div>
-          <label className="block text-sm font-medium mb-1 text-gray-700">
-            Nama Mentorship
-          </label>
-          <input
-            type="text"
-            name="nama_mentorship"
-            placeholder="Contoh: Private Nama Peserta"
-            value={formData.nama_mentorship}
-            onChange={handleInputChange}
-            className="w-full border rounded-md px-3 py-2 focus:ring-2 focus:ring-red-500 outline-none"
-          />
-        </div>
-
-        {/* Dropdown Mentor (Async) */}
-        <div>
-          <label className="block text-sm font-medium mb-1 text-gray-700">
-            Pilih Mentor
-          </label>
-          <AsyncSelect
-            cacheOptions
-            loadOptions={(val) => loadOptions(val, "mentor")}
-            defaultOptions={false} // Jangan tampilkan data sebelum diketik
-            placeholder="Ketik nama mentor..."
-            defaultValue={
-              initialData?.id_mentor
-                ? {
-                    value: initialData.id_mentor,
-                    label: initialData?.nama_mentor || "Mentor terpilih",
-                  }
-                : null
-            }
-            onChange={(selected) =>
-              setFormData((prev) => ({ ...prev, id_mentor: selected?.value }))
-            }
-            noOptionsMessage={({ inputValue }) =>
-              !inputValue
-                ? "Ketik untuk mencari mentor"
-                : "Mentor tidak ditemukan"
-            }
-          />
-        </div>
-
-        {/* Dropdown Peserta (Async) */}
-        <div>
-          <label className="block text-sm font-medium mb-1 text-gray-700">
-            Pilih Peserta
-          </label>
-          <AsyncSelect
-            cacheOptions
-            loadOptions={(val) => loadOptions(val, "peserta")}
-            defaultOptions={false} // Jangan tampilkan data sebelum diketik
-            placeholder="Ketik nama peserta..."
-            defaultValue={
-              initialData?.id_peserta
-                ? {
-                    value: initialData.id_peserta,
-                    label: initialData?.nama_peserta || "Peserta terpilih",
-                  }
-                : null
-            }
-            onChange={(selected) =>
-              setFormData((prev) => ({
-                ...prev,
-                id_peserta: selected?.value,
-              }))
-            }
-            noOptionsMessage={({ inputValue }) =>
-              !inputValue
-                ? "Ketik untuk mencari peserta"
-                : "Peserta tidak ditemukan"
-            }
-          />
-        </div>
-
-        {/* Tombol Aksi */}
-        <div className="flex justify-end gap-3 pt-4">
-          <button
-            type="button"
-            onClick={() => setShowModal(false)}
-            className="px-4 py-2 bg-gray-400 hover:bg-gray-500 text-white rounded-xl transition"
-          >
-            Batal
-          </button>
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className={`px-6 py-2 rounded-xl text-white font-bold flex items-center gap-2 transition ${
-              isSubmitting
-                ? "bg-gray-400 cursor-not-allowed"
-                : "bg-blue-700 hover:bg-blue-800 shadow-md"
-            }`}
-          >
-            {isSubmitting ? (
-              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-            ) : null}
-            {isSubmitting ? "Menyimpan..." : "Simpan"}
-          </button>
-        </div>
-      </form>
-    </div>
+    <form onSubmit={handleSubmit}>
+      <FormHeader
+        icon={<FiLink size={22} />}
+        eyebrow="Edit kelas private"
+        title={formData.nama_mentorship || "Edit Kelas Private"}
+        description="Ganti mentor atau peserta bila perlu."
+      />
+      <div className="space-y-6">
+        <FormSection step="01" title="Pasangan">
+          <div className="grid gap-4 sm:col-span-2 sm:grid-cols-[1fr_auto_1fr] sm:items-end">
+            <Field label="Mentor">
+              <AsyncSelect
+                cacheOptions
+                loadOptions={(val) => loadOptions(val, "mentor")}
+                defaultOptions={false} // Jangan tampilkan data sebelum diketik
+                placeholder="Ketik nama mentor..."
+                defaultValue={
+                  initialData?.id_mentor ? { value: initialData.id_mentor, label: initialData?.nama_mentor || "Mentor terpilih" } : null
+                }
+                onChange={(selected) => setFormData((prev) => ({ ...prev, id_mentor: selected?.value }))}
+                noOptionsMessage={({ inputValue }) => (!inputValue ? "Ketik untuk mencari mentor" : "Mentor tidak ditemukan")}
+                styles={reactSelectStyles}
+                menuPortalTarget={document.body}
+              />
+            </Field>
+            <span
+              aria-hidden="true"
+              className="mx-auto hidden h-10 w-10 place-items-center rounded-full border border-accent bg-accent-50 text-accent-dark sm:grid"
+            >
+              <FiLink size={16} />
+            </span>
+            <Field label="Peserta">
+              <AsyncSelect
+                cacheOptions
+                loadOptions={(val) => loadOptions(val, "peserta")}
+                defaultOptions={false} // Jangan tampilkan data sebelum diketik
+                placeholder="Ketik nama peserta..."
+                defaultValue={
+                  initialData?.id_peserta ? { value: initialData.id_peserta, label: initialData?.nama_peserta || "Peserta terpilih" } : null
+                }
+                onChange={(selected) => setFormData((prev) => ({ ...prev, id_peserta: selected?.value }))}
+                noOptionsMessage={({ inputValue }) => (!inputValue ? "Ketik untuk mencari peserta" : "Peserta tidak ditemukan")}
+                styles={reactSelectStyles}
+                menuPortalTarget={document.body}
+              />
+            </Field>
+          </div>
+        </FormSection>
+        <FormSection step="02" title="Identitas">
+          <Field label="Nama mentorship" className="sm:col-span-2">
+            <Input name="nama_mentorship" placeholder="Contoh: Private Nama Peserta" value={formData.nama_mentorship} onChange={handleInputChange} />
+          </Field>
+        </FormSection>
+      </div>
+      <FormFooter>
+        <Button variant="secondary" onClick={() => setShowModal(false)}>
+          Batal
+        </Button>
+        <Button type="submit" loading={isSubmitting}>
+          {isSubmitting ? "Menyimpan…" : "Simpan perubahan"}
+        </Button>
+      </FormFooter>
+    </form>
   );
 };
 

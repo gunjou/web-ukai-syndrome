@@ -1,7 +1,12 @@
 import React, { useEffect, useState } from "react";
-import { AiOutlineClose } from "react-icons/ai";
-import { toast } from "react-toastify";
+import { FiPlus } from "react-icons/fi";
+import { FiDownload, FiFileText, FiX } from "react-icons/fi";
+import {
+  Modal, Button, IconButton, Field, Input, Textarea, Select, SegmentedControl, Badge, Alert, StatCard,
+  Table, Th, Td, Tr, Skeleton, SkeletonText, toast,
+} from "../../../../components/ui";
 import BoosterTargetFields, { useBoosterMentorOptions } from "../BoosterTargetFields.jsx";
+import { JadwalTicket } from "./GroupJadwalInfo.jsx";
 import Api from "../../../../utils/Api";
 
 // ========================================================================
@@ -81,6 +86,7 @@ const TambahJadwalForm = ({
   });
 
   const [errors, setErrors] = useState({});
+  const [boosterLabel, setBoosterLabel] = useState("");
 
   // Target booster: pilihan mentor dibatasi ke mentor booster tsb
   const boosterMentorOptions = useBoosterMentorOptions(
@@ -561,775 +567,298 @@ const TambahJadwalForm = ({
   // MODAL
   // ========================================================================
 
+  // Nama target untuk pratinjau (booster: dari BoosterTargetFields lewat onLabel).
+  const previewTarget = {
+    KELAS: kelasOptions.find((k) => String(k.id_paketkelas) === String(formData.id_paketkelas))?.nama_kelas,
+    KELOMPOK: kelompokOptions.find((k) => String(k.id_kelompok) === String(formData.id_kelompok))?.nama_kelompok,
+    PRIVATE: privateOptions.find((k) => String(k.id_mentorship) === String(formData.id_mentorship))?.nama_mentorship,
+    BOOSTER: boosterLabel,
+    BOOSTER_KELOMPOK: boosterLabel,
+  }[formData.target_kind];
+  const busy = isSubmitting || isBulkValidating || isBulkCommitting;
+  const canCommit = bulkImportId && bulkStatus === "VALID" && bulkErrors.length === 0 && !isBulkValidating && !isBulkCommitting;
+  const sel = (name) => ({ name, value: String(formData[name] ?? ""), onChange: handleInputChange, invalid: !!errors[name], searchable: true });
+
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black bg-opacity-40 backdrop-blur-sm"
-      onClick={() => setShowModal(false)}
-    >
-      <div
-        className="my-10 max-h-[90vh] w-[90%] max-w-md animate-fade-in-down overflow-y-auto rounded-xl bg-white p-6 shadow-lg"
-        onClick={(event) => event.stopPropagation()}
-      >
-        {/* ================================================================== */}
-        {/* MODAL HEADER                                                       */}
-        {/* ================================================================== */}
-
-        <div className="space-y-4">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <h2 className="text-xl font-bold text-gray-800">Tambah Jadwal</h2>
-
-              <p className="mt-1 text-sm text-gray-500">
-                Pilih cara menambahkan jadwal
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setShowModal(false)}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-gray-500 transition-colors duration-200 hover:bg-yellow-500 hover:text-white"
-              aria-label="Tutup modal"
-            >
-              <AiOutlineClose size={20} />
-            </button>
-          </div>
-
-          {/* ================================================================== */}
-          {/* LOADING                                                            */}
-          {/* ================================================================== */}
-
-          {isLoading ? (
-            <div className="flex min-h-[300px] flex-col items-center justify-center">
-              <div className="h-10 w-10 animate-spin rounded-full border-4 border-yellow-500 border-t-transparent" />
-
-              <p className="mt-3 text-sm font-medium text-gray-500">
-                Memuat data...
-              </p>
-
-              <p className="mt-1 text-xs text-gray-400">
-                Menyiapkan data kelas, kelompok, dan mentor
-              </p>
-            </div>
+    <Modal icon={<FiPlus />} eyebrow="Jadwal"
+      open
+      onClose={() => setShowModal(false)}
+      dismissible={!busy}
+      size={mode === "bulk" ? "xl" : "lg"}
+      title="Tambah Jadwal"
+      description="Pilih cara menambahkan jadwal"
+      footer={
+        <>
+          <Button variant="secondary" onClick={() => setShowModal(false)} disabled={busy}>Batal</Button>
+          {mode === "manual" ? (
+            <Button type="submit" form="form-tambah-jadwal" loading={isSubmitting} disabled={isSubmitting || isLoading}>
+              {isSubmitting ? "Menyimpan…" : "Simpan"}
+            </Button>
           ) : (
-            <>
-              {/* ================================================================== */}
-              {/* MODE MENU                                                          */}
-              {/* ================================================================== */}
+            <Button onClick={handleBulkCommit} loading={isBulkCommitting} disabled={!canCommit}>
+              {isBulkCommitting ? "Meng-import…" : "Import Jadwal"}
+            </Button>
+          )}
+        </>
+      }
+    >
+      {isLoading ? (
+        <div className="space-y-4" aria-busy="true" aria-label="Memuat data">
+          <Skeleton className="h-10 w-full rounded-full" />
+          <Skeleton className="h-10 w-48 rounded-full" />
+          <Skeleton className="h-10" />
+          <Skeleton className="h-10" />
+          <SkeletonText lines={3} />
+        </div>
+      ) : (
+        <div className="space-y-5">
+          <SegmentedControl
+            label="Cara menambahkan"
+            value={mode}
+            onChange={setMode}
+            className="w-full [&>button]:flex-1"
+            options={[
+              { value: "manual", label: "Tambah manual" },
+              { value: "bulk", label: "Import bulk" },
+            ]}
+          />
 
-              <div className="border-b pb-3">
-                <div className="flex w-full rounded-xl bg-gray-300 p-1 dark:bg-gray-800">
-                  <button
-                    type="button"
-                    onClick={() => setMode("manual")}
-                    className={`flex-1 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
-                      mode === "manual"
-                        ? "bg-red-500 text-white shadow-sm"
-                        : "text-gray-600 hover:text-gray-800 dark:text-gray-300 dark:hover:text-white"
-                    }`}
-                  >
-                    Tambah Manual
-                  </button>
+          {mode === "manual" && (
+            <form id="form-tambah-jadwal" onSubmit={handleSubmit} className="space-y-4">
+              <JadwalTicket
+            preview
+                tanggal={formData.tanggal}
+                mulai={formData.waktu_mulai}
+                selesai={formData.waktu_selesai}
+                mentor={visibleMentorOptions.find((m) => String(m.id_user) === String(formData.id_mentor))?.nama}
+                targetLabel={TARGET_LABEL[formData.target_kind]}
+                names={[previewTarget].filter(Boolean)}
+                tipe={formData.type_pertemuan}
+              />
+              <Field label="Tipe pertemuan" required>
+                <SegmentedControl
+                  label="Tipe pertemuan"
+                  value={formData.type_pertemuan}
+                  onChange={(value) => handleInputChange({ target: { name: "type_pertemuan", value } })}
+                  options={[
+                    { value: "ONLINE", label: "Online" },
+                    { value: "OFFLINE", label: "Offline" },
+                  ]}
+                />
+              </Field>
 
-                  <button
-                    type="button"
-                    onClick={() => setMode("bulk")}
-                    className={`flex-1 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
-                      mode === "bulk"
-                        ? "bg-red-500 text-white shadow-sm"
-                        : "text-gray-600 hover:text-gray-800 dark:text-gray-300 dark:hover:text-white"
-                    }`}
-                  >
-                    Import Bulk
-                  </button>
-                </div>
-              </div>
+              <Field label="Jadwal untuk" required>
+                <SegmentedControl
+                  label="Jadwal untuk"
+                  value={formData.target_kind}
+                  onChange={handleTargetKindChange}
+                  options={getTargetKinds(formData.type_pertemuan).map((kind) => ({ value: kind, label: TARGET_LABEL[kind] }))}
+                />
+              </Field>
 
-              {/* ================================================================== */}
-              {/* MODE MANUAL                                                        */}
-              {/* ================================================================== */}
-
-              {/* Tipe Pertemuan */}
-
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-gray-700">
-                  Tipe Pertemuan <span className="text-red-500">*</span>
-                </label>
-
-                <div className="flex gap-4">
-                  <label className="flex cursor-pointer items-center gap-2">
-                    <input
-                      type="radio"
-                      name="type_pertemuan"
-                      value="ONLINE"
-                      checked={formData.type_pertemuan === "ONLINE"}
-                      onChange={handleInputChange}
-                      className="h-4 w-4 text-red-500"
-                    />
-
-                    <span className="text-sm text-gray-700">ONLINE</span>
-                  </label>
-
-                  <label className="flex cursor-pointer items-center gap-2">
-                    <input
-                      type="radio"
-                      name="type_pertemuan"
-                      value="OFFLINE"
-                      checked={formData.type_pertemuan === "OFFLINE"}
-                      onChange={handleInputChange}
-                      className="h-4 w-4 text-red-500"
-                    />
-
-                    <span className="text-sm text-gray-700">OFFLINE</span>
-                  </label>
-                </div>
-              </div>
-
-              {mode === "manual" && (
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  {/* Jadwal untuk: kelas / kelompok / kelas private */}
-                  <div>
-                    <label className="mb-2 block text-sm font-semibold text-gray-700">
-                      Jadwal Untuk <span className="text-red-500">*</span>
-                    </label>
-                    <div className="flex flex-wrap gap-2">
-                      {getTargetKinds(formData.type_pertemuan).map((kind) => (
-                        <button
-                          key={kind}
-                          type="button"
-                          onClick={() => handleTargetKindChange(kind)}
-                          className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-                            formData.target_kind === kind
-                              ? "border-red-600 bg-red-600 text-white"
-                              : "border-gray-300 bg-white text-gray-700 hover:bg-gray-100"
-                          }`}
-                        >
-                          {TARGET_LABEL[kind]}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {formData.target_kind === "KELOMPOK" && (
-                    <div>
-                      <label className="mb-2 block text-sm font-semibold text-gray-700">
-                        Kelompok <span className="text-red-500">*</span>
-                      </label>
-                      <select
-                        name="id_kelompok"
-                        value={formData.id_kelompok}
-                        onChange={handleInputChange}
-                        className={`w-full rounded-lg border px-3 py-2 text-sm outline-none transition focus:ring-2 focus:ring-red-500 ${
-                          errors.id_kelompok
-                            ? "border-red-500"
-                            : "border-gray-300"
-                        }`}
-                      >
-                        <option value="">-- Pilih Kelompok --</option>
-                        {kelompokOptions.map((kelompok) => (
-                          <option
-                            key={kelompok.id_kelompok}
-                            value={kelompok.id_kelompok}
-                          >
-                            {kelompok.nama_kelompok}
-                            {kelompok.nama_batch
-                              ? ` (${kelompok.nama_batch})`
-                              : ""}
-                          </option>
-                        ))}
-                      </select>
-                      {errors.id_kelompok && (
-                        <p className="mt-1 text-xs text-red-500">
-                          {errors.id_kelompok}
-                        </p>
-                      )}
-                    </div>
-                  )}
-
-                  {formData.target_kind === "KELAS" && (
-                    <div>
-                      <label className="mb-2 block text-sm font-semibold text-gray-700">
-                        Kelas <span className="text-red-500">*</span>
-                      </label>
-                      <select
-                        name="id_paketkelas"
-                        value={formData.id_paketkelas}
-                        onChange={handleInputChange}
-                        className={`w-full rounded-lg border px-3 py-2 text-sm outline-none transition focus:ring-2 focus:ring-red-500 ${
-                          errors.id_paketkelas
-                            ? "border-red-500"
-                            : "border-gray-300"
-                        }`}
-                      >
-                        <option value="">-- Pilih Kelas --</option>
-                        {kelasOptions.map((kelas) => (
-                          <option
-                            key={kelas.id_paketkelas}
-                            value={kelas.id_paketkelas}
-                          >
-                            {kelas.nama_kelas}
-                          </option>
-                        ))}
-                      </select>
-                      {errors.id_paketkelas && (
-                        <p className="mt-1 text-xs text-red-500">
-                          {errors.id_paketkelas}
-                        </p>
-                      )}
-                    </div>
-                  )}
-
-                  {formData.target_kind === "PRIVATE" && (
-                    <div>
-                      <label className="mb-2 block text-sm font-semibold text-gray-700">
-                        Kelas Private <span className="text-red-500">*</span>
-                      </label>
-                      <select
-                        name="id_mentorship"
-                        value={formData.id_mentorship}
-                        onChange={handleInputChange}
-                        className={`w-full rounded-lg border px-3 py-2 text-sm outline-none transition focus:ring-2 focus:ring-red-500 ${
-                          errors.id_mentorship
-                            ? "border-red-500"
-                            : "border-gray-300"
-                        }`}
-                      >
-                        <option value="">
-                          {privateOptions.length
-                            ? "-- Pilih Kelas Private --"
-                            : "Belum ada kelas private"}
-                        </option>
-                        {privateOptions.map((item) => (
-                          <option
-                            key={item.id_mentorship}
-                            value={item.id_mentorship}
-                          >
-                            {item.nama_mentorship || "Kelas Private"} -{" "}
-                            {item.nama_peserta || "-"} (Mentor:{" "}
-                            {item.nickname_mentor || item.nama_mentor || "-"})
-                          </option>
-                        ))}
-                      </select>
-                      <p className="mt-1 text-[11px] text-gray-500">
-                        Mentor otomatis mengikuti mentor kelas private, masih
-                        bisa diubah.
-                      </p>
-                      {errors.id_mentorship && (
-                        <p className="mt-1 text-xs text-red-500">
-                          {errors.id_mentorship}
-                        </p>
-                      )}
-                    </div>
-                  )}
-
-                  {isBoosterKind(formData.target_kind) && (
-                    <BoosterTargetFields
-                      kind={formData.target_kind}
-                      idBooster={formData.id_booster}
-                      idBoosterKelompok={formData.id_booster_kelompok}
-                      onChange={handleBoosterChange}
-                      errors={errors}
-                    />
-                  )}
-
-                  {/* Mentor */}
-
-                  <div>
-                    <label className="mb-2 block text-sm font-semibold text-gray-700">
-                      Mentor <span className="text-red-500">*</span>
-                    </label>
-
-                    <select
-                      name="id_mentor"
-                      value={formData.id_mentor}
-                      onChange={handleInputChange}
-                      className={`w-full rounded-lg border px-3 py-2 text-sm outline-none transition focus:ring-2 focus:ring-red-500 ${
-                        errors.id_mentor ? "border-red-500" : "border-gray-300"
-                      }`}
-                    >
-                      <option value="">-- Pilih Mentor --</option>
-
-                      {visibleMentorOptions.map((mentor) => (
-                        <option key={mentor.id_user} value={mentor.id_user}>
-                          {mentor.nama} ({mentor.nickname})
-                        </option>
-                      ))}
-                    </select>
-
-                    {errors.id_mentor && (
-                      <p className="mt-1 text-xs text-red-500">
-                        {errors.id_mentor}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Tanggal */}
-
-                  <div>
-                    <label className="mb-2 block text-sm font-semibold text-gray-700">
-                      Tanggal <span className="text-red-500">*</span>
-                    </label>
-
-                    <input
-                      type="date"
-                      name="tanggal"
-                      value={formData.tanggal}
-                      onChange={handleInputChange}
-                      className={`w-full rounded-lg border px-3 py-2 text-sm outline-none transition focus:ring-2 focus:ring-red-500 ${
-                        errors.tanggal ? "border-red-500" : "border-gray-300"
-                      }`}
-                    />
-
-                    {errors.tanggal && (
-                      <p className="mt-1 text-xs text-red-500">
-                        {errors.tanggal}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Waktu */}
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="mb-2 block text-sm font-semibold text-gray-700">
-                        Waktu Mulai <span className="text-red-500">*</span>
-                      </label>
-
-                      <input
-                        type="time"
-                        name="waktu_mulai"
-                        value={formData.waktu_mulai}
-                        onChange={handleInputChange}
-                        className={`w-full rounded-lg border px-3 py-2 text-sm outline-none transition focus:ring-2 focus:ring-red-500 ${
-                          errors.waktu_mulai
-                            ? "border-red-500"
-                            : "border-gray-300"
-                        }`}
-                      />
-
-                      {errors.waktu_mulai && (
-                        <p className="mt-1 text-xs text-red-500">
-                          {errors.waktu_mulai}
-                        </p>
-                      )}
-                    </div>
-
-                    <div>
-                      <label className="mb-2 block text-sm font-semibold text-gray-700">
-                        Waktu Selesai <span className="text-red-500">*</span>
-                      </label>
-
-                      <input
-                        type="time"
-                        name="waktu_selesai"
-                        value={formData.waktu_selesai}
-                        onChange={handleInputChange}
-                        className={`w-full rounded-lg border px-3 py-2 text-sm outline-none transition focus:ring-2 focus:ring-red-500 ${
-                          errors.waktu_selesai
-                            ? "border-red-500"
-                            : "border-gray-300"
-                        }`}
-                      />
-
-                      {errors.waktu_selesai && (
-                        <p className="mt-1 text-xs text-red-500">
-                          {errors.waktu_selesai}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Topik */}
-
-                  <div>
-                    <label className="mb-2 block text-sm font-semibold text-gray-700">
-                      Topik
-                    </label>
-
-                    <input
-                      type="text"
-                      name="topik"
-                      value={formData.topik}
-                      onChange={handleInputChange}
-                      className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none transition focus:ring-2 focus:ring-red-500"
-                      placeholder="Masukkan topik jadwal"
-                    />
-                  </div>
-
-                  {/* Catatan */}
-
-                  <div>
-                    <label className="mb-2 block text-sm font-semibold text-gray-700">
-                      Catatan
-                    </label>
-
-                    <textarea
-                      name="catatan"
-                      value={formData.catatan}
-                      onChange={handleInputChange}
-                      rows={3}
-                      className="w-full resize-none rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none transition focus:ring-2 focus:ring-red-500"
-                      placeholder="Masukkan catatan jadwal"
-                    />
-                  </div>
-
-                  {/* Action */}
-
-                  <div className="flex gap-3 pt-4">
-                    <button
-                      type="button"
-                      onClick={() => setShowModal(false)}
-                      className="flex-1 rounded-lg bg-gray-300 py-2 font-semibold text-gray-800 transition hover:bg-gray-400"
-                    >
-                      Batal
-                    </button>
-
-                    <button
-                      type="submit"
-                      disabled={isSubmitting}
-                      className="flex-1 rounded-lg bg-red-500 py-2 font-semibold text-white transition hover:bg-red-600 disabled:bg-red-300"
-                    >
-                      {isSubmitting ? "Menyimpan..." : "Simpan"}
-                    </button>
-                  </div>
-                </form>
+              {formData.target_kind === "KELOMPOK" && (
+                <Field label="Kelompok" required error={errors.id_kelompok}>
+                  <Select {...sel("id_kelompok")} aria-label="Kelompok">
+                    <option value="">Pilih kelompok</option>
+                    {kelompokOptions.map((k) => (
+                      <option key={k.id_kelompok} value={k.id_kelompok}>
+                        {`${k.nama_kelompok}${k.nama_batch ? ` (${k.nama_batch})` : ""}`}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
               )}
 
-              {/* ================================================================== */}
-              {/* MODE BULK                                                          */}
-              {/* ================================================================== */}
+              {formData.target_kind === "KELAS" && (
+                <Field label="Kelas" required error={errors.id_paketkelas}>
+                  <Select {...sel("id_paketkelas")} aria-label="Kelas">
+                    <option value="">Pilih kelas</option>
+                    {kelasOptions.map((k) => (
+                      <option key={k.id_paketkelas} value={k.id_paketkelas}>{k.nama_kelas}</option>
+                    ))}
+                  </Select>
+                </Field>
+              )}
 
-              {mode === "bulk" && (
-                <div className="space-y-4">
-                  {/* Informasi */}
+              {formData.target_kind === "PRIVATE" && (
+                <Field
+                  label="Kelas private"
+                  required
+                  error={errors.id_mentorship}
+                  hint="Mentor otomatis mengikuti mentor kelas private, masih bisa diubah."
+                >
+                  <Select {...sel("id_mentorship")} aria-label="Kelas private">
+                    <option value="">{privateOptions.length ? "Pilih kelas private" : "Belum ada kelas private"}</option>
+                    {privateOptions.map((item) => (
+                      <option key={item.id_mentorship} value={item.id_mentorship}>
+                        {`${item.nama_mentorship || "Kelas Private"} - ${item.nama_peserta || "-"} (Mentor: ${item.nickname_mentor || item.nama_mentor || "-"})`}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+              )}
 
-                  <div className="rounded-lg border border-blue-200 bg-blue-50 p-4">
-                    <p className="text-sm font-semibold text-blue-800">
-                      Import Jadwal Bulk
-                    </p>
+              {isBoosterKind(formData.target_kind) && (
+                <BoosterTargetFields
+                  kind={formData.target_kind}
+                  idBooster={formData.id_booster}
+                  idBoosterKelompok={formData.id_booster_kelompok}
+                  onChange={handleBoosterChange}
+                  onLabel={setBoosterLabel}
+                  errors={errors}
+                />
+              )}
 
-                    <p className="mt-1 text-xs leading-relaxed text-blue-700">
-                      Upload file CSV atau XLSX sesuai template. Sistem akan
-                      memvalidasi seluruh data terlebih dahulu. Jika ada satu
-                      data yang salah, tidak ada jadwal yang akan dimasukkan.
-                    </p>
-                    <p className="mt-1 text-xs leading-relaxed text-blue-700">
-                      Jadwal booster: isi kolom nama_booster (seluruh peserta
-                      booster) atau nama_booster + nama_kelompok_booster
-                      (khusus OFFLINE). Mentor harus terdaftar di booster.
-                    </p>
-                  </div>
+              <Field label="Mentor" required error={errors.id_mentor}>
+                <Select {...sel("id_mentor")} aria-label="Mentor">
+                  <option value="">Pilih mentor</option>
+                  {visibleMentorOptions.map((m) => (
+                    <option key={m.id_user} value={m.id_user}>{`${m.nama} (${m.nickname})`}</option>
+                  ))}
+                </Select>
+              </Field>
 
-                  {/* Download Template */}
+              <Field label="Tanggal" required error={errors.tanggal} htmlFor="tj-tanggal">
+                <Input id="tj-tanggal" type="date" name="tanggal" value={formData.tanggal} onChange={handleInputChange} invalid={!!errors.tanggal} />
+              </Field>
 
-                  <div className="flex items-center justify-between rounded-lg border border-gray-200 p-3">
-                    <div>
-                      <p className="text-sm font-semibold text-gray-700">
-                        Belum memiliki template?
-                      </p>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Waktu mulai" required error={errors.waktu_mulai} htmlFor="tj-mulai">
+                  <Input id="tj-mulai" type="time" name="waktu_mulai" value={formData.waktu_mulai} onChange={handleInputChange} invalid={!!errors.waktu_mulai} />
+                </Field>
+                <Field label="Waktu selesai" required error={errors.waktu_selesai} htmlFor="tj-selesai">
+                  <Input id="tj-selesai" type="time" name="waktu_selesai" value={formData.waktu_selesai} onChange={handleInputChange} invalid={!!errors.waktu_selesai} />
+                </Field>
+              </div>
 
-                      <p className="mt-1 text-xs text-gray-500">
-                        Download template Excel untuk format import.
-                      </p>
+              <Field label="Topik" htmlFor="tj-topik">
+                <Input id="tj-topik" name="topik" value={formData.topik} onChange={handleInputChange} placeholder="Masukkan topik jadwal" />
+              </Field>
+
+              <Field label="Catatan" htmlFor="tj-catatan">
+                <Textarea id="tj-catatan" name="catatan" rows={3} value={formData.catatan} onChange={handleInputChange} placeholder="Masukkan catatan jadwal" />
+              </Field>
+            </form>
+          )}
+
+          {mode === "bulk" && (
+            <div className="space-y-4">
+              <Alert tone="info" title="Import jadwal bulk">
+                Upload file CSV atau XLSX sesuai template. Seluruh data divalidasi dulu; jika ada satu data salah, tidak ada jadwal yang dimasukkan.
+                Jadwal booster: isi kolom nama_booster (seluruh peserta booster) atau nama_booster + nama_kelompok_booster (khusus OFFLINE). Mentor harus terdaftar di booster.
+              </Alert>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line px-4 py-3">
+                <div>
+                  <p className="text-sm font-semibold text-fg">Belum memiliki template?</p>
+                  <p className="text-xs text-fg-muted">Download template Excel untuk format import.</p>
+                </div>
+                <Button size="sm" variant="secondary" onClick={handleDownloadTemplate} loading={isDownloadingTemplate} disabled={isDownloadingTemplate}>
+                  <FiDownload /> {isDownloadingTemplate ? "Mengunduh…" : "Download template"}
+                </Button>
+              </div>
+
+              <Field label="File jadwal" required>
+                <input id="bulk-jadwal-file" type="file" accept=".csv,.xlsx" onChange={handleBulkFileChange} className="sr-only" />
+                {bulkFile ? (
+                  <div className="flex items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3">
+                    <FiFileText className="shrink-0 text-fg-muted" size={20} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-fg">{bulkFile.name}</p>
+                      <p className="text-xs text-fg-subtle">{(bulkFile.size / 1024).toFixed(1)} KB</p>
                     </div>
-
-                    <button
-                      type="button"
-                      onClick={handleDownloadTemplate}
-                      disabled={isDownloadingTemplate}
-                      className="whitespace-nowrap text-sm font-semibold text-red-500 hover:text-red-600 disabled:text-gray-400"
-                    >
-                      {isDownloadingTemplate
-                        ? "Mengunduh..."
-                        : "Download Template"}
-                    </button>
+                    <IconButton label="Hapus file" onClick={resetBulkState} disabled={busy}><FiX /></IconButton>
                   </div>
-
-                  {/* File Upload */}
-
-                  <div>
-                    <label className="mb-2 block text-sm font-semibold text-gray-700">
-                      File Jadwal <span className="text-red-500">*</span>
-                    </label>
-
-                    <div className="rounded-lg border-2 border-dashed border-gray-300 p-5 transition hover:border-red-400">
-                      <input
-                        id="bulk-jadwal-file"
-                        type="file"
-                        accept=".csv,.xlsx"
-                        onChange={handleBulkFileChange}
-                        className="hidden"
-                      />
-
-                      <label
-                        htmlFor="bulk-jadwal-file"
-                        className="flex cursor-pointer flex-col items-center justify-center"
-                      >
-                        <div className="mb-2 text-3xl">📄</div>
-
-                        <p className="text-sm font-semibold text-gray-700">
-                          {bulkFile
-                            ? bulkFile.name
-                            : "Pilih file CSV atau XLSX"}
-                        </p>
-
-                        <p className="mt-1 text-xs text-gray-500">
-                          Klik untuk memilih file
-                        </p>
-                      </label>
-                    </div>
-
-                    {bulkFile && (
-                      <div className="mt-2 flex items-center justify-between rounded-lg border bg-gray-50 px-3 py-2">
-                        <div className="min-w-0">
-                          <p className="truncate text-xs text-gray-700">
-                            {bulkFile.name}
-                          </p>
-
-                          <p className="text-[11px] text-gray-400">
-                            {(bulkFile.size / 1024).toFixed(1)} KB
-                          </p>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={resetBulkState}
-                          className="ml-3 text-xs text-red-500 hover:text-red-600"
-                        >
-                          Hapus
-                        </button>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Validate */}
-
-                  <button
-                    type="button"
-                    onClick={handleBulkValidate}
-                    disabled={!bulkFile || isBulkValidating || isBulkCommitting}
-                    className="w-full rounded-lg bg-red-500 py-2.5 font-semibold text-white transition hover:bg-red-600 disabled:bg-red-300"
+                ) : (
+                  <label
+                    htmlFor="bulk-jadwal-file"
+                    className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-line px-4 py-6 text-center transition hover:border-accent hover:bg-accent-50"
                   >
-                    {isBulkValidating ? "Memvalidasi File..." : "Validasi File"}
-                  </button>
+                    <FiFileText className="mb-2 text-fg-subtle" size={26} />
+                    <p className="text-sm font-semibold text-fg">Pilih file CSV atau XLSX</p>
+                    <p className="mt-0.5 text-xs text-fg-muted">Klik untuk memilih file</p>
+                  </label>
+                )}
+              </Field>
 
-                  {/* Summary */}
+              <Button variant="secondary" className="w-full" onClick={handleBulkValidate} loading={isBulkValidating} disabled={!bulkFile || isBulkValidating || isBulkCommitting}>
+                {isBulkValidating ? "Memvalidasi file…" : "Validasi file"}
+              </Button>
 
-                  {(bulkStatus || bulkSummary.total_rows > 0) && (
-                    <div className="grid grid-cols-3 gap-2">
-                      <div className="rounded-lg border bg-gray-50 p-3 text-center">
-                        <p className="text-xs text-gray-500">Total</p>
-
-                        <p className="text-lg font-bold text-gray-800">
-                          {bulkSummary.total_rows}
-                        </p>
-                      </div>
-
-                      <div className="rounded-lg border border-green-200 bg-green-50 p-3 text-center">
-                        <p className="text-xs text-green-600">Valid</p>
-
-                        <p className="text-lg font-bold text-green-700">
-                          {bulkSummary.valid_rows}
-                        </p>
-                      </div>
-
-                      <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-center">
-                        <p className="text-xs text-red-600">Invalid</p>
-
-                        <p className="text-lg font-bold text-red-700">
-                          {bulkSummary.invalid_rows}
-                        </p>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Error List */}
-
-                  {bulkErrors.length > 0 && (
-                    <div className="overflow-hidden rounded-lg border border-red-200">
-                      <div className="border-b border-red-200 bg-red-50 px-4 py-3">
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <p className="text-sm font-bold text-red-700">
-                              Data Tidak Valid
-                            </p>
-
-                            <p className="mt-0.5 text-xs text-red-600">
-                              Ditemukan {getErrorCount()} error pada{" "}
-                              {bulkErrors.length} row.
-                            </p>
-                          </div>
-
-                          <span className="rounded-full bg-red-100 px-2 py-1 text-xs font-bold text-red-700">
-                            {bulkErrors.length} Row
-                          </span>
-                        </div>
-
-                        <p className="mt-2 text-xs text-red-600">
-                          Perbaiki semua error pada file lalu upload ulang.
-                          Tidak ada data yang akan masuk sebelum seluruh row
-                          valid.
-                        </p>
-                      </div>
-
-                      <div className="max-h-72 overflow-y-auto">
-                        {bulkErrors.map((rowError, index) => (
-                          <div
-                            key={`${rowError.row}-${index}`}
-                            className="border-b px-4 py-3 last:border-b-0"
-                          >
-                            <div className="flex items-start gap-2">
-                              <span className="shrink-0 rounded bg-red-100 px-2 py-1 text-xs font-bold text-red-700">
-                                Row {rowError.row}
-                              </span>
-
-                              <div className="min-w-0 space-y-1">
-                                {rowError.errors?.map((item, errorIndex) => (
-                                  <div
-                                    key={errorIndex}
-                                    className="text-xs text-gray-700"
-                                  >
-                                    <span className="font-semibold text-gray-800">
-                                      {item.field ? `${item.field}: ` : ""}
-                                    </span>
-
-                                    {item.message}
-
-                                    {item.value !== undefined &&
-                                      item.value !== null &&
-                                      item.value !== "" && (
-                                        <span className="text-gray-400">
-                                          {" "}
-                                          ({String(item.value)})
-                                        </span>
-                                      )}
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Success / Preview */}
-
-                  {bulkStatus === "VALID" &&
-                    bulkImportId &&
-                    bulkErrors.length === 0 && (
-                      <div className="overflow-hidden rounded-lg border border-green-200">
-                        <div className="border-b border-green-200 bg-green-50 px-4 py-3">
-                          <p className="text-sm font-bold text-green-700">
-                            File Siap Di-import
-                          </p>
-
-                          <p className="mt-1 text-xs text-green-600">
-                            Seluruh {bulkSummary.valid_rows} row telah lolos
-                            validasi.
-                          </p>
-                        </div>
-
-                        {/* Preview */}
-
-                        {bulkPreview.length > 0 && (
-                          <div className="max-h-72 overflow-x-auto">
-                            <table className="w-full text-xs">
-                              <thead className="sticky top-0 bg-gray-50">
-                                <tr>
-                                  <th className="px-3 py-2 text-left">Row</th>
-                                  <th className="px-3 py-2 text-left">Kelas</th>
-                                  <th className="px-3 py-2 text-left">
-                                    Mentor
-                                  </th>
-                                  <th className="px-3 py-2 text-left">
-                                    Tanggal
-                                  </th>
-                                  <th className="px-3 py-2 text-left">Waktu</th>
-                                  <th className="px-3 py-2 text-left">Tipe</th>
-                                </tr>
-                              </thead>
-
-                              <tbody>
-                                {bulkPreview.map((item, index) => (
-                                  <tr
-                                    key={`${item.row}-${index}`}
-                                    className="border-t"
-                                  >
-                                    <td className="px-3 py-2">{item.row}</td>
-
-                                    <td className="whitespace-nowrap px-3 py-2">
-                                      {item.nama_kelas ||
-                                        item.nama_kelompok ||
-                                        item.nama_booster ||
-                                        "-"}
-                                    </td>
-
-                                    <td className="whitespace-nowrap px-3 py-2">
-                                      {item.mentor}
-                                    </td>
-
-                                    <td className="whitespace-nowrap px-3 py-2">
-                                      {item.tanggal}
-                                    </td>
-
-                                    <td className="whitespace-nowrap px-3 py-2">
-                                      {item.waktu_mulai} - {item.waktu_selesai}
-                                    </td>
-
-                                    <td className="px-3 py-2">
-                                      {item.type_pertemuan}
-                                    </td>
-                                  </tr>
-                                ))}
-                              </tbody>
-                            </table>
-                          </div>
-                        )}
-
-                        {bulkSummary.total_rows > bulkPreview.length && (
-                          <p className="border-t px-4 py-2 text-xs text-gray-500">
-                            Menampilkan maksimal {bulkPreview.length} row
-                            sebagai preview. Seluruh {bulkSummary.total_rows}{" "}
-                            row tetap telah divalidasi oleh server.
-                          </p>
-                        )}
-                      </div>
-                    )}
-
-                  {/* Bulk Action */}
-
-                  <div className="flex gap-3 pt-2">
-                    <button
-                      type="button"
-                      onClick={() => setShowModal(false)}
-                      disabled={isBulkValidating || isBulkCommitting}
-                      className="flex-1 rounded-lg bg-gray-300 py-2 font-semibold text-gray-800 transition hover:bg-gray-400 disabled:bg-gray-200"
-                    >
-                      Batal
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={handleBulkCommit}
-                      disabled={
-                        !bulkImportId ||
-                        bulkStatus !== "VALID" ||
-                        bulkErrors.length > 0 ||
-                        isBulkValidating ||
-                        isBulkCommitting
-                      }
-                      className="flex-1 rounded-lg bg-green-600 py-2 font-semibold text-white transition hover:bg-green-700 disabled:bg-green-300"
-                    >
-                      {isBulkCommitting ? "Meng-import..." : "Import Jadwal"}
-                    </button>
-                  </div>
+              {(bulkStatus || bulkSummary.total_rows > 0) && (
+                <div className="grid grid-cols-3 gap-3">
+                  <StatCard label="Total" value={bulkSummary.total_rows} />
+                  <StatCard label="Valid" value={bulkSummary.valid_rows} />
+                  <StatCard label="Invalid" value={bulkSummary.invalid_rows} />
                 </div>
               )}
-            </>
+
+              {bulkErrors.length > 0 && (
+                <div className="space-y-2">
+                  <Alert tone="danger" title={`Data tidak valid: ${getErrorCount()} error pada ${bulkErrors.length} row`}>
+                    Perbaiki semua error pada file lalu upload ulang. Tidak ada data yang masuk sebelum seluruh row valid.
+                  </Alert>
+                  <ul className="max-h-72 divide-y divide-line overflow-y-auto rounded-xl border border-line">
+                    {bulkErrors.map((rowError, index) => (
+                      <li key={`${rowError.row}-${index}`} className="flex items-start gap-3 px-4 py-3">
+                        <Badge tone="danger">Row {rowError.row}</Badge>
+                        <div className="min-w-0 space-y-1 text-xs text-fg">
+                          {rowError.errors?.map((item, i) => (
+                            <p key={i}>
+                              {item.field && <span className="font-semibold">{item.field}: </span>}
+                              {item.message}
+                              {item.value !== undefined && item.value !== null && item.value !== "" && (
+                                <span className="text-fg-subtle"> ({String(item.value)})</span>
+                              )}
+                            </p>
+                          ))}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {bulkStatus === "VALID" && bulkImportId && bulkErrors.length === 0 && (
+                <div className="space-y-2">
+                  <Alert tone="success" title="File siap di-import">
+                    Seluruh {bulkSummary.valid_rows} row telah lolos validasi.
+                  </Alert>
+                  {bulkPreview.length > 0 && (
+                    <div className="rounded-xl border border-line">
+                      <Table maxHeight="18rem" style={{ minWidth: 600 }}>
+                        <thead>
+                          <tr>
+                            <Th>Row</Th><Th>Kelas</Th><Th>Mentor</Th><Th>Tanggal</Th><Th>Waktu</Th><Th>Tipe</Th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {bulkPreview.map((item, index) => (
+                            <Tr key={`${item.row}-${index}`}>
+                              <Td muted>{item.row}</Td>
+                              <Td className="whitespace-nowrap">{item.nama_kelas || item.nama_kelompok || item.nama_booster || "-"}</Td>
+                              <Td className="whitespace-nowrap">{item.mentor}</Td>
+                              <Td className="whitespace-nowrap">{item.tanggal}</Td>
+                              <Td className="whitespace-nowrap tabular-nums">{item.waktu_mulai} – {item.waktu_selesai}</Td>
+                              <Td>{item.type_pertemuan}</Td>
+                            </Tr>
+                          ))}
+                        </tbody>
+                      </Table>
+                    </div>
+                  )}
+                  {bulkSummary.total_rows > bulkPreview.length && (
+                    <p className="text-xs text-fg-subtle">
+                      Menampilkan maksimal {bulkPreview.length} row sebagai preview. Seluruh {bulkSummary.total_rows} row tetap telah divalidasi server.
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
           )}
         </div>
-      </div>
-    </div>
+      )}
+    </Modal>
   );
 };
 

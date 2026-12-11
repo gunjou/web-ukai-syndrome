@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from "react";
 import Api from "../../../utils/Api.jsx";
+import { Field, Select } from "../../../components/ui";
 
 // Pilihan target booster untuk form jadwal (tambah & edit).
 // kind: "BOOSTER" | "BOOSTER_KELOMPOK"; idBooster dipakai juga untuk memilih kelompok booster.
-const BoosterTargetFields = ({ kind, idBooster, idBoosterKelompok, onChange, errors = {} }) => {
+// onLabel(nama) opsional: nama target terpilih (kelompok booster / booster) untuk pratinjau.
+const BoosterTargetFields = ({ kind, idBooster, idBoosterKelompok, onChange, onLabel, errors = {} }) => {
   const [boosterOptions, setBoosterOptions] = useState([]);
   const [kelompokOptions, setKelompokOptions] = useState([]);
 
@@ -23,49 +25,48 @@ const BoosterTargetFields = ({ kind, idBooster, idBoosterKelompok, onChange, err
       .catch((error) => console.error("Gagal mengambil kelompok booster:", error));
   }, [kind, idBooster]);
 
-  const selectClass = (hasError) =>
-    `w-full rounded-lg border px-3 py-2 text-sm outline-none transition focus:ring-2 focus:ring-red-500 ${
-      hasError ? "border-red-500" : "border-gray-300"
-    }`;
+  const booster = boosterOptions.find((b) => String(b.id_booster) === String(idBooster));
+  const kelompok = kelompokOptions.find((k) => String(k.id_booster_kelompok) === String(idBoosterKelompok));
+  const label = kind === "BOOSTER_KELOMPOK"
+    ? kelompok && `${kelompok.nama_kelompok}${booster ? ` · ${booster.nama_booster}` : ""}`
+    : booster?.nama_booster;
+  useEffect(() => {
+    onLabel?.(label || "");
+  }, [label, onLabel]);
 
   return (
     <>
-      <div>
-        <label className="mb-2 block text-sm font-semibold text-gray-700">
-          Booster <span className="text-red-500">*</span>
-        </label>
-        <select
-          value={idBooster || ""}
+      <Field label="Booster" required error={errors.id_booster} hint="Pilihan mentor hanya berisi mentor yang terdaftar di booster ini.">
+        <Select
+          value={String(idBooster || "")}
           onChange={(event) => onChange({ id_booster: event.target.value, id_booster_kelompok: "" })}
-          className={selectClass(errors.id_booster)}
+          searchable
+          invalid={!!errors.id_booster}
+          aria-label="Booster"
         >
-          <option value="">{boosterOptions.length ? "-- Pilih Booster --" : "Belum ada booster"}</option>
+          <option value="">{boosterOptions.length ? "Pilih booster" : "Belum ada booster"}</option>
           {boosterOptions.map((item) => (
             <option key={item.id_booster} value={item.id_booster}>
-              {item.nama_booster}
-              {item.nama_batch ? ` (${item.nama_batch})` : ""}
+              {`${item.nama_booster}${item.nama_batch ? ` (${item.nama_batch})` : ""}`}
             </option>
           ))}
-        </select>
-        {errors.id_booster && <p className="mt-1 text-xs text-red-500">{errors.id_booster}</p>}
-      </div>
+        </Select>
+      </Field>
 
       {kind === "BOOSTER_KELOMPOK" && (
-        <div>
-          <label className="mb-2 block text-sm font-semibold text-gray-700">
-            Kelompok Booster <span className="text-red-500">*</span>
-          </label>
-          <select
-            value={idBoosterKelompok || ""}
+        <Field label="Kelompok booster" required error={errors.id_booster_kelompok}>
+          <Select
+            value={String(idBoosterKelompok || "")}
             onChange={(event) => onChange({ id_booster_kelompok: event.target.value })}
             disabled={!idBooster}
-            className={selectClass(errors.id_booster_kelompok)}
+            invalid={!!errors.id_booster_kelompok}
+            aria-label="Kelompok booster"
           >
             <option value="">
               {!idBooster
                 ? "Pilih booster terlebih dahulu"
                 : kelompokOptions.length
-                ? "-- Pilih Kelompok Booster --"
+                ? "Pilih kelompok booster"
                 : "Booster ini belum punya kelompok"}
             </option>
             {kelompokOptions.map((item) => (
@@ -73,15 +74,9 @@ const BoosterTargetFields = ({ kind, idBooster, idBoosterKelompok, onChange, err
                 {item.nama_kelompok}
               </option>
             ))}
-          </select>
-          {errors.id_booster_kelompok && (
-            <p className="mt-1 text-xs text-red-500">{errors.id_booster_kelompok}</p>
-          )}
-        </div>
+          </Select>
+        </Field>
       )}
-      <p className="-mt-2 text-[11px] text-gray-500">
-        Pilihan mentor hanya berisi mentor yang terdaftar di booster ini.
-      </p>
     </>
   );
 };

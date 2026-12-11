@@ -1,10 +1,10 @@
 import { useState } from "react";
 import ReactSelect from "react-select";
-import { FiEdit2, FiTrash2, FiPlus, FiDownload, FiEye, FiPrinter, FiMoreHorizontal } from "react-icons/fi";
+import { FiEdit2, FiTrash2, FiPlus, FiDownload, FiEye, FiPrinter, FiMoreHorizontal, FiRefreshCw } from "react-icons/fi";
 import Header from "../../components/admin/Header";
 import {
-  Button, IconButton, Field, Input, Textarea, Select, SearchInput, FilterSelect, SegmentedControl, Checkbox, Radio, Switch, FileInput, reactSelectStyles,
-  Badge, paketTone, Alert, Spinner, Skeleton,
+  Button, IconButton, Field, Input, Textarea, Select, SearchInput, FilterSelect, SegmentedControl, StatusSelect, Checkbox, Radio, Switch, FileInput, reactSelectStyles,
+  Badge, paketTone, Alert, Spinner, Skeleton, toast, confirm as confirmDialog, SkeletonText, TableSkeleton, CardSkeleton,
   PageHero, PageSheet, Card, CardHeader, Toolbar, Tabs, StatCard,
   DataTable, Modal, ConfirmDialog, DropdownMenu,
 } from "../../components/ui";
@@ -38,6 +38,7 @@ export default function KomponenUI() {
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(20);
   const [sw, setSw] = useState(true);
+  const [st, setSt] = useState("open");
   const [modal, setModal] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [q, setQ] = useState("dislokasi");
@@ -91,6 +92,7 @@ export default function KomponenUI() {
             <IconButton label="Lihat"><FiEye /></IconButton>
             <IconButton label="Edit"><FiEdit2 /></IconButton>
             <IconButton label="Hapus" tone="danger"><FiTrash2 /></IconButton>
+            <IconButton size="md" label="Muat ulang (toolbar, size=md)"><FiRefreshCw /></IconButton>
             <DropdownMenu
               trigger={<Button size="sm" variant="secondary" icon={<FiMoreHorizontal />}>Lainnya</Button>}
               items={[
@@ -141,6 +143,10 @@ export default function KomponenUI() {
             {["neutral", "brand", "accent", "success", "info", "warning", "danger"].map((t) => <Badge key={t} tone={t}>{t}</Badge>)}
           </Row>
           <Row>
+            <StatusSelect aria-label="Contoh status" value={st} onChange={(e) => setSt(e.target.value)} options={[{ value: "open", label: "Open", tone: "success" }, { value: "hold", label: "Hold", tone: "warning" }, { value: "close", label: "Close", tone: "danger" }]} />
+            <span className="text-xs text-fg-subtle">StatusSelect — ubah status langsung di tabel</span>
+          </Row>
+          <Row>
             {["Private", "Diamond", "Premium", "Gold"].map((p) => <Badge key={p} tone={paketTone(p)}>{p}</Badge>)}
           </Row>
           <div className="grid gap-3 md:grid-cols-2">
@@ -149,7 +155,41 @@ export default function KomponenUI() {
             <Alert tone="warning" title="Perhatian">3 peserta belum punya kelompok.</Alert>
             <Alert tone="danger" title="Gagal menyimpan">Email sudah terdaftar.</Alert>
           </div>
-          <Row><Spinner className="text-accent" /> <Skeleton className="h-4 w-40" /> <Skeleton className="h-4 w-24" /></Row>
+          <Row><Spinner className="text-accent" /> <span className="text-sm text-fg-muted">Spinner hanya untuk tombol / aksi singkat</span></Row>
+        </Section>
+
+        <Section id="notifikasi" title="Notifikasi & konfirmasi" note="Buatan sendiri (components/ui/Notify.jsx). toast.success/error/warning/info(pesan) · baris kedua (\n) jadi keterangan. await confirm({ title, message, tone, onConfirm }).">
+          <Row>
+            <Button variant="secondary" onClick={() => toast.success("Peserta berhasil ditambahkan\nDina Rahmawati · dina@email.com")}>Sukses</Button>
+            <Button variant="secondary" onClick={() => toast.error("Gagal menyimpan: email sudah terdaftar")}>Gagal</Button>
+            <Button variant="secondary" onClick={() => toast.warning("3 peserta belum punya kelompok")}>Perhatian</Button>
+            <Button variant="secondary" onClick={() => toast.info("Jadwal akan dikirim ke mentor")}>Info</Button>
+          </Row>
+          <Row>
+            <Button variant="danger" onClick={() => confirmDialog({ title: "Hapus peserta?", message: "Data Dina Rahmawati akan dihapus permanen.", confirmLabel: "Hapus", onConfirm: () => new Promise((r) => setTimeout(r, 1200)) }).then((ok) => ok && toast.success("Peserta dihapus (demo)"))}>Konfirmasi hapus</Button>
+            <Button variant="secondary" onClick={() => confirmDialog({ title: "Kirim jadwal?", message: "Mentor akan menerima notifikasi.", confirmLabel: "Kirim", tone: "primary" })}>Konfirmasi biasa</Button>
+          </Row>
+        </Section>
+
+        <Section id="skeleton" title="Skeleton loading" note="Muat data → skeleton berbentuk konten aslinya, bukan spinner. DataTable otomatis (header asli + kartu di HP).">
+          <div className="grid gap-4 md:grid-cols-2">
+            <Card className="p-4 shadow-none">
+              <div className="flex items-center gap-3">
+                <Skeleton circle className="h-12 w-12" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-4 w-1/2" />
+                  <Skeleton className="h-3 w-1/3" />
+                </div>
+              </div>
+              <SkeletonText lines={3} className="mt-4" />
+            </Card>
+            <Card className="overflow-hidden shadow-none">
+              <CardSkeleton rows={1} details={3} />
+            </Card>
+          </div>
+          <Card className="mt-4 overflow-hidden shadow-none">
+            <TableSkeleton rows={4} columns={[{ key: "no", header: "No" }, { key: "nama", header: "Nama" }, { key: "email", header: "Email" }, { key: "paket", header: "Paket" }, { key: "aksi", header: "Aksi", align: "right" }]} />
+          </Card>
         </Section>
 
         <Section id="tabel" title="Tabel standar (DataTable)" note="Kerangka wajib: Card → Tabs (opsional) → Toolbar → DataTable. Aturan kolom: docs/UI-STANDARD.md §5.">
@@ -210,7 +250,7 @@ export default function KomponenUI() {
         </Section>
       </PageSheet>
 
-      <Modal
+      <Modal icon={<FiEdit2 />} eyebrow="Contoh"
         open={modal}
         onClose={() => setModal(false)}
         title="Tambah Peserta"

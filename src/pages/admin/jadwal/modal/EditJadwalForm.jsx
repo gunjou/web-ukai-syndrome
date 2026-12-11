@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { AiOutlineClose } from "react-icons/ai";
-import { toast } from "react-toastify";
+import { toast } from "../../../../components/ui/Notify";
 
 import Api from "../../../../utils/Api";
 

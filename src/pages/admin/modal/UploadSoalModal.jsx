@@ -1,19 +1,22 @@
 import React, { useState } from "react";
 import Api from "../../../utils/Api";
-import { FiUploadCloud, FiX } from "react-icons/fi";
+import { FiUploadCloud, FiFileText } from "react-icons/fi";
+import { toast } from "../../../components/ui/Notify";
+import { Button, Modal } from "../../../components/ui";
 
 const UploadSoalModal = ({ idTryout, onClose, onSuccess }) => {
   const [file, setFile] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [drag, setDrag] = useState(false);
 
   const handleUpload = async () => {
     if (!idTryout) {
-      return alert(
+      return toast.error(
         "Data tryout tidak ditemukan. Pastikan Anda membuka dari tryout yang valid."
       );
     }
 
-    if (!file) return alert("Pilih file terlebih dahulu!");
+    if (!file) return toast.warning("Pilih file terlebih dahulu!");
 
     const formData = new FormData();
     formData.append("file", file);
@@ -29,78 +32,83 @@ const UploadSoalModal = ({ idTryout, onClose, onSuccess }) => {
         }
       );
 
-      alert("Upload soal berhasil!");
+      toast.success("Upload soal berhasil!");
       onClose?.();
       onSuccess?.();
     } catch (err) {
       console.error("Upload gagal:", err);
-      alert("Upload gagal, periksa format file Anda.");
+      toast.error("Upload gagal, periksa format file Anda.");
     } finally {
       setLoading(false);
     }
   };
 
+  const pilih = (f) => f && setFile(f);
+  const ukuran = file ? (file.size / 1024 < 1024 ? `${(file.size / 1024).toFixed(0)} KB` : `${(file.size / 1024 ** 2).toFixed(1)} MB`) : "";
+
   return (
-    <div className="fixed inset-0 bg-black/40 flex justify-center items-center z-50">
-      {/* === LOADING SPINNER OVERLAY === */}
-      {loading && (
-        <div className="absolute inset-0 bg-black/50 flex justify-center items-center z-50">
-          <div className="w-16 h-16 border-4 border-yellow-500 border-dashed rounded-full animate-spin"></div>
-        </div>
-      )}
-
-      <div className="relative bg-white w-[90%] md:w-[450px] p-6 rounded-2xl shadow-lg">
-        {/* Header */}
-        <div className="flex justify-between items-center mb-5">
-          <h2 className="text-xl font-semibold text-gray-800">
-            Upload Soal Tryout
-          </h2>
-          <button
-            onClick={onClose}
-            className="text-gray-600 hover:text-red-500 transition"
-          >
-            <FiX size={22} />
-          </button>
-        </div>
-
-        {/* File Picker */}
-        <div className="border-2 border-dashed border-gray-300 rounded-xl p-6 text-center mb-4">
-          <input
-            type="file"
-            accept=".csv,.xlsx"
-            onChange={(e) => setFile(e.target.files[0])}
-            className="hidden"
-            id="fileInput"
-          />
+    <Modal icon={<FiUploadCloud />} eyebrow="Tryout"
+      open
+      nested
+      onClose={onClose}
+      dismissible={!loading}
+      title="Upload Soal Tryout"
+      description="Import massal soal dari file .xlsx atau .csv"
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose} disabled={loading}>
+            Batal
+          </Button>
+          <Button icon={<FiUploadCloud />} onClick={handleUpload} loading={loading} disabled={!file}>
+            {loading ? "Mengunggah…" : "Upload"}
+          </Button>
+        </>
+      }
+    >
+        <input type="file" accept=".csv,.xlsx" onChange={(e) => pilih(e.target.files[0])} className="hidden" id="fileInput" />
+        {file ? (
+          <div className="flex items-center gap-3 rounded-xl border border-accent bg-accent-50 p-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-white text-ink ring-1 ring-line">
+              <FiFileText />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold text-fg">{file.name}</p>
+              <p className="font-mono text-[11px] text-fg-muted">{ukuran}</p>
+            </div>
+            <label htmlFor="fileInput" className="cursor-pointer rounded-lg px-2.5 py-1 text-xs font-semibold text-fg-muted hover:bg-white hover:text-fg">
+              Ganti
+            </label>
+          </div>
+        ) : (
           <label
             htmlFor="fileInput"
-            className="cursor-pointer text-gray-600 hover:text-blue-600 transition flex flex-col items-center"
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDrag(true);
+            }}
+            onDragLeave={() => setDrag(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDrag(false);
+              pilih(e.dataTransfer.files?.[0]);
+            }}
+            className={`flex cursor-pointer flex-col items-center rounded-xl border-2 border-dashed px-6 py-8 text-center transition-colors ${
+              drag ? "border-accent bg-accent-50" : "border-line hover:border-accent hover:bg-surface"
+            }`}
           >
-            <FiUploadCloud size={40} className="mb-2" />
-            <span>
-              {file ? file.name : "Klik untuk pilih file .xlsx atau .csv"}
-            </span>
+            <FiUploadCloud size={30} className="mb-2 text-fg-subtle" />
+            <span className="text-sm font-semibold text-fg">Tarik file ke sini atau klik untuk memilih</span>
+            <span className="mt-1 text-xs text-fg-subtle">Format .xlsx atau .csv</span>
           </label>
-        </div>
+        )}
 
-        {/* Actions */}
-        <div className="flex justify-end gap-3">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 rounded-lg border border-gray-400 text-gray-600 hover:bg-gray-100 transition"
-          >
-            Batal
-          </button>
-          <button
-            onClick={handleUpload}
-            disabled={loading}
-            className="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition flex items-center gap-2 disabled:opacity-50"
-          >
-            {loading ? "Mengunggah..." : "Upload"}
-          </button>
-        </div>
-      </div>
-    </div>
+        {loading && (
+          <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-surface" role="progressbar" aria-label="Mengunggah">
+            <div className="h-full w-full animate-pulse rounded-full bg-accent" />
+          </div>
+        )}
+
+    </Modal>
   );
 };
 

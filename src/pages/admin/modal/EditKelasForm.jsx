@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import Select from "react-select";
 import Api from "../../../utils/Api";
-import { toast } from "react-toastify";
+import { toast } from "../../../components/ui/Notify";
+import { FiBookOpen } from "react-icons/fi";
+import { Field, Input, Textarea, FormHeader, FormSection, FormFooter, Button, reactSelectStyles } from "../../../components/ui";
 
 const EditKelasForm = ({
   setShowModal,
@@ -116,128 +118,67 @@ const EditKelasForm = ({
   };
 
   return (
-    <div className="relative">
-      <h2 className="text-lg font-bold mb-4 text-center">Edit Kelas</h2>
-
-      <form className="space-y-4" onSubmit={handleSubmit}>
-        {/* Nama Kelas */}
-        <div>
-          <label className="block text-sm font-medium mb-1">Nama Kelas</label>
-          <input
-            type="text"
-            name="nama_kelas"
-            placeholder="Masukkan nama kelas"
-            value={formData.nama_kelas}
-            onChange={handleChange}
-            className="w-full border rounded-md px-3 py-2"
-            required
-          />
-        </div>
-
-        {/* Deskripsi */}
-        <div>
-          <label className="block text-sm font-medium mb-1">Deskripsi</label>
-          <textarea
-            name="deskripsi"
-            placeholder="Tuliskan deskripsi kelas..."
-            value={formData.deskripsi}
-            onChange={handleChange}
-            className="w-full border rounded-md px-3 py-2"
-            rows="3"
-            required
-          />
-        </div>
-
-        {/* Wali Kelas */}
-        <div>
-          <label className="block text-sm font-medium mb-1">Wali Kelas</label>
-          <Select
-            options={mentorOptions}
-            value={
-              mentorOptions.find((opt) => opt.value === formData.id_user) ||
-              null
-            }
-            onChange={handleSelectMentor}
-            placeholder="Pilih wali kelas..."
-            isSearchable
-          />
-        </div>
-
-        {/* Batch */}
-        <div>
-          <label className="block text-sm font-medium mb-1">Batch</label>
-          <Select
-            options={batchOptions}
-            value={
-              batchOptions.find((opt) => opt.value === formData.id_batch) ||
-              null
-            }
-            onChange={handleSelectBatch}
-            placeholder="Pilih batch..."
-            isSearchable
-          />
-        </div>
-
-        {/* Paket */}
-        <div>
-          <label className="block text-sm font-medium mb-1">Paket</label>
-          <Select
-            options={paketOptions}
-            value={
-              paketOptions.find((opt) => opt.value === formData.id_paket) ||
-              null
-            }
-            onChange={handleSelectPaket}
-            placeholder="Pilih paket..."
-            isSearchable
-          />
-        </div>
-
-        {/* Tombol Aksi */}
-        <div className="flex justify-end gap-3">
-          <button
-            type="button"
-            onClick={() => setShowModal(false)}
-            className="px-4 py-2 bg-gray-400 hover:bg-gray-500 text-white rounded-md"
-          >
-            Batal
-          </button>
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className={`px-4 py-2 rounded-md text-white flex items-center gap-2 ${
-              isSubmitting
-                ? "bg-gray-400 cursor-not-allowed"
-                : "bg-blue-600 hover:bg-blue-700"
-            }`}
-          >
-            {isSubmitting && (
-              <svg
-                className="animate-spin h-4 w-4 text-white"
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-              >
-                <circle
-                  className="opacity-25"
-                  cx="12"
-                  cy="12"
-                  r="10"
-                  stroke="currentColor"
-                  strokeWidth="4"
-                ></circle>
-                <path
-                  className="opacity-75"
-                  fill="currentColor"
-                  d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
-                ></path>
-              </svg>
-            )}
-            {isSubmitting ? "Menyimpan..." : "Simpan"}
-          </button>
-        </div>
-      </form>
-    </div>
+    <form onSubmit={handleSubmit}>
+      <FormHeader
+        icon={<FiBookOpen size={22} />}
+        eyebrow="Edit kelas"
+        title={formData.nama_kelas || "Edit Kelas"}
+        description="Perubahan langsung terlihat di daftar kelas."
+      />
+      <div className="space-y-6">
+        <FormSection step="01" title="Identitas">
+          <Field label="Nama kelas" required className="sm:col-span-2">
+            <Input name="nama_kelas" placeholder="Masukkan nama kelas" value={formData.nama_kelas} onChange={handleChange} required />
+          </Field>
+          <Field label="Deskripsi" required className="sm:col-span-2">
+            <Textarea name="deskripsi" rows={3} placeholder="Tuliskan deskripsi kelas..." value={formData.deskripsi} onChange={handleChange} required />
+          </Field>
+        </FormSection>
+        <FormSection step="02" title="Penempatan">
+          <Field label="Wali kelas" className="sm:col-span-2">
+            <Select
+              options={mentorOptions}
+              value={mentorOptions.find((opt) => opt.value === formData.id_user) || null}
+              onChange={handleSelectMentor}
+              placeholder="Pilih wali kelas..."
+              isSearchable
+              styles={reactSelectStyles}
+              menuPortalTarget={document.body}
+            />
+          </Field>
+          <Field label="Paket">
+            <Select
+              options={paketOptions}
+              value={paketOptions.find((opt) => opt.value === formData.id_paket) || null}
+              onChange={handleSelectPaket}
+              placeholder="Pilih paket..."
+              isSearchable
+              styles={reactSelectStyles}
+              menuPortalTarget={document.body}
+            />
+          </Field>
+          <Field label="Batch">
+            <Select
+              options={batchOptions}
+              value={batchOptions.find((opt) => opt.value === formData.id_batch) || null}
+              onChange={handleSelectBatch}
+              placeholder="Pilih batch..."
+              isSearchable
+              styles={reactSelectStyles}
+              menuPortalTarget={document.body}
+            />
+          </Field>
+        </FormSection>
+      </div>
+      <FormFooter note={<><span className="text-danger">*</span> wajib diisi</>}>
+        <Button variant="secondary" onClick={() => setShowModal(false)}>
+          Batal
+        </Button>
+        <Button type="submit" loading={isSubmitting}>
+          {isSubmitting ? "Menyimpan…" : "Simpan perubahan"}
+        </Button>
+      </FormFooter>
+    </form>
   );
 };
 

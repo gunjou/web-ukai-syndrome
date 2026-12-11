@@ -1,265 +1,186 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { AiOutlineSwap } from "react-icons/ai";
-import {
-  FiChevronLeft,
-  FiChevronRight,
-  FiEye,
-  FiRefreshCw,
-  FiX,
-} from "react-icons/fi";
-import { MdOutlineHistory } from "react-icons/md";
+import { FiRepeat, FiEye, FiRefreshCw, FiCalendar, FiClock, FiMessageSquare } from "react-icons/fi";
 import { Navigate } from "react-router-dom";
 
+import {
+  AdminPage, PageHero, PageSheet, Card, Toolbar, Tabs, FilterSelect, Input, Button, IconButton, DataTable, Badge, Alert, Modal,
+  Skeleton, SkeletonText,
+} from "../../../components/ui";
 import Header from "../../../components/admin/Header.jsx";
 import Api from "../../../utils/Api.jsx";
 
 const STATUSES = ["PENDING", "DITERIMA", "DITOLAK", "DIBATALKAN", "KADALUARSA"];
+const ACTIONS = ["DIAJUKAN", ...STATUSES.filter((item) => item !== "PENDING")];
 
-const STATUS_STYLES = {
-  PENDING: "bg-amber-100 text-amber-800",
-  DITERIMA: "bg-green-100 text-green-800",
-  DITOLAK: "bg-red-100 text-red-800",
-  DIBATALKAN: "bg-gray-200 text-gray-700",
-  KADALUARSA: "bg-purple-100 text-purple-800",
-};
-
-const ACTION_STYLES = {
-  DIAJUKAN: "bg-blue-100 text-blue-800",
-  DITERIMA: "bg-green-100 text-green-800",
-  DITOLAK: "bg-red-100 text-red-800",
-  DIBATALKAN: "bg-gray-200 text-gray-700",
-  KADALUARSA: "bg-purple-100 text-purple-800",
+// Warna = makna: menunggu kuning, berhasil hijau, ditolak merah, selesai tanpa hasil abu.
+const TONE = {
+  PENDING: "warning",
+  DIAJUKAN: "info",
+  DITERIMA: "success",
+  DITOLAK: "danger",
+  DIBATALKAN: "neutral",
+  KADALUARSA: "neutral",
 };
 
 const formatDateTime = (value) => {
   if (!value) return "-";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString("id-ID", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
+  return date.toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
 };
 
-const getErrorMessage = (error, fallback) =>
-  error.response?.data?.message || fallback;
+const getErrorMessage = (error, fallback) => error.response?.data?.message || fallback;
 
-const StatusBadge = ({ status }) => (
-  <span
-    className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-      STATUS_STYLES[status] || "bg-gray-100 text-gray-700"
-    }`}
-  >
-    {status || "-"}
-  </span>
-);
-
-const ActionBadge = ({ action }) => (
-  <span
-    className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-semibold ${
-      ACTION_STYLES[action] || "bg-gray-100 text-gray-700"
-    }`}
-  >
-    {action || "-"}
-  </span>
-);
+const StatusBadge = ({ status }) => <Badge tone={TONE[status] || "neutral"}>{status || "-"}</Badge>;
 
 const MentorNames = ({ request }) => (
-  <div className="min-w-[155px] space-y-0.5 text-xs text-gray-700">
-    <p className="truncate">
-      <span className="font-semibold text-gray-500">Pengaju:</span>{" "}
-      {request.mentor_pengaju?.nama || "-"}
-    </p>
-    <p className="truncate">
-      <span className="font-semibold text-gray-500">Tujuan:</span>{" "}
-      {request.mentor_tujuan?.nama || "-"}
-    </p>
+  <div className="min-w-[155px] space-y-0.5 text-xs text-fg">
+    <p className="truncate"><span className="font-semibold text-fg-subtle">Pengaju:</span> {request.mentor_pengaju?.nama || "-"}</p>
+    <p className="truncate"><span className="font-semibold text-fg-subtle">Tujuan:</span> {request.mentor_tujuan?.nama || "-"}</p>
   </div>
 );
 
-const GroupSummary = ({ title, group }) => (
-  <section className="rounded-lg border border-gray-200 bg-white">
-    <h4 className="border-b bg-gray-100 px-3 py-2 text-sm font-semibold text-gray-800">
-      {title}
-    </h4>
-    <div className="p-3">
-      <p className="text-xs text-gray-700">
-        {group?.tanggal || "-"} · {group?.waktu_mulai || "-"}–
-        {group?.waktu_selesai || "-"} · {group?.total_jadwal ?? 0} jadwal
-      </p>
-      {Array.isArray(group?.jadwal) && group.jadwal.length > 0 && (
-        <div className="mt-3 max-h-56 overflow-auto rounded-md border">
-          <table className="w-full min-w-[560px] text-left text-sm">
-            <thead>
-              <tr className="sticky top-0 border-b bg-gray-200 text-[10px] uppercase text-gray-700">
-                <th className="px-2 py-2">ID Jadwal</th>
-                <th className="px-2 py-2">Mentor saat ini</th>
-                <th className="px-2 py-2">Kelas / Kelompok</th>
-                <th className="px-2 py-2">Topik</th>
-              </tr>
-            </thead>
-            <tbody>
-              {group.jadwal.map((schedule) => (
-                <tr
-                  key={schedule.id_jadwal}
-                  className="border-b text-xs transition-colors last:border-0 hover:bg-gray-50"
-                >
-                  <td className="whitespace-nowrap px-2 py-2">
-                    {schedule.id_jadwal}
-                  </td>
-                  <td className="px-2 py-2">{schedule.nama_mentor || "-"}</td>
-                  <td className="px-2 py-2">
-                    {schedule.nama_kelas ||
-                      schedule.nama_kelompok ||
-                      schedule.nama_booster_kelompok ||
-                      schedule.nama_booster ||
-                      "-"}
-                  </td>
-                  <td className="px-2 py-2">{schedule.topik || "-"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </div>
-  </section>
+const GroupCell = ({ group }) => (
+  <span className="tabular-nums">
+    {group?.tanggal || "-"} · {group?.waktu_mulai || "-"} <span className="text-fg-subtle">({group?.total_jadwal ?? 0})</span>
+  </span>
 );
 
-const DetailModal = ({ detail, loading, error, onClose }) => (
-  <div
-    className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-black/40 p-4 backdrop-blur-sm"
-    onMouseDown={(event) => {
-      if (event.target === event.currentTarget) onClose();
-    }}
-  >
-    <div className="my-4 max-h-[90vh] w-full max-w-5xl overflow-y-auto rounded-xl bg-white p-5 shadow-lg sm:p-6">
-      <div className="sticky top-0 z-10 -mx-5 -mt-5 mb-5 flex items-start justify-between gap-4 border-b bg-white px-5 py-4 sm:-mx-6 sm:-mt-6 sm:px-6">
-        <div>
-          <h2 className="text-lg font-bold text-gray-800">
-            Detail Tukar Jadwal
-          </h2>
-          {detail && (
-            <p className="mt-0.5 text-xs text-gray-500">
-              Request #{detail.id_request}
-            </p>
+const initials = (name = "") =>
+  name.replace(/^(apt|dr|drs)\.?\s+/i, "").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
+
+const formatTanggal = (v) => {
+  const d = v ? new Date(`${v}T00:00:00`) : null;
+  return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : v || "-";
+};
+
+const targetName = (j) => j.nama_kelas || j.nama_kelompok || j.nama_booster_kelompok || j.nama_booster || "-";
+
+// Kartu satu sisi pertukaran: mentor + waktu grup + daftar kelas (6 dulu, sisanya bisa dibuka).
+const SideCard = ({ role, mentor, group, highlight }) => {
+  const [open, setOpen] = useState(false);
+  const jadwal = Array.isArray(group?.jadwal) ? group.jadwal : [];
+  const shown = open ? jadwal : jadwal.slice(0, 6);
+  return (
+    <section className={`flex min-w-0 flex-col rounded-2xl border p-4 ${highlight ? "border-accent/50 bg-accent-50/60" : "border-line bg-white"}`}>
+      <p className="text-[11px] font-bold uppercase tracking-[.14em] text-fg-subtle">{role}</p>
+      <div className="mt-2 flex items-center gap-3">
+        <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-dark text-sm font-extrabold text-[#f3dada]">
+          {initials(mentor?.nama)}
+        </span>
+        <p className="min-w-0 font-bold leading-tight text-fg">{mentor?.nama || "-"}</p>
+      </div>
+      {group?.tanggal ? (
+        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px] tabular-nums text-fg-muted">
+          <span className="inline-flex items-center gap-1.5"><FiCalendar />{formatTanggal(group.tanggal)}</span>
+          <span className="inline-flex items-center gap-1.5"><FiClock />{group.waktu_mulai || "-"}–{group.waktu_selesai || "-"}</span>
+        </div>
+      ) : (
+        <p className="mt-3 text-[13px] text-fg-subtle">Tanpa grup balasan</p>
+      )}
+      <p className="mb-2 mt-4 text-xs font-semibold text-fg-muted">{group?.total_jadwal ?? jadwal.length} jadwal</p>
+      {jadwal.length > 0 ? (
+        <div className="flex flex-wrap gap-1.5">
+          {shown.map((j) => (
+            <span key={j.id_jadwal} title={j.topik || undefined} className="rounded-full border border-line bg-white px-2.5 py-1 text-xs font-medium text-fg">
+              {targetName(j)}
+            </span>
+          ))}
+          {jadwal.length > 6 && (
+            <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="rounded-full px-2.5 py-1 text-xs font-semibold text-accent-dark hover:bg-accent-50">
+              {open ? "Sembunyikan" : `+${jadwal.length - 6} lainnya`}
+            </button>
           )}
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Tutup detail"
-          className="rounded-full p-1.5 text-gray-600 transition hover:bg-gray-100 hover:text-red-500"
-        >
-          <FiX size={20} />
-        </button>
-      </div>
+      ) : (
+        <p className="text-xs text-fg-subtle">Tidak ada rincian jadwal.</p>
+      )}
+    </section>
+  );
+};
 
-      {loading && (
-        <div className="flex flex-col items-center justify-center space-y-2 py-12">
-          <div className="h-9 w-9 animate-spin rounded-full border-4 border-yellow-500 border-t-transparent" />
-          <p className="text-sm italic text-gray-500">Memuat detail...</p>
-        </div>
-      )}
-      {!loading && error && (
-        <div
-          role="alert"
-          className="rounded-lg bg-red-50 p-4 text-sm text-red-700"
-        >
-          {error}
-        </div>
-      )}
-      {!loading && detail && (
-        <div className="space-y-4 pt-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <StatusBadge status={detail.status} />
-            <span className="text-xs text-gray-600">
-              Dibuat {formatDateTime(detail.created_at)}
-            </span>
-            {detail.responded_at && (
-              <span className="text-xs text-gray-600">
-                · Direspons {formatDateTime(detail.responded_at)}
-              </span>
-            )}
-          </div>
-          <MentorNames request={detail} />
-          <div className="grid gap-4 lg:grid-cols-2">
-            <GroupSummary
-              title="Grup asal (pengaju)"
-              group={detail.grup_asal}
-            />
-            <GroupSummary title="Grup tujuan" group={detail.grup_tujuan} />
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-lg border border-gray-200 p-3">
-              <h4 className="text-sm font-semibold text-gray-800">
-                Alasan pengajuan
-              </h4>
-              <p className="mt-1.5 whitespace-pre-wrap text-xs text-gray-700">
-                {detail.alasan || "-"}
-              </p>
-            </div>
-            <div className="rounded-lg border border-gray-200 p-3">
-              <h4 className="text-sm font-semibold text-gray-800">
-                Catatan respons
-              </h4>
-              <p className="mt-1.5 whitespace-pre-wrap text-xs text-gray-700">
-                {detail.catatan_respon || "-"}
-              </p>
-            </div>
-          </div>
-
-          <section>
-            <h3 className="mb-2 text-sm font-bold text-gray-800">
-              Riwayat aktivitas
-            </h3>
-            {Array.isArray(detail.log) && detail.log.length > 0 ? (
-              <div className="max-h-64 overflow-auto rounded-md border">
-                <table className="w-full min-w-[700px] text-left text-xs">
-                  <thead className="sticky top-0 bg-gray-200 text-[10px] uppercase text-gray-700">
-                    <tr>
-                      <th className="px-3 py-2">Waktu</th>
-                      <th className="px-3 py-2">Aksi</th>
-                      <th className="px-3 py-2">Pelaku</th>
-                      <th className="px-3 py-2">Perubahan status</th>
-                      <th className="px-3 py-2">Keterangan</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {detail.log.map((entry) => (
-                      <tr
-                        key={entry.id_log}
-                        className="border-t transition-colors hover:bg-gray-50"
-                      >
-                        <td className="whitespace-nowrap px-3 py-2">
-                          {formatDateTime(entry.created_at)}
-                        </td>
-                        <td className="px-3 py-2">
-                          <ActionBadge action={entry.aksi} />
-                        </td>
-                        <td className="px-3 py-2">
-                          {entry.pelaku?.nama || "Sistem"}
-                        </td>
-                        <td className="px-3 py-2">
-                          {entry.status_lama || "-"} →{" "}
-                          {entry.status_baru || "-"}
-                        </td>
-                        <td className="px-3 py-2">{entry.keterangan || "-"}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <p className="rounded-lg bg-gray-50 p-4 text-xs text-gray-600">
-                Belum ada riwayat aktivitas.
-              </p>
-            )}
-          </section>
-        </div>
-      )}
-    </div>
+const Note = ({ title, text }) => (
+  <div className="rounded-2xl bg-surface p-4">
+    <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[.14em] text-fg-subtle"><FiMessageSquare />{title}</p>
+    <p className={`mt-1.5 whitespace-pre-wrap text-sm ${text ? "text-fg" : "text-fg-subtle"}`}>{text || "Tidak ada"}</p>
   </div>
+);
+
+const DOT = { warning: "bg-warning", info: "bg-info", success: "bg-success", danger: "bg-danger", neutral: "bg-fg-subtle" };
+
+const DetailModal = ({ detail, loading, error, onClose }) => (
+  <Modal
+    icon={<FiRepeat />}
+    eyebrow="Tukar jadwal"
+    open
+    onClose={onClose}
+    size="xl"
+    title={detail ? `Request #${detail.id_request}` : "Detail Tukar Jadwal"}
+    description={detail ? `Diajukan ${formatDateTime(detail.created_at)}` : undefined}
+    footer={<Button variant="secondary" onClick={onClose}>Tutup</Button>}
+  >
+    {loading && (
+      <div className="space-y-4" aria-busy="true" aria-label="Memuat detail">
+        <Skeleton className="h-12" />
+        <div className="grid gap-4 md:grid-cols-2"><Skeleton className="h-44" /><Skeleton className="h-44" /></div>
+        <SkeletonText lines={4} />
+      </div>
+    )}
+    {!loading && error && <Alert tone="danger" title={error} />}
+    {!loading && detail && (
+      <div className="space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line px-4 py-3">
+          <div className="flex items-center gap-2 text-sm">
+            <span className="text-fg-muted">Status</span>
+            <StatusBadge status={detail.status} />
+          </div>
+          <span className="text-xs text-fg-muted">
+            {detail.responded_at ? `Direspons ${formatDateTime(detail.responded_at)}` : "Belum direspons"}
+          </span>
+        </div>
+
+        <div className="relative grid gap-3 md:grid-cols-2 md:gap-5">
+          <SideCard role="Pengaju · grup asal" mentor={detail.mentor_pengaju} group={detail.grup_asal} />
+          <span
+            aria-hidden="true"
+            className="absolute left-1/2 top-1/2 z-10 grid h-10 w-10 -translate-x-1/2 -translate-y-1/2 rotate-90 place-items-center rounded-full border-4 border-white bg-accent text-ink shadow md:rotate-0"
+          >
+            <FiRepeat />
+          </span>
+          <SideCard role="Tujuan · grup tujuan" mentor={detail.mentor_tujuan} group={detail.grup_tujuan} highlight />
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Note title="Alasan pengajuan" text={detail.alasan} />
+          <Note title="Catatan respons" text={detail.catatan_respon} />
+        </div>
+
+        <section>
+          <h3 className="mb-3 text-sm font-bold text-fg">Riwayat aktivitas</h3>
+          {Array.isArray(detail.log) && detail.log.length > 0 ? (
+            <ol className="relative space-y-4 border-l-2 border-line pl-5">
+              {detail.log.map((entry) => (
+                <li key={entry.id_log} className="relative">
+                  <span aria-hidden="true" className={`absolute -left-[27px] top-1 h-3 w-3 rounded-full ring-4 ring-white ${DOT[TONE[entry.aksi]] || DOT.neutral}`} />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <StatusBadge status={entry.aksi} />
+                    <span className="text-sm font-semibold text-fg">{entry.pelaku?.nama || "Sistem"}</span>
+                    <span className="text-xs tabular-nums text-fg-subtle">{formatDateTime(entry.created_at)}</span>
+                  </div>
+                  <p className="mt-1 text-xs text-fg-muted">
+                    {entry.status_lama || "-"} → {entry.status_baru || "-"}
+                    {entry.keterangan && <span className="text-fg"> · {entry.keterangan}</span>}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="rounded-2xl bg-surface p-4 text-sm text-fg-muted">Belum ada riwayat aktivitas.</p>
+          )}
+        </section>
+      </div>
+    )}
+  </Modal>
 );
 
 const PertukaranJadwalAdmin = () => {
@@ -416,478 +337,157 @@ const PertukaranJadwalAdmin = () => {
   }
 
   const totalPages = Math.max(Number(meta.total_pages) || 1, 1);
+  const isRequests = activeTab === "requests";
+  const setField = (key) => (event) => setFilterForm({ ...filterForm, [key]: event.target.value });
+  const hasFilter = Object.values(filterForm).some(Boolean);
+
+  const mentorFilter = (
+    <FilterSelect label="Mentor" value={filterForm.id_mentor || ""} onChange={setField("id_mentor")} searchable className="w-full sm:w-auto sm:max-w-[13rem]">
+      <option value="">{mentorLoading ? "Memuat mentor…" : mentorError ? "Gagal memuat mentor" : "Semua"}</option>
+      {mentors.map((mentor) => {
+        const mentorId = mentor.id_mentor ?? mentor.id_user;
+        if (mentorId == null) return null;
+        return (
+          <option key={mentorId} value={mentorId}>
+            {mentor.nama || mentor.nama_mentor || `Mentor #${mentorId}`}
+          </option>
+        );
+      })}
+    </FilterSelect>
+  );
+
+  const detailButton = (id) => (
+    <IconButton label={`Lihat request #${id}`} onClick={() => openDetail(id)}>
+      <FiEye />
+    </IconButton>
+  );
+
+  const requestColumns = [
+    { key: "id_request", header: "Request", nowrap: true, className: "font-semibold tabular-nums", render: (r) => `#${r.id_request}` },
+    { key: "status", header: "Status", primary: true, render: (r) => <StatusBadge status={r.status} /> },
+    { key: "mentor", header: "Mentor", render: (r) => <MentorNames request={r} /> },
+    { key: "asal", header: "Jadwal asal", nowrap: true, render: (r) => <GroupCell group={r.grup_asal} /> },
+    { key: "tujuan", header: "Jadwal tujuan", nowrap: true, render: (r) => <GroupCell group={r.grup_tujuan} /> },
+    { key: "created_at", header: "Dibuat", nowrap: true, muted: true, className: "tabular-nums", render: (r) => formatDateTime(r.created_at) },
+    { key: "aksi", header: "Aksi", align: "right", render: (r) => detailButton(r.id_request) },
+  ];
+
+  const logColumns = [
+    { key: "created_at", header: "Waktu", nowrap: true, muted: true, className: "tabular-nums", render: (e) => formatDateTime(e.created_at) },
+    { key: "id_request", header: "Request", nowrap: true, className: "font-semibold tabular-nums", render: (e) => `#${e.id_request}` },
+    {
+      key: "aksi_log",
+      header: "Aksi",
+      primary: true,
+      render: (e) => (
+        <div>
+          <StatusBadge status={e.aksi} />
+          <div className="mt-0.5 text-[11px] text-fg-subtle">{e.status_lama || "-"} → {e.status_baru || "-"}</div>
+        </div>
+      ),
+    },
+    { key: "mentor", header: "Mentor", render: (e) => <MentorNames request={e} /> },
+    { key: "pelaku", header: "Pelaku", render: (e) => e.pelaku?.nama || "Sistem" },
+    { key: "keterangan", header: "Keterangan", render: (e) => <div className="line-clamp-2 max-w-xs text-fg-muted">{e.keterangan || "-"}</div> },
+    { key: "aksi", header: "Detail", align: "right", render: (e) => detailButton(e.id_request) },
+  ];
 
   return (
-    <div className="user relative min-h-screen bg-brand px-4">
+    <AdminPage>
       <Header />
-      <main className="px-4 py-3 md:px-5 md:py-4">
-        <div className="rounded-xl bg-white shadow-sm">
-          <div className="border-b px-4 py-3 md:px-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0">
-                <h1 className="text-lg font-bold text-gray-800">
-                  Tukar Jadwal
-                </h1>
-                <p className="mt-0.5 text-[11px] text-gray-500">
-                  Pantau permintaan pertukaran dan riwayat aksi antar mentor.
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <div className="flex items-center gap-1.5 border-r border-gray-200 pr-2.5">
-                  <button
-                    type="button"
-                    onClick={() => changeTab("requests")}
-                    className={`flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold transition-colors ${
-                      activeTab === "requests"
-                        ? "bg-yellow-500 text-white hover:bg-yellow-600"
-                        : "border border-gray-300 bg-white text-gray-600 hover:bg-gray-50"
-                    }`}
-                  >
-                    <AiOutlineSwap className="h-3.5 w-3.5" />
-                    Permintaan
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => changeTab("logs")}
-                    className={`flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold transition-colors ${
-                      activeTab === "logs"
-                        ? "bg-yellow-500 text-white hover:bg-yellow-600"
-                        : "border border-gray-300 bg-white text-gray-600 hover:bg-gray-50"
-                    }`}
-                  >
-                    <MdOutlineHistory className="h-3.5 w-3.5" />
-                    Riwayat
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  onClick={fetchRows}
-                  disabled={loading}
-                  className="flex h-8 items-center justify-center gap-1.5 rounded-md bg-gray-500 px-2.5 text-xs font-medium text-white transition-colors hover:bg-gray-600 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <FiRefreshCw
-                    className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
-                  />
-                  Muat ulang
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 items-end gap-2 border-b bg-gray-50/60 px-4 py-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-7 md:px-5">
-            {activeTab === "requests" ? (
+      <PageHero
+        loading={loading}
+        crumb="Jadwal & Kehadiran"
+        title="Tukar Jadwal"
+        meta={`${Number(meta.total).toLocaleString("id-ID")} ${isRequests ? "permintaan" : "aktivitas"} · pertukaran jadwal antar mentor`}
+      />
+      <PageSheet>
+        <Card fill>
+          <Tabs
+            value={activeTab}
+            onChange={changeTab}
+            tabs={[
+              { value: "requests", label: "Permintaan" },
+              { value: "logs", label: "Riwayat" },
+            ]}
+          />
+          <Toolbar
+            actions={
               <>
-                <label className="block text-[11px] font-semibold text-gray-600">
-                  Status
-                  <select
-                    value={filterForm.status || ""}
-                    onChange={(event) =>
-                      setFilterForm({
-                        ...filterForm,
-                        status: event.target.value,
-                      })
-                    }
-                    className="mt-1 h-8 w-full rounded-md border border-gray-300 bg-white px-2.5 text-xs font-normal text-gray-700 outline-none transition focus:border-red-500 focus:ring-1 focus:ring-red-200"
+                {hasFilter && (
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      setFilterForm({});
+                      setFilters({});
+                      setPage(1);
+                    }}
                   >
-                    <option value="">Semua status</option>
-                    {STATUSES.map((status) => (
-                      <option key={status} value={status}>
-                        {status}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="block text-[11px] font-semibold text-gray-600">
-                  Nama mentor
-                  <select
-                    value={filterForm.id_mentor || ""}
-                    onChange={(event) =>
-                      setFilterForm({
-                        ...filterForm,
-                        id_mentor: event.target.value,
-                      })
-                    }
-                    disabled={mentorLoading || Boolean(mentorError)}
-                    className="mt-1 h-8 w-full rounded-md border border-gray-300 bg-white px-2.5 text-xs font-normal text-gray-700 outline-none transition focus:border-red-500 focus:ring-1 focus:ring-red-200 disabled:bg-gray-100"
-                  >
-                    <option value="">
-                      {mentorLoading ? "Memuat mentor..." : "Semua mentor"}
-                    </option>
-                    {mentors.map((mentor) => {
-                      const mentorId = mentor.id_mentor ?? mentor.id_user;
-                      if (mentorId == null) return null;
-                      return (
-                        <option key={mentorId} value={mentorId}>
-                          {mentor.nama ||
-                            mentor.nama_mentor ||
-                            `Mentor #${mentorId}`}
-                        </option>
-                      );
-                    })}
-                  </select>
-                </label>
+                    Reset filter
+                  </Button>
+                )}
+                <IconButton size="md" label="Muat ulang" onClick={fetchRows} disabled={loading}>
+                  <FiRefreshCw />
+                </IconButton>
+              </>
+            }
+          >
+            {isRequests ? (
+              <>
+                <FilterSelect label="Status" value={filterForm.status || ""} onChange={setField("status")} className="w-full sm:w-auto">
+                  <option value="">Semua</option>
+                  {STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
+                </FilterSelect>
+                {mentorFilter}
               </>
             ) : (
               <>
-                <label className="block text-[11px] font-semibold text-gray-600">
-                  ID request
-                  <input
-                    type="number"
-                    min="1"
-                    value={filterForm.id_request || ""}
-                    onChange={(event) =>
-                      setFilterForm({
-                        ...filterForm,
-                        id_request: event.target.value,
-                      })
-                    }
-                    className="mt-1 h-8 w-full rounded-md border border-gray-300 bg-white px-2.5 text-xs font-normal text-gray-700 outline-none transition focus:border-red-500 focus:ring-1 focus:ring-red-200"
-                  />
-                </label>
-                <label className="block text-[11px] font-semibold text-gray-600">
-                  Nama mentor
-                  <select
-                    value={filterForm.id_mentor || ""}
-                    onChange={(event) =>
-                      setFilterForm({
-                        ...filterForm,
-                        id_mentor: event.target.value,
-                      })
-                    }
-                    disabled={mentorLoading || Boolean(mentorError)}
-                    className="mt-1 h-8 w-full rounded-md border border-gray-300 bg-white px-2.5 text-xs font-normal text-gray-700 outline-none transition focus:border-red-500 focus:ring-1 focus:ring-red-200 disabled:bg-gray-100"
-                  >
-                    <option value="">
-                      {mentorLoading ? "Memuat mentor..." : "Semua mentor"}
-                    </option>
-                    {mentors.map((mentor) => {
-                      const mentorId = mentor.id_mentor ?? mentor.id_user;
-                      if (mentorId == null) return null;
-                      return (
-                        <option key={mentorId} value={mentorId}>
-                          {mentor.nama ||
-                            mentor.nama_mentor ||
-                            `Mentor #${mentorId}`}
-                        </option>
-                      );
-                    })}
-                  </select>
-                </label>
-                <label className="block text-[11px] font-semibold text-gray-600">
-                  Aksi
-                  <select
-                    value={filterForm.aksi || ""}
-                    onChange={(event) =>
-                      setFilterForm({ ...filterForm, aksi: event.target.value })
-                    }
-                    className="mt-1 h-8 w-full rounded-md border border-gray-300 bg-white px-2.5 text-xs font-normal text-gray-700 outline-none transition focus:border-red-500 focus:ring-1 focus:ring-red-200"
-                  >
-                    <option value="">Semua aksi</option>
-                    {[
-                      "DIAJUKAN",
-                      ...STATUSES.filter((item) => item !== "PENDING"),
-                    ].map((action) => (
-                      <option key={action} value={action}>
-                        {action}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="block text-[11px] font-semibold text-gray-600">
-                  Dari tanggal
-                  <input
-                    type="date"
-                    value={filterForm.start_date || ""}
-                    onChange={(event) =>
-                      setFilterForm({
-                        ...filterForm,
-                        start_date: event.target.value,
-                      })
-                    }
-                    className="mt-1 h-8 w-full rounded-md border border-gray-300 bg-white px-2.5 text-xs font-normal text-gray-700 outline-none transition focus:border-red-500 focus:ring-1 focus:ring-red-200"
-                  />
-                </label>
-                <label className="block text-[11px] font-semibold text-gray-600">
-                  Sampai tanggal
-                  <input
-                    type="date"
-                    value={filterForm.end_date || ""}
-                    onChange={(event) =>
-                      setFilterForm({
-                        ...filterForm,
-                        end_date: event.target.value,
-                      })
-                    }
-                    className="mt-1 h-8 w-full rounded-md border border-gray-300 bg-white px-2.5 text-xs font-normal text-gray-700 outline-none transition focus:border-red-500 focus:ring-1 focus:ring-red-200"
-                  />
-                </label>
+                <Input type="number" min="1" value={filterForm.id_request || ""} onChange={setField("id_request")} placeholder="ID request" aria-label="ID request" className="w-full sm:w-28" />
+                {mentorFilter}
+                <FilterSelect label="Aksi" value={filterForm.aksi || ""} onChange={setField("aksi")} className="w-full sm:w-auto">
+                  <option value="">Semua</option>
+                  {ACTIONS.map((action) => <option key={action} value={action}>{action}</option>)}
+                </FilterSelect>
+                <div className="flex w-full items-center gap-2 sm:w-auto">
+                  <Input type="date" value={filterForm.start_date || ""} onChange={setField("start_date")} aria-label="Dari tanggal" className="min-w-0 flex-1 sm:w-[9.5rem] sm:flex-none" />
+                  <span className="text-xs text-fg-subtle">s/d</span>
+                  <Input type="date" value={filterForm.end_date || ""} onChange={setField("end_date")} aria-label="Sampai tanggal" className="min-w-0 flex-1 sm:w-[9.5rem] sm:flex-none" />
+                </div>
               </>
             )}
+          </Toolbar>
 
-            <div className="col-span-2 flex items-end sm:col-span-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setFilterForm({});
-                  setFilters({});
-                  setPage(1);
-                }}
-                className="h-8 rounded-md border border-gray-300 bg-white px-3 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-100"
-              >
-                Reset
-              </button>
-            </div>
-          </div>
-
-          {error && (
-            <div
-              role="alert"
-              className="mx-4 mt-3 rounded-md bg-red-50 px-3 py-2 text-xs text-red-700 md:mx-5"
-            >
-              {error}
-            </div>
-          )}
-
-          {activeTab === "requests" ? (
-            <div className="max-h-[calc(100vh-285px)] overflow-auto">
-              <table className="min-w-full bg-white text-left text-xs">
-                <thead className="sticky top-0 z-10 border-b bg-gray-200 text-[10px] uppercase text-gray-700">
-                  <tr>
-                    <th className="whitespace-nowrap px-3 py-2.5">Request</th>
-                    <th className="whitespace-nowrap px-3 py-2.5">Status</th>
-                    <th className="whitespace-nowrap px-3 py-2.5">Mentor</th>
-                    <th className="whitespace-nowrap px-3 py-2.5">
-                      Jadwal asal
-                    </th>
-                    <th className="whitespace-nowrap px-3 py-2.5">
-                      Jadwal tujuan
-                    </th>
-                    <th className="whitespace-nowrap px-3 py-2.5">Dibuat</th>
-                    <th className="whitespace-nowrap px-3 py-2.5 text-center">
-                      Aksi
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {loading ? (
-                    <tr>
-                      <td
-                        colSpan="7"
-                        className="px-4 py-10 text-center text-xs italic text-gray-500"
-                      >
-                        Memuat data...
-                      </td>
-                    </tr>
-                  ) : rows.length === 0 ? (
-                    <tr>
-                      <td
-                        colSpan="7"
-                        className="px-4 py-10 text-center text-xs text-gray-500"
-                      >
-                        {error
-                          ? "Data gagal dimuat."
-                          : "Tidak ada permintaan tukar jadwal."}
-                      </td>
-                    </tr>
-                  ) : (
-                    rows.map((request) => (
-                      <tr
-                        key={request.id_request}
-                        className="border-b text-xs transition-colors hover:bg-gray-50"
-                      >
-                        <td className="whitespace-nowrap px-3 py-2.5 font-semibold text-gray-700">
-                          #{request.id_request}
-                        </td>
-                        <td className="px-3 py-2.5">
-                          <StatusBadge status={request.status} />
-                        </td>
-                        <td className="px-3 py-2.5">
-                          <MentorNames request={request} />
-                        </td>
-                        <td className="whitespace-nowrap px-3 py-2.5 text-gray-700">
-                          {request.grup_asal?.tanggal || "-"} ·{" "}
-                          {request.grup_asal?.waktu_mulai || "-"} (
-                          {request.grup_asal?.total_jadwal ?? 0})
-                        </td>
-                        <td className="whitespace-nowrap px-3 py-2.5 text-gray-700">
-                          {request.grup_tujuan?.tanggal || "-"} ·{" "}
-                          {request.grup_tujuan?.waktu_mulai || "-"} (
-                          {request.grup_tujuan?.total_jadwal ?? 0})
-                        </td>
-                        <td className="whitespace-nowrap px-3 py-2.5 text-gray-600">
-                          {formatDateTime(request.created_at)}
-                        </td>
-                        <td className="px-3 py-2.5 text-center">
-                          <button
-                            type="button"
-                            onClick={() => openDetail(request.id_request)}
-                            className="inline-flex h-7 items-center justify-center gap-1 rounded-md bg-blue-500 px-2 text-[11px] font-medium text-white transition-colors hover:bg-blue-600"
-                          >
-                            <FiEye className="h-3.5 w-3.5" />
-                            Detail
-                          </button>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <div className="max-h-[calc(100vh-285px)] overflow-auto">
-              <table className="min-w-full bg-white text-left text-xs">
-                <thead className="sticky top-0 z-10 border-b bg-gray-200 text-[10px] uppercase text-gray-700">
-                  <tr>
-                    <th className="whitespace-nowrap px-3 py-2.5">Waktu</th>
-                    <th className="whitespace-nowrap px-3 py-2.5">
-                      ID Request
-                    </th>
-                    <th className="whitespace-nowrap px-3 py-2.5">Aksi</th>
-                    <th className="whitespace-nowrap px-3 py-2.5">Mentor</th>
-                    <th className="whitespace-nowrap px-3 py-2.5">Pelaku</th>
-                    <th className="whitespace-nowrap px-3 py-2.5">
-                      Keterangan
-                    </th>
-                    <th className="whitespace-nowrap px-3 py-2.5 text-center">
-                      Detail
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {loading ? (
-                    <tr>
-                      <td
-                        colSpan="7"
-                        className="px-4 py-10 text-center text-xs italic text-gray-500"
-                      >
-                        Memuat riwayat...
-                      </td>
-                    </tr>
-                  ) : rows.length === 0 ? (
-                    <tr>
-                      <td
-                        colSpan="7"
-                        className="px-4 py-10 text-center text-xs text-gray-500"
-                      >
-                        {error
-                          ? "Riwayat gagal dimuat."
-                          : "Belum ada riwayat aksi."}
-                      </td>
-                    </tr>
-                  ) : (
-                    rows.map((entry) => (
-                      <tr
-                        key={entry.id_log}
-                        className="border-b text-xs transition-colors hover:bg-gray-50"
-                      >
-                        <td className="whitespace-nowrap px-3 py-2.5 text-gray-600">
-                          {formatDateTime(entry.created_at)}
-                        </td>
-                        <td className="whitespace-nowrap px-3 py-2.5 font-medium text-gray-700">
-                          #{entry.id_request}
-                        </td>
-                        <td className="px-3 py-2.5">
-                          <ActionBadge action={entry.aksi} />
-                          <div className="text-[10px] text-gray-500">
-                            {entry.status_lama || "-"} →{" "}
-                            {entry.status_baru || "-"}
-                          </div>
-                        </td>
-                        <td className="px-3 py-2.5">
-                          <MentorNames request={entry} />
-                        </td>
-                        <td className="px-3 py-2.5 text-gray-700">
-                          {entry.pelaku?.nama || "Sistem"}
-                        </td>
-                        <td className="max-w-xs px-3 py-2.5 text-gray-600">
-                          <div className="line-clamp-2">
-                            {entry.keterangan || "-"}
-                          </div>
-                        </td>
-                        <td className="px-3 py-2.5 text-center">
-                          <button
-                            type="button"
-                            onClick={() => openDetail(entry.id_request)}
-                            className="inline-flex h-7 items-center justify-center gap-1 rounded-md bg-blue-500 px-2 text-[11px] font-medium text-white transition-colors hover:bg-blue-600"
-                          >
-                            <FiEye className="h-3.5 w-3.5" />
-                            Request
-                          </button>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          <div className="flex flex-col items-center justify-between gap-2 border-t px-4 py-2.5 sm:flex-row md:px-5">
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-1.5 rounded-md border bg-gray-50 px-2 py-1 text-[11px]">
-                <span className="font-bold text-gray-500">DATA:</span>
-                <select
-                  value={perPage}
-                  onChange={(event) => {
-                    setPerPage(Number(event.target.value));
-                    setPage(1);
-                  }}
-                  aria-label="Jumlah data per halaman"
-                  className="cursor-pointer bg-transparent font-bold text-blue-600 focus:outline-none"
-                >
-                  {[10, 20, 50, 100].map((size) => (
-                    <option key={size} value={size}>
-                      {size}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <p className="text-[10px] font-semibold text-gray-500">
-                Total: <span className="text-blue-600">{meta.total}</span>{" "}
-                {activeTab === "requests" ? "Request" : "Log"} | Hal{" "}
-                <span className="text-blue-600">{page}</span> dari {totalPages}
-              </p>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                disabled={loading || page <= 1}
-                onClick={() => setPage((current) => Math.max(current - 1, 1))}
-                className={`rounded-md px-2.5 py-1 text-[11px] font-bold transition ${
-                  loading || page <= 1
-                    ? "cursor-not-allowed bg-gray-100 text-gray-400"
-                    : "border border-blue-500 bg-white text-blue-500 hover:bg-blue-50"
-                }`}
-              >
-                <span className="inline-flex items-center gap-1">
-                  <FiChevronLeft />
-                  Previous
-                </span>
-              </button>
-              <span className="flex h-7 min-w-7 items-center justify-center rounded-full bg-blue-600 px-2 text-[11px] font-bold text-white">
-                {page}
-              </span>
-              <button
-                type="button"
-                disabled={loading || page >= totalPages}
-                onClick={() =>
-                  setPage((current) => Math.min(current + 1, totalPages))
-                }
-                className={`rounded-md px-2.5 py-1 text-[11px] font-bold transition ${
-                  loading || page >= totalPages
-                    ? "cursor-not-allowed bg-gray-100 text-gray-400"
-                    : "border border-blue-500 bg-white text-blue-500 hover:bg-blue-50"
-                }`}
-              >
-                <span className="inline-flex items-center gap-1">
-                  Next
-                  <FiChevronRight />
-                </span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </main>
+          <DataTable
+            key={activeTab}
+            columns={isRequests ? requestColumns : logColumns}
+            rows={rows}
+            rowKey={(r) => (isRequests ? r.id_request : r.id_log)}
+            loading={loading}
+            error={error}
+            empty={
+              hasFilter
+                ? { title: "Tidak ada data yang sesuai", description: "Coba ubah atau reset filter." }
+                : isRequests
+                ? { title: "Tidak ada permintaan tukar jadwal", description: "Permintaan dari mentor akan muncul di sini." }
+                : { title: "Belum ada riwayat aksi", description: "Aktivitas pertukaran jadwal akan tercatat di sini." }
+            }
+            minWidth={960}
+            pagination={{
+              page,
+              totalPages,
+              total: meta.total,
+              limit: perPage,
+              onPageChange: setPage,
+              onLimitChange: (size) => {
+                setPerPage(size);
+                setPage(1);
+              },
+              limits: [10, 20, 50, 100],
+              unit: isRequests ? "request" : "log",
+            }}
+          />
+        </Card>
+      </PageSheet>
 
       {selectedId !== null && (
         <DetailModal
@@ -901,7 +501,7 @@ const PertukaranJadwalAdmin = () => {
           }}
         />
       )}
-    </div>
+    </AdminPage>
   );
 };
 

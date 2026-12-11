@@ -10,7 +10,7 @@ import {
 
 import TryoutListContent from "./TryOutListContent";
 import Api from "../../utils/Api.jsx";
-import { toast } from "react-toastify";
+import { toast } from "../../components/ui/Notify";
 
 const buildDateTime = (date, time) => {
   if (!date) return null;

@@ -3,7 +3,24 @@ import Api from "../../../../utils/Api";
 import ApiExternal from "../../../../utils/ApiExternal";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import { AiOutlineFilePdf } from "react-icons/ai";
+import { FiBarChart2, FiDownload, FiPieChart } from "react-icons/fi";
+import {
+  Modal,
+  Button,
+  Field,
+  Select,
+  SegmentedControl,
+  Badge,
+  StatCard,
+  EmptyState,
+  Skeleton,
+  SkeletonText,
+  Table,
+  Th,
+  Td,
+  Tr,
+  Pagination,
+} from "../../../../components/ui";
 import {
   PieChart,
   Pie,
@@ -15,9 +32,10 @@ import {
   XAxis,
   YAxis,
   Legend,
+  CartesianGrid,
 } from "recharts";
 
-export default function StatistikTryoutModal({ open, setOpen }) {
+export default function StatistikTryoutModal({ open, setOpen, idTryout }) {
   const [listTryout, setListTryout] = useState([]);
   const [selectedTryout, setSelectedTryout] = useState("");
   const [overview, setOverview] = useState(null);
@@ -36,8 +54,11 @@ export default function StatistikTryoutModal({ open, setOpen }) {
   const [loadingChoiceDetail, setLoadingChoiceDetail] = useState(false);
 
   useEffect(() => {
-    if (open) fetchTryoutList();
-  }, [open]);
+    if (!open) return;
+    fetchTryoutList();
+    // pakai tryout yang dipilih di filter Laporan (bila ada)
+    if (idTryout) setSelectedTryout(String(idTryout));
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (selectedTryout) {
@@ -276,7 +297,9 @@ export default function StatistikTryoutModal({ open, setOpen }) {
       ]
     : [];
 
-  const COLORS = ["#4ade80", "#f87171", "#fbbf24", "#60a5fa", "#a78bfa"];
+  // Palet token admin (UI-STYLE): selesai = success, belum = netral; distribusi = satu warna aksen.
+  const COMPLETION_COLORS = ["#16a34a", "#d9d3cf"];
+  const BAR_COLOR = "#eab308";
 
   // Pagination untuk tabel analisis soal
   const totalQuestionPages = Math.max(
@@ -288,460 +311,251 @@ export default function StatistikTryoutModal({ open, setOpen }) {
     questionPage * QUESTIONS_PER_PAGE
   );
 
+  const hasData =
+    selectedTryout &&
+    (overview || score || distribution.length > 0 || questionAnalysis.length > 0);
+  const axisTick = { fontSize: 12, fill: "#736b68" };
+  const tooltipStyle = { fontSize: 13, borderRadius: 12, border: "1px solid #e9e6e3" };
+  const rateTone = (rate) => (rate >= 70 ? "success" : rate >= 40 ? "warning" : "danger");
+  const RATE_BAR = { success: "bg-success", warning: "bg-warning", danger: "bg-danger" };
+
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-[9999] p-4">
-      <div className="bg-white rounded-3xl shadow-2xl w-[92%] max-w-6xl max-h-[92vh] p-7 relative overflow-hidden flex flex-col border border-gray-200">
-        {/* CLOSE BUTTON */}
-        <button
-          onClick={() => setOpen(false)}
-          className="absolute top-3 right-3 bg-red-500 hover:bg-red-600 text-white rounded-full w-9 h-9 flex items-center justify-center shadow"
-        >
-          ✕
-        </button>
+    <>
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        size="2xl"
+        icon={<FiBarChart2 />}
+        eyebrow="Laporan tryout"
+        title="Statistik Tryout"
+        description="Ringkasan pengerjaan, sebaran skor, dan analisis tiap soal."
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setOpen(false)}>Tutup</Button>
+            <Button icon={<FiDownload />} onClick={downloadPDF} disabled={!hasData}>
+              Download PDF
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-5">
+          <Field label="Tryout">
+            <Select value={selectedTryout} onChange={(e) => setSelectedTryout(e.target.value)} searchable>
+              <option value="">Pilih tryout</option>
+              {listTryout.map((t) => (
+                <option key={t.id_tryout} value={t.id_tryout}>{t.judul}</option>
+              ))}
+            </Select>
+          </Field>
 
-        {/* TITLE */}
-        <h2 className="text-2xl font-bold mb-6 text-center text-gray-800 tracking-wide">
-          Statistik Tryout
-        </h2>
-
-        {/* SCROLLABLE AREA */}
-        <div
-          className="overflow-y-auto pr-2 space-y-6"
-          style={{ maxHeight: "80vh" }}
-        >
-          {/* SELECT TRYOUT */}
-          <div className="flex flex-wrap items-end gap-4">
-            <div className="flex-1 min-w-[220px]">
-              <label className="font-semibold text-gray-700 text-sm">
-                Pilih Tryout
-              </label>
-              <select
-                value={selectedTryout}
-                onChange={(e) => setSelectedTryout(e.target.value)}
-                className="w-full mt-2 p-3 border rounded-xl bg-gray-50 focus:ring-2 focus:ring-blue-500 focus:outline-none text-gray-800 shadow-sm"
-              >
-                <option value="">-- Pilih Tryout --</option>
-                {listTryout.map((t) => (
-                  <option key={t.id_tryout} value={t.id_tryout}>
-                    {t.judul}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {selectedTryout &&
-              (overview ||
-                score ||
-                distribution.length > 0 ||
-                questionAnalysis.length > 0) && (
-                <button
-                  onClick={downloadPDF}
-                  className="flex items-center gap-2 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white px-5 py-3 rounded-xl shadow-md hover:shadow-lg transition-all duration-200 font-semibold active:scale-95 whitespace-nowrap"
-                >
-                  <AiOutlineFilePdf size={20} />
-                  Download PDF
-                </button>
-              )}
-          </div>
+          {!selectedTryout && (
+            <EmptyState title="Belum ada tryout dipilih" description="Pilih tryout di atas untuk melihat statistiknya." />
+          )}
 
           {loading && (
-            <div className="flex flex-col items-center py-10">
-              <div className="w-8 h-8 border-4 border-blue-500 border-dashed rounded-full animate-spin"></div>
-              <p className="text-gray-600 mt-2">Memuat statistik...</p>
+            <div className="space-y-4" role="status" aria-label="Memuat statistik">
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                {[0, 1, 2, 3].map((i) => (
+                  <div key={i} className="rounded-2xl border border-line p-4">
+                    <Skeleton className="h-3 w-16" />
+                    <Skeleton className="mt-3 h-6 w-20" />
+                  </div>
+                ))}
+              </div>
+              <Skeleton className="h-64 w-full rounded-2xl" />
             </div>
           )}
 
-          {/* CHARTS */}
+          {!loading && (overview || score) && (
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              {overview && <StatCard label="Peserta" value={overview.total_participants} hint={`${overview.total_attempt} attempt`} />}
+              {overview && <StatCard label="Penyelesaian" value={`${overview.completion_rate}%`} hint={`${overview.completed} selesai · ${overview.unfinished} belum`} />}
+              {overview && <StatCard label="Rata-rata durasi" value={`${overview.average_duration} dtk`} />}
+              {score && (
+                <div className="rounded-2xl border border-[#fde68a] bg-accent-50 p-4">
+                  <p className="text-[12.5px] font-semibold text-accent-dark">Rata-rata skor</p>
+                  <p className="mt-1 text-2xl font-extrabold tabular-nums text-fg">{score.average}</p>
+                  <p className="mt-0.5 text-xs text-fg-muted">
+                    Tertinggi {score.highest} · Terendah {score.lowest} · Median {score.median}
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+
           {!loading && overview && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* PIE CHART: STATUS PENGERJAAN */}
-              <div className="bg-white rounded-2xl shadow-lg border p-5">
-                <h3 className="text-lg font-semibold mb-3 text-center text-gray-700">
-                  Status Pengerjaan
-                </h3>
-                <div className="w-full h-64">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1.4fr]">
+              <section className="rounded-2xl border border-line p-5">
+                <h3 className="text-sm font-bold text-fg">Status pengerjaan</h3>
+                <div className="h-60 w-full">
                   <ResponsiveContainer>
                     <PieChart>
-                      <Pie
-                        data={completionData}
-                        dataKey="value"
-                        nameKey="name"
-                        outerRadius={110}
-                        label={({ name, percent }) =>
-                          `${(percent * 100).toFixed(1)}%`
-                        }
-                      >
+                      <Pie data={completionData} dataKey="value" nameKey="name" innerRadius={58} outerRadius={92} paddingAngle={2} stroke="none">
                         {completionData.map((entry, index) => (
-                          <Cell
-                            key={index}
-                            fill={COLORS[index % COLORS.length]}
-                          />
+                          <Cell key={index} fill={COMPLETION_COLORS[index % COMPLETION_COLORS.length]} />
                         ))}
                       </Pie>
-                      <Tooltip
-                        formatter={(value, name) => [`${value}`, name]}
-                        contentStyle={{ fontSize: "13px" }}
-                      />
+                      <Tooltip formatter={(value, name) => [`${value}`, name]} contentStyle={tooltipStyle} />
+                      <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
                     </PieChart>
                   </ResponsiveContainer>
                 </div>
-              </div>
-
-              {/* BAR CHART: DISTRIBUSI SKOR */}
-              <div className="bg-white rounded-2xl shadow-lg border p-5">
-                <h3 className="text-lg font-semibold mb-3 text-center text-gray-700">
-                  Distribusi Skor Peserta
-                </h3>
-                <div className="w-full h-64">
+              </section>
+              <section className="rounded-2xl border border-line p-5">
+                <h3 className="text-sm font-bold text-fg">Distribusi skor peserta</h3>
+                <div className="h-60 w-full">
                   <ResponsiveContainer>
-                    <BarChart data={distribution} barSize={45}>
-                      <XAxis dataKey="range" tick={{ fontSize: 12 }} />
-                      <YAxis tick={{ fontSize: 12 }} allowDecimals={false} />
-                      <Tooltip />
-                      <Legend wrapperStyle={{ fontSize: "12px" }} />
-                      <Bar
-                        dataKey="count"
-                        name="Jumlah Peserta"
-                        radius={[6, 6, 0, 0]}
-                      >
-                        {distribution.map((entry, index) => (
-                          <Cell
-                            key={index}
-                            fill={COLORS[index % COLORS.length]}
-                          />
-                        ))}
-                      </Bar>
+                    <BarChart data={distribution} barSize={36} margin={{ top: 12, left: -16 }}>
+                      <CartesianGrid vertical={false} stroke="#f1eeeb" />
+                      <XAxis dataKey="range" tick={axisTick} axisLine={false} tickLine={false} />
+                      <YAxis tick={axisTick} allowDecimals={false} axisLine={false} tickLine={false} />
+                      <Tooltip cursor={{ fill: "#fefbe8" }} contentStyle={tooltipStyle} />
+                      <Bar dataKey="count" name="Jumlah peserta" radius={[6, 6, 0, 0]} fill={BAR_COLOR} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
-              </div>
+              </section>
             </div>
           )}
 
-          {/* DETAIL SECTION */}
-          {!loading && overview && (
-            <div className="bg-gray-50 p-5 rounded-2xl border shadow-inner">
-              <h3 className="text-lg font-semibold mb-3 text-gray-800 text-center">
-                Detail Statistik
-              </h3>
-
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm text-gray-700">
-                <p>
-                  <b>Total Peserta:</b> {overview.total_participants}
-                </p>
-                <p>
-                  <b>Total Attempt:</b> {overview.total_attempt}
-                </p>
-                <p>
-                  <b>Selesai:</b> {overview.completed}
-                </p>
-                <p>
-                  <b>Belum Selesai:</b> {overview.unfinished}
-                </p>
-                <p>
-                  <b>Tingkat Penyelesaian:</b> {overview.completion_rate}%
-                </p>
-                <p>
-                  <b>Rata-rata Durasi:</b> {overview.average_duration} detik
-                </p>
-              </div>
-            </div>
-          )}
-
-          {/* DETAIL SKOR */}
-          {!loading && score && (
-            <div className="bg-gray-50 p-5 rounded-2xl border shadow-inner">
-              <h3 className="text-lg font-semibold mb-3 text-gray-800 text-center">
-                Detail Skor
-              </h3>
-
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm text-gray-700">
-                <p>
-                  <b>Tertinggi:</b> {score.highest}
-                </p>
-                <p>
-                  <b>Terendah:</b> {score.lowest}
-                </p>
-                <p>
-                  <b>Rata-rata:</b> {score.average}
-                </p>
-                <p>
-                  <b>Median:</b> {score.median}
-                </p>
-              </div>
-            </div>
-          )}
-
-          {/* ANALISIS SOAL */}
           {selectedTryout && (
-            <div className="bg-white rounded-2xl shadow-lg border p-5">
-              <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-                <h3 className="text-lg font-semibold text-gray-800">
-                  Analisis Soal
-                </h3>
-
-                <div className="flex items-center gap-2">
-                  <label className="text-sm font-medium text-gray-600">
-                    Urutkan:
-                  </label>
-                  <select
-                    value={questionSort}
-                    onChange={(e) => setQuestionSort(e.target.value)}
-                    className="border rounded-xl px-3 py-2 bg-gray-50 text-sm focus:ring-2 focus:ring-blue-500 outline-none shadow-sm"
-                  >
-                    <option value="default">Default (No. Soal)</option>
-                    <option value="hardest">Tersulit</option>
-                    <option value="easiest">Termudah</option>
-                  </select>
+            <section className="overflow-hidden rounded-2xl border border-line">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3">
+                <div>
+                  <h3 className="text-sm font-bold text-fg">Analisis soal</h3>
+                  <p className="text-xs text-fg-subtle">Klik baris untuk melihat sebaran pilihan jawaban.</p>
                 </div>
+                <SegmentedControl
+                  label="Urutkan soal"
+                  value={questionSort}
+                  onChange={setQuestionSort}
+                  options={[
+                    { value: "default", label: "No. soal" },
+                    { value: "hardest", label: "Tersulit" },
+                    { value: "easiest", label: "Termudah" },
+                  ]}
+                />
               </div>
-
               {loadingQuestion ? (
-                <div className="flex flex-col items-center py-8">
-                  <div className="w-8 h-8 border-4 border-blue-500 border-dashed rounded-full animate-spin"></div>
-                  <p className="text-gray-600 mt-2">Memuat analisis soal...</p>
-                </div>
+                <div className="p-5"><SkeletonText lines={6} /></div>
               ) : questionAnalysis.length === 0 ? (
-                <p className="text-gray-500 text-center py-8">
-                  Belum ada data analisis soal.
-                </p>
+                <EmptyState title="Belum ada data analisis soal" description="Data muncul setelah peserta mengumpulkan tryout ini." />
               ) : (
                 <>
-                  <p className="text-xs text-gray-400 mb-2">
-                    Klik salah satu baris untuk melihat detail pilihan jawaban.
-                  </p>
-                  <div className="overflow-x-auto">
-                    <table className="min-w-full border text-sm">
-                      <thead className="bg-gray-100 sticky top-0 z-10">
-                        <tr>
-                          <th className="p-2 border">No. Soal</th>
-                          <th className="p-2 border">Benar</th>
-                          <th className="p-2 border">Salah</th>
-                          <th className="p-2 border">Kosong</th>
-                          <th className="p-2 border">Ragu</th>
-                          <th className="p-2 border">Tingkat Kebenaran</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {paginatedQuestions.map((q) => {
-                          const rate = q.correct_rate * 100;
-                          const rateColor =
-                            rate >= 70
-                              ? "text-green-700"
-                              : rate >= 40
-                              ? "text-yellow-700"
-                              : "text-red-700";
-
-                          return (
-                            <tr
-                              key={q.id}
-                              onClick={() => fetchQuestionChoices(q.id)}
-                              title="Klik untuk detail pilihan jawaban"
-                              className="odd:bg-white even:bg-gray-50 cursor-pointer hover:bg-blue-50 transition-colors"
-                            >
-                              <td className="border p-2 text-center font-semibold">
-                                #{q.number}
-                              </td>
-                              <td className="border p-2 text-center text-green-700">
-                                {q.correct}
-                              </td>
-                              <td className="border p-2 text-center text-red-700">
-                                {q.wrong}
-                              </td>
-                              <td className="border p-2 text-center text-gray-600">
-                                {q.blank}
-                              </td>
-                              <td className="border p-2 text-center text-yellow-700">
-                                {q.doubt}
-                              </td>
-                              <td
-                                className={`border p-2 text-center font-bold ${rateColor}`}
-                              >
-                                {rate.toFixed(1)}%
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-
-                  {/* PAGINATION CONTROLS */}
-                  <div className="flex flex-wrap items-center justify-between gap-3 mt-4">
-                    <p className="text-xs text-gray-500">
-                      Menampilkan {(questionPage - 1) * QUESTIONS_PER_PAGE + 1}–
-                      {Math.min(
-                        questionPage * QUESTIONS_PER_PAGE,
-                        questionAnalysis.length
-                      )}{" "}
-                      dari {questionAnalysis.length} soal
-                    </p>
-
-                    <div className="flex items-center gap-1">
-                      <button
-                        onClick={() =>
-                          setQuestionPage((p) => Math.max(1, p - 1))
-                        }
-                        disabled={questionPage === 1}
-                        className="px-3 py-1.5 text-sm rounded-lg border bg-gray-50 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed"
-                      >
-                        Sebelumnya
-                      </button>
-
-                      {Array.from(
-                        { length: totalQuestionPages },
-                        (_, i) => i + 1
-                      )
-                        .filter(
-                          (p) =>
-                            p === 1 ||
-                            p === totalQuestionPages ||
-                            Math.abs(p - questionPage) <= 1
-                        )
-                        .reduce((acc, p, idx, arr) => {
-                          if (idx > 0 && p - arr[idx - 1] > 1) acc.push("...");
-                          acc.push(p);
-                          return acc;
-                        }, [])
-                        .map((p, idx) =>
-                          p === "..." ? (
-                            <span
-                              key={`ellipsis-${idx}`}
-                              className="px-2 text-gray-400 text-sm"
-                            >
-                              …
-                            </span>
-                          ) : (
-                            <button
-                              key={p}
-                              onClick={() => setQuestionPage(p)}
-                              className={`px-3 py-1.5 text-sm rounded-lg border ${
-                                p === questionPage
-                                  ? "bg-blue-600 text-white border-blue-600"
-                                  : "bg-gray-50 hover:bg-gray-100"
-                              }`}
-                            >
-                              {p}
-                            </button>
-                          )
-                        )}
-
-                      <button
-                        onClick={() =>
-                          setQuestionPage((p) =>
-                            Math.min(totalQuestionPages, p + 1)
-                          )
-                        }
-                        disabled={questionPage === totalQuestionPages}
-                        className="px-3 py-1.5 text-sm rounded-lg border bg-gray-50 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed"
-                      >
-                        Selanjutnya
-                      </button>
-                    </div>
-                  </div>
+                  <Table style={{ minWidth: 640 }}>
+                    <thead>
+                      <tr>
+                        <Th className="w-20">Soal</Th>
+                        <Th align="right">Benar</Th>
+                        <Th align="right">Salah</Th>
+                        <Th align="right">Kosong</Th>
+                        <Th align="right">Ragu</Th>
+                        <Th className="w-56">Tingkat kebenaran</Th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {paginatedQuestions.map((q) => {
+                        const rate = q.correct_rate * 100;
+                        const tone = rateTone(rate);
+                        return (
+                          <Tr key={q.id} onClick={() => fetchQuestionChoices(q.id)} title="Klik untuk detail pilihan jawaban" className="cursor-pointer">
+                            <Td className="font-bold tabular-nums">#{q.number}</Td>
+                            <Td numeric className="font-semibold text-success">{q.correct}</Td>
+                            <Td numeric className="font-semibold text-danger">{q.wrong}</Td>
+                            <Td numeric muted>{q.blank}</Td>
+                            <Td numeric muted>{q.doubt}</Td>
+                            <Td>
+                              <div className="flex items-center gap-2.5">
+                                <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface">
+                                  <div className={`h-full rounded-full ${RATE_BAR[tone]}`} style={{ width: `${Math.min(100, rate)}%` }} />
+                                </div>
+                                <Badge tone={tone} className="w-[64px] justify-center tabular-nums">{rate.toFixed(1)}%</Badge>
+                              </div>
+                            </Td>
+                          </Tr>
+                        );
+                      })}
+                    </tbody>
+                  </Table>
+                  <Pagination
+                    page={questionPage}
+                    totalPages={totalQuestionPages}
+                    total={questionAnalysis.length}
+                    limit={QUESTIONS_PER_PAGE}
+                    onPageChange={(p) => setQuestionPage(Math.min(totalQuestionPages, Math.max(1, p)))}
+                    unit="soal"
+                  />
                 </>
               )}
-            </div>
+            </section>
           )}
         </div>
-      </div>
+      </Modal>
 
-      {/* MODAL: DETAIL PILIHAN JAWABAN PER SOAL */}
-      {showChoiceModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[10000] p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-[92%] max-w-lg p-6 relative border border-gray-200">
-            <button
-              onClick={() => setShowChoiceModal(false)}
-              className="absolute top-3 right-3 bg-red-500 hover:bg-red-600 text-white rounded-full w-8 h-8 flex items-center justify-center shadow"
-            >
-              ✕
-            </button>
-
-            <h3 className="text-lg font-bold mb-4 text-center text-gray-800">
-              Detail Pilihan Jawaban
-            </h3>
-
-            {loadingChoiceDetail && (
-              <div className="flex flex-col items-center py-10">
-                <div className="w-8 h-8 border-4 border-blue-500 border-dashed rounded-full animate-spin"></div>
-                <p className="text-gray-600 mt-2 text-sm">Memuat detail...</p>
+      {/* MODAL BERTUMPUK: DETAIL PILIHAN JAWABAN PER SOAL */}
+      <Modal
+        open={open && showChoiceModal}
+        nested
+        onClose={() => setShowChoiceModal(false)}
+        size="md"
+        icon={<FiPieChart />}
+        eyebrow="Analisis soal"
+        title={choiceDetail ? `Soal #${choiceDetail.number}` : "Detail Pilihan Jawaban"}
+        description="Sebaran pilihan jawaban peserta untuk soal ini."
+        footer={<Button variant="secondary" onClick={() => setShowChoiceModal(false)}>Tutup</Button>}
+      >
+        {loadingChoiceDetail ? (
+          <SkeletonText lines={5} />
+        ) : !choiceDetail ? (
+          <EmptyState title="Data tidak ditemukan" />
+        ) : (
+          <div className="space-y-4">
+            <div className="grid grid-cols-3 gap-2">
+              <div className="rounded-2xl border border-[#bbf7d0] bg-success-50 p-3 text-center">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-[#15803d]">Kunci</p>
+                <p className="text-2xl font-extrabold text-[#15803d]">{choiceDetail.correct_answer}</p>
               </div>
-            )}
-
-            {!loadingChoiceDetail && !choiceDetail && (
-              <p className="text-gray-500 text-center py-8 text-sm">
-                Data tidak ditemukan.
-              </p>
-            )}
-
-            {!loadingChoiceDetail && choiceDetail && (
-              <div className="space-y-5">
-                {/* SUMMARY */}
-                <div className="grid grid-cols-2 gap-3 text-sm text-gray-700 bg-gray-50 p-4 rounded-xl border">
-                  <p>
-                    <b>No. Soal:</b> #{choiceDetail.number}
-                  </p>
-                  <p>
-                    <b>Kunci Jawaban:</b>{" "}
-                    <span className="text-green-700 font-bold">
-                      {choiceDetail.correct_answer}
-                    </span>
-                  </p>
-                  <p>
-                    <b>Total Peserta:</b> {choiceDetail.total_participant}
-                  </p>
-                  <p>
-                    <b>Total Menjawab:</b> {choiceDetail.total_answer}
-                  </p>
-                  <p>
-                    <b>Kosong:</b> {choiceDetail.blank}
-                  </p>
-                  <p>
-                    <b>Ragu-ragu:</b> {choiceDetail.doubt}
-                  </p>
-                </div>
-
-                {/* BAR CHART DISTRIBUSI PILIHAN */}
-                <div className="w-full h-56">
-                  <ResponsiveContainer>
-                    <BarChart
-                      data={["a", "b", "c", "d", "e"].map((opt) => ({
-                        option: opt.toUpperCase(),
-                        count: choiceDetail[opt] ?? 0,
-                      }))}
-                      barSize={40}
-                    >
-                      <XAxis dataKey="option" tick={{ fontSize: 13 }} />
-                      <YAxis tick={{ fontSize: 12 }} allowDecimals={false} />
-                      <Tooltip />
-                      <Bar
-                        dataKey="count"
-                        name="Jumlah Pemilih"
-                        radius={[6, 6, 0, 0]}
-                      >
-                        {["a", "b", "c", "d", "e"].map((opt, index) => (
-                          <Cell
-                            key={index}
-                            fill={
-                              opt.toUpperCase() === choiceDetail.correct_answer
-                                ? "#4ade80"
-                                : "#60a5fa"
-                            }
-                          />
-                        ))}
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-
-                <p className="text-xs text-gray-500 text-center">
-                  Bar hijau menandakan pilihan jawaban yang benar.
+              <div className="rounded-2xl border border-line p-3 text-center">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-fg-subtle">Menjawab</p>
+                <p className="text-2xl font-extrabold tabular-nums text-fg">
+                  {choiceDetail.total_answer}
+                  <span className="text-sm font-semibold text-fg-subtle">/{choiceDetail.total_participant}</span>
                 </p>
               </div>
-            )}
+              <div className="rounded-2xl border border-line p-3 text-center">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-fg-subtle">Kosong · Ragu</p>
+                <p className="text-2xl font-extrabold tabular-nums text-fg">
+                  {choiceDetail.blank}
+                  <span className="text-sm font-semibold text-fg-subtle"> · {choiceDetail.doubt}</span>
+                </p>
+              </div>
+            </div>
+            <div className="h-56 w-full">
+              <ResponsiveContainer>
+                <BarChart
+                  data={["a", "b", "c", "d", "e"].map((opt) => ({
+                    option: opt.toUpperCase(),
+                    count: choiceDetail[opt] ?? 0,
+                  }))}
+                  barSize={40}
+                  margin={{ top: 12, left: -16 }}
+                >
+                  <CartesianGrid vertical={false} stroke="#f1eeeb" />
+                  <XAxis dataKey="option" tick={{ ...axisTick, fontSize: 13, fontWeight: 700 }} axisLine={false} tickLine={false} />
+                  <YAxis tick={axisTick} allowDecimals={false} axisLine={false} tickLine={false} />
+                  <Tooltip cursor={{ fill: "#f7f6f5" }} contentStyle={tooltipStyle} />
+                  <Bar dataKey="count" name="Jumlah pemilih" radius={[6, 6, 0, 0]}>
+                    {["a", "b", "c", "d", "e"].map((opt, index) => (
+                      <Cell key={index} fill={opt.toUpperCase() === choiceDetail.correct_answer ? "#16a34a" : "#d9d3cf"} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+            <p className="text-center text-xs text-fg-subtle">Batang hijau = pilihan jawaban yang benar.</p>
           </div>
-        </div>
-      )}
-    </div>
+        )}
+      </Modal>
+    </>
   );
 }

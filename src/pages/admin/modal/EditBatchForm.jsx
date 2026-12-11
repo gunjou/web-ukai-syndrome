@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import Api from "../../../utils/Api";
-import { toast } from "react-toastify";
+import { toast } from "../../../components/ui/Notify";
+import { FiCalendar } from "react-icons/fi";
+import { Field, Input, FormHeader, FormSection, FormFooter, Button } from "../../../components/ui";
 
 const EditBatchForm = ({ selectedBatch, onClose, onRefresh }) => {
   const [formData, setFormData] = useState({
@@ -27,7 +29,7 @@ const EditBatchForm = ({ selectedBatch, onClose, onRefresh }) => {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  // validasi sederhana
+  // Validasi form sederhana
   const validateForm = () => {
     return (
       formData.nama_batch.trim() !== "" &&
@@ -40,7 +42,7 @@ const EditBatchForm = ({ selectedBatch, onClose, onRefresh }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!validateForm()) {
-      alert("Semua field wajib diisi!");
+      toast.warning("Semua field wajib diisi!");
       return;
     }
 
@@ -58,103 +60,50 @@ const EditBatchForm = ({ selectedBatch, onClose, onRefresh }) => {
     }
   };
 
+  // durasi hanya untuk tampilan
+  const hari =
+    formData.tanggal_mulai && formData.tanggal_selesai
+      ? Math.round((new Date(formData.tanggal_selesai) - new Date(formData.tanggal_mulai)) / 86400000) + 1
+      : null;
+
   return (
-    <div className="relative">
-      <div className="flex justify-between items-center mb-3">
-        <h2 className="text-lg font-bold mb-4">Edit Batch</h2>
+    <form onSubmit={handleSubmit}>
+      <FormHeader icon={<FiCalendar size={22} />} eyebrow="Edit batch" title={formData.nama_batch || "Edit Batch"} description="Perubahan berlaku untuk semua peserta di batch ini." />
+      <div className="space-y-6">
+        <FormSection step="01" title="Identitas">
+          <Field label="Nama batch" required className="sm:col-span-2">
+            <Input name="nama_batch" placeholder="mis. Angkatan 13" value={formData.nama_batch} onChange={handleChange} required />
+          </Field>
+        </FormSection>
+        <FormSection step="02" title="Periode">
+          <Field label="Tanggal mulai" required>
+            <Input type="date" name="tanggal_mulai" value={formData.tanggal_mulai} onChange={handleChange} required />
+          </Field>
+          <Field label="Tanggal selesai" required>
+            <Input type="date" name="tanggal_selesai" value={formData.tanggal_selesai} onChange={handleChange} required />
+          </Field>
+          {hari !== null && (
+            <p className={`text-[13px] sm:col-span-2 ${hari > 0 ? "text-fg-muted" : "font-medium text-danger"}`}>
+              {hari > 0 ? (
+                <>
+                  Durasi <span className="font-mono font-bold text-fg">{hari}</span> hari
+                </>
+              ) : (
+                "Tanggal selesai lebih awal dari tanggal mulai."
+              )}
+            </p>
+          )}
+        </FormSection>
       </div>
-
-      <form onSubmit={handleSubmit} className="space-y-4">
-        {/* Nama Batch */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700">
-            Nama Batch
-          </label>
-          <input
-            type="text"
-            name="nama_batch"
-            value={formData.nama_batch}
-            onChange={handleChange}
-            required
-            className="mt-1 block w-full border px-3 py-2 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-          />
-        </div>
-
-        {/* Tanggal Mulai */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700">
-            Tanggal Mulai
-          </label>
-          <input
-            type="date"
-            name="tanggal_mulai"
-            value={formData.tanggal_mulai}
-            onChange={handleChange}
-            required
-            className="mt-1 block w-full border px-3 py-2 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-          />
-        </div>
-
-        {/* Tanggal Selesai */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700">
-            Tanggal Selesai
-          </label>
-          <input
-            type="date"
-            name="tanggal_selesai"
-            value={formData.tanggal_selesai}
-            onChange={handleChange}
-            required
-            className="mt-1 block w-full border px-3 py-2 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-          />
-        </div>
-
-        {/* Tombol Aksi */}
-        <div className="flex justify-end gap-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 bg-gray-400 hover:bg-gray-500 text-white rounded-md"
-          >
-            Batal
-          </button>
-          <button
-            type="submit"
-            disabled={loading}
-            className={`px-4 py-2 rounded-md text-white flex items-center gap-2 ${
-              loading
-                ? "bg-gray-400 cursor-not-allowed"
-                : "bg-blue-600 hover:bg-blue-700"
-            }`}
-          >
-            {loading && (
-              <svg
-                className="animate-spin h-4 w-4 text-white"
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-              >
-                <circle
-                  className="opacity-25"
-                  cx="12"
-                  cy="12"
-                  r="10"
-                  stroke="currentColor"
-                  strokeWidth="4"
-                ></circle>
-                <path
-                  className="opacity-75"
-                  fill="currentColor"
-                  d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
-                ></path>
-              </svg>
-            )}
-            {loading ? "Menyimpan..." : "Simpan"}
-          </button>
-        </div>
-      </form>
-    </div>
+      <FormFooter note={<><span className="text-danger">*</span> wajib diisi</>}>
+        <Button variant="secondary" onClick={onClose}>
+          Batal
+        </Button>
+        <Button type="submit" loading={loading}>
+          {loading ? "Menyimpan…" : "Simpan perubahan"}
+        </Button>
+      </FormFooter>
+    </form>
   );
 };
 

@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
-import { AiOutlineClose } from "react-icons/ai";
-import { BsTrash3 } from "react-icons/bs";
-import { toast } from "react-toastify";
+import { FiX, FiTrash2, FiUsers, FiUserPlus, FiUserMinus, FiRefreshCw } from "react-icons/fi";
+import {
+  Button, IconButton, SearchInput, Alert, Badge, Table, Th, Td, Tr, TableSkeleton, EmptyState, Skeleton, skeletonWidth, ModalShell
+} from "../../../components/ui";
+import { toast } from "../../../components/ui/Notify";
 import Api from "../../../utils/Api.jsx";
 import { ConfirmToast } from "./ConfirmToast.jsx";
 
@@ -397,264 +399,150 @@ const DetailKelompokModal = ({ kelompokId, onClose, onGroupDeleted }) => {
     }
   };
 
-  return (
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-black/50 p-4"
-      onClick={onClose}
-    >
-      <section
-        className="my-6 max-h-[92vh] w-full max-w-6xl overflow-y-auto rounded-2xl bg-white shadow-2xl"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="detail-kelompok-title"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b bg-white px-5 py-4 sm:px-7">
-          <div>
-            <h2
-              id="detail-kelompok-title"
-              className="text-xl font-bold text-gray-900"
-            >
-              Detail Kelompok
-            </h2>
-            {detail?.nama_kelompok && (
-              <p className="mt-1 text-sm text-gray-500">
-                {detail.nama_kelompok} · {getBatchName(detail)}
-              </p>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Tutup"
-            title="Tutup"
-            className="rounded-full p-2 text-gray-600 transition hover:bg-gray-100 hover:text-red-600"
-          >
-            <AiOutlineClose size={22} />
-          </button>
-        </div>
+  const cb = "h-4 w-4 cursor-pointer accent-[#a16207] disabled:cursor-not-allowed";
+  const memberKey = (member) => member.id_kelompok_peserta ?? member.id_kelompokpeserta;
 
+  return (
+    <ModalShell bare size="2xl" onClose={onClose}>
+      <section role="dialog" aria-modal="true" aria-labelledby="detail-kelompok-title">
+        <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-line bg-white/95 px-5 py-4 backdrop-blur sm:px-7">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-ink text-accent">
+              <FiUsers size={20} />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-[.1em] text-fg-subtle">Detail kelompok</p>
+              <h2 id="detail-kelompok-title" className="truncate text-lg font-bold text-fg">
+                {detail?.nama_kelompok || "Detail Kelompok"}
+              </h2>
+            </div>
+          </div>
+          <div className="flex shrink-0 gap-1.5">
+            {!isLoading && !error && (
+              <IconButton label="Hapus kelompok beserta anggota" tone="danger" onClick={handleDeleteGroup}>
+                <FiTrash2 />
+              </IconButton>
+            )}
+            <IconButton label="Tutup" onClick={onClose}>
+              <FiX />
+            </IconButton>
+          </div>
+        </div>
         <div className="p-5 sm:p-7">
           {isLoading ? (
-            <div className="flex flex-col items-center justify-center space-y-2 py-12">
-              <div className="h-10 w-10 animate-spin rounded-full border-4 border-yellow-500 border-t-transparent" />
-              <p className="text-sm italic text-gray-500">
-                Memuat detail kelompok...
-              </p>
+            <div className="space-y-5" aria-label="Memuat detail kelompok">
+              <div className="grid gap-3 sm:grid-cols-3">
+                {[0, 1, 2].map((i) => (
+                  <Skeleton key={i} className="h-[74px] rounded-xl" />
+                ))}
+              </div>
+              <TableSkeleton rows={5} columns={[{ key: 1, header: "No" }, { key: 2, header: "Nama" }, { key: 3, header: "Email" }, { key: 4, header: "Kelas" }]} />
             </div>
           ) : error ? (
-            <div className="py-10 text-center" role="alert">
-              <p className="text-red-600">{error}</p>
-              <button
-                type="button"
-                onClick={() => setRetryKey((key) => key + 1)}
-                className="mt-3 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700"
-              >
+            <div className="flex flex-col items-start gap-3">
+              <Alert tone="danger" title={error} className="w-full" />
+              <Button variant="secondary" icon={<FiRefreshCw />} onClick={() => setRetryKey((key) => key + 1)}>
                 Coba lagi
-              </button>
+              </Button>
             </div>
           ) : (
             <>
-              <div className="mb-5 flex items-start justify-between gap-4">
-                <div>
-                  <p className="text-sm text-gray-500">Informasi kelompok</p>
-                  <h3 className="mt-1 text-lg font-bold text-gray-900">
-                    {detail?.nama_kelompok || "Kelompok"}
-                  </h3>
-                </div>
-                <div className="group relative shrink-0">
-                  <button
-                    type="button"
-                    onClick={handleDeleteGroup}
-                    aria-label="Hapus kelompok beserta anggota"
-                    className="rounded-full bg-red-600 p-2.5 text-white transition hover:bg-red-700"
-                  >
-                    <BsTrash3 size={17} />
-                  </button>
-                  <span className="pointer-events-none absolute bottom-full right-0 z-20 mb-2 hidden whitespace-nowrap rounded bg-gray-800 px-2 py-1 text-xs text-white shadow group-hover:block group-focus-within:block">
-                    Hapus kelompok
-                  </span>
-                </div>
-              </div>
-              <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {/* <div className="rounded-xl border bg-gray-50 p-4">
-                  <dt className="text-xs font-semibold uppercase text-gray-500">
-                    Nama Kelompok
-                  </dt>
-                  <dd className="mt-1 break-words font-medium text-gray-900">
-                    {detail?.nama_kelompok || "-"}
-                  </dd>
-                </div> */}
-                <div className="rounded-xl border bg-gray-50 p-4">
-                  <dt className="text-xs font-semibold uppercase text-gray-500">
-                    Batch
-                  </dt>
-                  <dd className="mt-1 break-words font-medium text-gray-900">
-                    {getBatchName(detail)}
-                  </dd>
-                </div>
-                <div className="rounded-xl border bg-gray-50 p-4">
-                  <dt className="text-xs font-semibold uppercase text-gray-500">
-                    Status
-                  </dt>
-                  <dd className="mt-1 font-medium text-gray-900">{status}</dd>
-                </div>
-                <div className="rounded-xl border bg-gray-50 p-4">
-                  <dt className="text-xs font-semibold uppercase text-gray-500">
-                    Jumlah Anggota
-                  </dt>
-                  <dd className="mt-1 font-medium text-gray-900">
-                    {detail?.jumlah_anggota ??
-                      detail?.total_anggota ??
-                      detail?.jumlah_member ??
-                      members.length}
-                  </dd>
-                </div>
-                {/* <div className="rounded-xl border bg-gray-50 p-4">
-                  <dt className="text-xs font-semibold uppercase text-gray-500">
-                    Dibuat
-                  </dt>
-                  <dd className="mt-1 text-sm text-gray-900">
-                    {formatDate(detail?.created_at ?? detail?.createdAt)}
-                  </dd>
-                </div>
-                <div className="rounded-xl border bg-gray-50 p-4">
-                  <dt className="text-xs font-semibold uppercase text-gray-500">
-                    Diperbarui
-                  </dt>
-                  <dd className="mt-1 text-sm text-gray-900">
-                    {formatDate(detail?.updated_at ?? detail?.updatedAt)}
-                  </dd>
-                </div> */}
+              <dl className="grid gap-3 sm:grid-cols-3">
+                {[
+                  ["Batch", getBatchName(detail)],
+                  ["Status", status],
+                  ["Jumlah anggota", detail?.jumlah_anggota ?? detail?.total_anggota ?? detail?.jumlah_member ?? members.length],
+                ].map(([label, value]) => (
+                  <div key={label} className="rounded-xl border border-line bg-surface/60 px-4 py-3">
+                    <dt className="text-[11px] font-bold uppercase tracking-[.08em] text-fg-subtle">{label}</dt>
+                    <dd className="mt-1 break-words font-semibold text-fg">{value}</dd>
+                  </div>
+                ))}
               </dl>
 
               <div className="mt-7">
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <p className="text-sm text-gray-500">Anggota kelompok</p>
-                    <h3 className="text-lg font-bold text-gray-900">
-                      Daftar Anggota ({members.length})
-                    </h3>
-                  </div>
-                  <button
-                    type="button"
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                  <h3 className="text-base font-bold text-fg">
+                    Daftar anggota <span className="font-mono text-fg-subtle">{members.length}</span>
+                  </h3>
+                  <Button
+                    variant={showAvailableMembers ? "secondary" : "primary"}
+                    icon={showAvailableMembers ? <FiX /> : <FiUserPlus />}
                     onClick={() => {
                       setShowAvailableMembers((show) => !show);
                       setAvailableError("");
                     }}
-                    className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
                   >
-                    {showAvailableMembers
-                      ? "Tutup pilihan peserta"
-                      : "Tambah peserta"}
-                  </button>
+                    {showAvailableMembers ? "Tutup pilihan peserta" : "Tambah peserta"}
+                  </Button>
                 </div>
+
                 {selectedMemberIds.length > 0 && (
-                  <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-100 bg-red-50 px-3 py-2">
-                    <span className="text-sm text-gray-700">
-                      {selectedMemberIds.length} anggota dipilih
+                  <div className="notify-pop mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-ink px-4 py-2.5 text-white">
+                    <span className="text-sm">
+                      <span className="font-mono font-bold text-accent">{selectedMemberIds.length}</span> anggota dipilih
                     </span>
-                    <button
-                      type="button"
-                      onClick={handleRemoveSelectedMembers}
-                      disabled={isBulkRemovingMembers}
-                      className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-gray-400"
-                    >
-                      <BsTrash3 size={14} />
-                      {isBulkRemovingMembers
-                        ? "Mengeluarkan..."
-                        : "Keluarkan yang dipilih"}
-                    </button>
+                    <Button size="sm" variant="danger" icon={<FiUserMinus />} onClick={handleRemoveSelectedMembers} loading={isBulkRemovingMembers}>
+                      {isBulkRemovingMembers ? "Mengeluarkan…" : "Keluarkan yang dipilih"}
+                    </Button>
                   </div>
                 )}
 
                 {showAvailableMembers && (
-                  <div className="mb-5 rounded-xl border border-blue-100 bg-blue-50 p-4 sm:p-5">
-                    <label className="mb-3 block text-sm font-medium text-gray-700">
-                      Cari peserta berdasarkan nama, email, atau kelas
-                      <input
-                        type="search"
-                        value={availableSearchInput}
-                        onChange={(event) =>
-                          setAvailableSearchInput(event.target.value)
-                        }
-                        placeholder="Cari nama, email, atau kelas..."
-                        className="mt-1 w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
-                      />
-                    </label>
-
+                  <div className="notify-pop mb-5 rounded-2xl border border-line bg-surface/70 p-4 sm:p-5">
+                    <SearchInput
+                      value={availableSearchInput}
+                      onChange={(event) => setAvailableSearchInput(event.target.value)}
+                      onClear={() => setAvailableSearchInput("")}
+                      placeholder="Cari nama, email, atau kelas..."
+                      aria-label="Cari peserta berdasarkan nama, email, atau kelas"
+                      className="mb-3"
+                    />
                     {availableLoading ? (
-                      <div className="flex items-center gap-2 py-5 text-sm text-gray-600">
-                        <span className="h-5 w-5 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
-                        Memuat peserta yang tersedia...
+                      <div className="space-y-3 rounded-xl border border-line bg-white p-4">
+                        {[0, 1, 2].map((i) => (
+                          <div key={i} className="flex items-center gap-3">
+                            <Skeleton className="h-4 w-4 rounded" />
+                            <Skeleton className={`h-3.5 ${skeletonWidth(i)}`} />
+                          </div>
+                        ))}
                       </div>
                     ) : availableError ? (
-                      <div className="py-3 text-sm text-red-700" role="alert">
-                        <p>{availableError}</p>
-                        <button
-                          type="button"
-                          onClick={() => setAvailableRetryKey((key) => key + 1)}
-                          className="mt-2 rounded-md border border-red-300 px-3 py-1 font-semibold hover:bg-red-100"
-                        >
+                      <div className="flex flex-col items-start gap-2">
+                        <Alert tone="danger" title={availableError} className="w-full" />
+                        <Button size="sm" variant="secondary" onClick={() => setAvailableRetryKey((key) => key + 1)}>
                           Coba lagi
-                        </button>
+                        </Button>
                       </div>
                     ) : (
                       <>
                         {availableMembers.length > 0 && (
-                          <label className="mb-2 flex cursor-pointer items-center gap-2 text-sm font-semibold text-gray-700">
-                            <input
-                              ref={selectAllRef}
-                              type="checkbox"
-                              checked={areAllAvailableSelected}
-                              onChange={toggleAllAvailableParticipants}
-                            />
+                          <label className="mb-2 flex cursor-pointer items-center gap-2 text-[13px] font-semibold text-fg">
+                            <input ref={selectAllRef} type="checkbox" className={cb} checked={areAllAvailableSelected} onChange={toggleAllAvailableParticipants} />
                             Pilih semua peserta ({availableMembers.length})
                           </label>
                         )}
-                        <div className="max-h-56 overflow-auto rounded-lg border bg-white">
+                        <div className="max-h-56 overflow-auto rounded-xl border border-line bg-white">
                           {availableMembers.length ? (
-                            <ul className="divide-y">
+                            <ul className="divide-y divide-[#f1eeeb]">
                               {availableMembers.map((participant) => {
                                 const id = String(participant.id_peserta);
+                                const checked = selectedParticipantIds.includes(id);
                                 return (
                                   <li key={id}>
-                                    <label className="flex cursor-pointer items-start gap-3 px-3 py-2 hover:bg-gray-50">
-                                      <input
-                                        type="checkbox"
-                                        checked={selectedParticipantIds.includes(
-                                          id
-                                        )}
-                                        onChange={() =>
-                                          toggleParticipantSelection(
-                                            participant.id_peserta
-                                          )
-                                        }
-                                        className="mt-1"
-                                      />
+                                    <label className={`flex cursor-pointer items-start gap-3 px-3 py-2.5 transition-colors ${checked ? "bg-accent-50" : "hover:bg-surface"}`}>
+                                      <input type="checkbox" className={`${cb} mt-0.5`} checked={checked} onChange={() => toggleParticipantSelection(participant.id_peserta)} />
                                       <span className="flex min-w-0 flex-1 flex-col gap-1 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                                         <span className="min-w-0">
-                                          <span className="block font-medium capitalize">
-                                            {participant.nama || "-"}
-                                          </span>
-                                          <span className="block break-all text-gray-600">
-                                            {participant.email || "-"}
-                                          </span>
+                                          <span className="block font-semibold capitalize text-fg">{participant.nama || "-"}</span>
+                                          <span className="block break-all text-[13px] text-fg-subtle">{participant.email || "-"}</span>
                                         </span>
                                         <span className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
-                                          <span className="text-xs text-gray-500">
-                                            {participant.nama_kelas || "-"}
-                                          </span>
+                                          <span className="text-xs text-fg-muted">{participant.nama_kelas || "-"}</span>
                                           {participant.nama_kelompok_saat_ini ? (
-                                            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
-                                              Kelompok saat ini:{" "}
-                                              {participant.nama_kelompok_saat_ini}{" "}
-                                              — akan dipindahkan
-                                            </span>
+                                            <Badge tone="warning">Kelompok saat ini: {participant.nama_kelompok_saat_ini} — akan dipindahkan</Badge>
                                           ) : (
-                                            <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800">
-                                              Belum punya kelompok
-                                            </span>
+                                            <Badge tone="success">Belum punya kelompok</Badge>
                                           )}
                                         </span>
                                       </span>
@@ -664,162 +552,93 @@ const DetailKelompokModal = ({ kelompokId, onClose, onGroupDeleted }) => {
                               })}
                             </ul>
                           ) : (
-                            <p className="px-3 py-6 text-center text-sm text-gray-500">
-                              {availableSearch
-                                ? "Peserta tidak ditemukan di batch kelompok ini."
-                                : "Ketik nama, email, atau kelas untuk mencari peserta."}
+                            <p className="px-3 py-6 text-center text-sm text-fg-subtle">
+                              {availableSearch ? "Peserta tidak ditemukan di batch kelompok ini." : "Ketik nama, email, atau kelas untuk mencari peserta."}
                             </p>
                           )}
                         </div>
-                        <div className="mt-3 flex items-center justify-between gap-3">
-                          <span className="text-xs text-gray-600">
-                            Dipilih: {selectedParticipantIds.length}
+                        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                          <span className="text-[13px] text-fg-muted">
+                            Dipilih: <span className="font-mono font-bold text-fg">{selectedParticipantIds.length}</span>
                           </span>
-                          <button
-                            type="button"
-                            onClick={handleAssignParticipants}
-                            disabled={
-                              !selectedParticipantIds.length || isAssigning
-                            }
-                            className="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:bg-gray-400"
-                          >
-                            {isAssigning
-                              ? "Menambahkan..."
-                              : "Tambahkan ke kelompok"}
-                          </button>
+                          <Button icon={<FiUserPlus />} onClick={handleAssignParticipants} loading={isAssigning} disabled={!selectedParticipantIds.length}>
+                            {isAssigning ? "Menambahkan…" : "Tambahkan ke kelompok"}
+                          </Button>
                         </div>
                       </>
                     )}
                   </div>
                 )}
 
-                <div className="max-h-[45vh] overflow-auto rounded-xl border">
-                  <table className="min-w-[760px] w-full bg-white text-sm">
-                    <thead className="sticky top-0 z-[1] bg-gray-100 text-left text-xs uppercase text-gray-700">
+                <div className="overflow-hidden rounded-xl border border-line">
+                  <Table maxHeight="45vh" style={{ minWidth: 760 }}>
+                    <thead>
                       <tr>
-                        <th className="px-3 py-3 text-center">
+                        <Th align="center" className="w-10">
                           <input
                             ref={selectAllMembersRef}
                             type="checkbox"
+                            className={cb}
                             checked={areAllRemovableMembersSelected}
                             onChange={toggleAllMembersSelection}
                             disabled={!removableMemberIds.length || isBulkRemovingMembers}
                             aria-label="Pilih semua anggota untuk dikeluarkan"
                           />
-                        </th>
-                        <th className="px-3 py-3">No</th>
-                        <th className="px-3 py-3">ID Peserta</th>
-                        <th className="px-3 py-3">Nama</th>
-                        <th className="px-3 py-3">Email</th>
-                        <th className="px-3 py-3">Nomor HP</th>
-                        <th className="px-3 py-3">Kelas</th>
-                        <th className="px-3 py-3 text-center">Aksi</th>
+                        </Th>
+                        <Th>No</Th>
+                        <Th>ID Peserta</Th>
+                        <Th>Nama</Th>
+                        <Th>Email</Th>
+                        <Th>Nomor HP</Th>
+                        <Th>Kelas</Th>
+                        <Th align="right">Aksi</Th>
                       </tr>
                     </thead>
                     <tbody>
-                      {members.length ? (
-                        members.map((member, index) => (
-                          <tr
-                            key={
-                              member.id_peserta ??
-                              member.id_user ??
-                              `${
-                                member.email || member.nama || "anggota"
-                              }-${index}`
-                            }
-                            className="border-t hover:bg-gray-50"
-                          >
-                            <td className="px-3 py-3 text-center">
+                      {members.map((member, index) => {
+                        const key = memberKey(member);
+                        const checked = selectedMemberIds.includes(String(key ?? ""));
+                        return (
+                          <Tr key={member.id_peserta ?? member.id_user ?? `${member.email || member.nama || "anggota"}-${index}`} className={checked ? "bg-accent-50" : undefined}>
+                            <Td className="text-center">
                               <input
                                 type="checkbox"
-                                checked={selectedMemberIds.includes(
-                                  String(
-                                    member.id_kelompok_peserta ??
-                                      member.id_kelompokpeserta ??
-                                      ""
-                                  )
-                                )}
-                                onChange={() =>
-                                  toggleMemberSelection(
-                                    member.id_kelompok_peserta ??
-                                      member.id_kelompokpeserta
-                                  )
-                                }
-                                disabled={
-                                  !(
-                                    member.id_kelompok_peserta ??
-                                    member.id_kelompokpeserta
-                                  ) ||
-                                  deletingMemberId != null ||
-                                  isBulkRemovingMembers
-                                }
+                                className={cb}
+                                checked={checked}
+                                onChange={() => toggleMemberSelection(key)}
+                                disabled={!key || deletingMemberId != null || isBulkRemovingMembers}
                                 aria-label={`Pilih ${member.nama || "peserta"} untuk dikeluarkan`}
                               />
-                            </td>
-                            <td className="px-3 py-3">{index + 1}</td>
-                            <td className="px-3 py-3">
-                              {member.id_peserta ?? member.id_user ?? "-"}
-                            </td>
-                            <td className="px-3 py-3 capitalize">
-                              {member.nama || "-"}
-                            </td>
-                            <td className="px-3 py-3">{member.email || "-"}</td>
-                            <td className="px-3 py-3">
-                              {member.no_hp ?? member.nomor_hp ?? "-"}
-                            </td>
-                            <td className="px-3 py-3">
-                              {getMemberClass(member)}
-                            </td>
-                            <td className="px-3 py-3 text-center">
-                              <div className="group relative inline-flex">
-                                <button
-                                  type="button"
-                                  onClick={() => handleRemoveMember(member)}
-                                  disabled={
-                                    !(
-                                      member.id_kelompok_peserta ??
-                                      member.id_kelompokpeserta
-                                    ) || deletingMemberId != null
-                                  }
-                                  className="rounded-full bg-red-600 p-2 text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-gray-400"
-                                  aria-label={`Keluarkan ${
-                                    member.nama || "peserta"
-                                  } dari kelompok`}
-                                >
-                                  <BsTrash3 size={15} />
-                                </button>
-                                <span className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 hidden -translate-x-1/2 whitespace-nowrap rounded bg-gray-800 px-2 py-1 text-xs text-white shadow group-hover:block group-focus-within:block">
-                                  {String(deletingMemberId) ===
-                                  String(
-                                    member.id_kelompok_peserta ??
-                                      member.id_kelompokpeserta
-                                  )
-                                    ? "Memproses..."
-                                    : "Keluarkan"}
-                                </span>
-                              </div>
-                            </td>
-                          </tr>
-                        ))
-                      ) : (
-                        <tr>
-                          <td
-                            colSpan={8}
-                            className="px-3 py-8 text-center text-gray-500"
-                          >
-                            Belum ada anggota dalam kelompok ini.
-                          </td>
-                        </tr>
-                      )}
+                            </Td>
+                            <Td muted className="tabular-nums">{index + 1}</Td>
+                            <Td muted className="font-mono text-xs">{member.id_peserta ?? member.id_user ?? "-"}</Td>
+                            <Td className="font-semibold capitalize">{member.nama || "-"}</Td>
+                            <Td muted>{member.email || "-"}</Td>
+                            <Td className="whitespace-nowrap tabular-nums">{member.no_hp ?? member.nomor_hp ?? "-"}</Td>
+                            <Td>{getMemberClass(member)}</Td>
+                            <Td className="text-right">
+                              <IconButton
+                                label={String(deletingMemberId) === String(key) ? "Memproses..." : `Keluarkan ${member.nama || "peserta"} dari kelompok`}
+                                tone="danger"
+                                onClick={() => handleRemoveMember(member)}
+                                disabled={!key || deletingMemberId != null}
+                              >
+                                <FiUserMinus />
+                              </IconButton>
+                            </Td>
+                          </Tr>
+                        );
+                      })}
                     </tbody>
-                  </table>
+                  </Table>
+                  {members.length === 0 && <EmptyState title="Belum ada anggota" description="Belum ada anggota dalam kelompok ini." />}
                 </div>
               </div>
             </>
           )}
         </div>
       </section>
-    </div>
+    </ModalShell>
   );
 };
 

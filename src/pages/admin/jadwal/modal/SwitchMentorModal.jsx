@@ -1,11 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
-import {
-  AiOutlineClose,
-  AiOutlineLoading3Quarters,
-  AiOutlineSearch,
-  AiOutlineSwap,
-} from "react-icons/ai";
-import { toast } from "react-toastify";
+import { FiRepeat } from "react-icons/fi";
+import { AiOutlineSwap } from "react-icons/ai";
+import { FiX } from "react-icons/fi";
+import { Modal, Button, IconButton, Field, SearchInput, Alert, SkeletonText, toast } from "../../../../components/ui";
+import { JadwalTicket, JadwalOption, DateChip } from "./GroupJadwalInfo.jsx";
 import Api from "../../../../utils/Api";
 
 const SwitchMentorModal = ({
@@ -252,415 +250,120 @@ const SwitchMentorModal = ({
     }
   };
 
-  // ========================================================================
-  // RENDER SEARCH RESULT
-  // ========================================================================
+  const waktu = (item) => `${formatJam(getWaktuMulaiEfektif(item))} – ${formatJam(getWaktuSelesaiEfektif(item))}`;
+  const ringkas = (item) => `${item.nama_kelas || "-"} · ${formatTanggal(getTanggalEfektif(item))} · ${waktu(item)}`;
 
-  const renderSearchResult = (item) => {
-    return (
-      <button
-        key={item.id_jadwal}
-        type="button"
-        onClick={() => handleSelectJadwal(item)}
-        className="w-full border-b border-gray-100 px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-yellow-50"
-      >
-        <div className="grid grid-cols-[1.5fr_1.5fr_1fr_1fr] items-center gap-4 text-sm">
-          {/* MENTOR */}
-          <div className="min-w-0">
-            <p className="truncate font-semibold text-gray-800">
-              {item.nama_mentor || "-"}
-            </p>
-          </div>
-
-          {/* KELAS */}
-          <div className="min-w-0">
-            <p className="truncate text-gray-600">{item.nama_kelas || "-"}</p>
-          </div>
-
-          {/* TANGGAL */}
-          <div>
-            <p className="text-gray-600">
-              {formatTanggal(getTanggalEfektif(item))}
-            </p>
-          </div>
-
-          {/* WAKTU */}
-          <div>
-            <p className="font-medium text-gray-700">
-              {formatJam(getWaktuMulaiEfektif(item))}
-              {" - "}
-              {formatJam(getWaktuSelesaiEfektif(item))}
-            </p>
-          </div>
-        </div>
-      </button>
-    );
-  };
-
-  // ========================================================================
-  // RENDER
-  // ========================================================================
+  const SwapCard = ({ title, item }) => (
+    <div className="flex items-center gap-3 rounded-xl border border-line bg-white p-3">
+      <DateChip tanggal={getTanggalEfektif(item)} />
+      <div className="min-w-0">
+        <p className="text-[11px] font-bold uppercase tracking-[.12em] text-fg-subtle">{title}</p>
+        <p className="mt-0.5 font-semibold text-fg">{item.nama_mentor || "-"}</p>
+        <p className="mt-0.5 text-xs tabular-nums text-fg-muted">{ringkas(item)}</p>
+      </div>
+    </div>
+  );
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black bg-opacity-40 p-4 backdrop-blur-sm"
-      onClick={() => !isSubmitting && setShowModal(false)}
-    >
-      <div
-        className="my-10 max-h-[90vh] w-[95%] max-w-5xl animate-fade-in-down overflow-visible rounded-xl bg-white p-6 shadow-lg"
-        onClick={(event) => event.stopPropagation()}
-      >
-        {/* ================================================================== */}
-        {/* HEADER */}
-        {/* ================================================================== */}
-
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h2 className="flex items-center gap-2 text-xl font-bold text-gray-800">
-              <AiOutlineSwap className="text-yellow-500" size={22} />
-              Tukar Mentor
-            </h2>
-
-            <p className="mt-1 text-sm text-gray-500">
-              Pilih jadwal lain untuk menukar mentor dengan jadwal ini.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setShowModal(false)}
-            disabled={isSubmitting}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-gray-500 transition-colors duration-200 hover:bg-yellow-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
-            aria-label="Tutup modal"
+    <Modal icon={<FiRepeat />} eyebrow="Jadwal"
+      open
+      onClose={() => setShowModal(false)}
+      dismissible={!isSubmitting}
+      size="lg"
+      title="Tukar Mentor"
+      description="Pilih jadwal lain untuk menukar mentor dengan jadwal ini."
+      footer={
+        <>
+          <Button variant="secondary" onClick={() => setShowModal(false)} disabled={isSubmitting}>Batal</Button>
+          <Button
+            type="submit"
+            form="form-switch-mentor"
+            icon={<AiOutlineSwap />}
+            loading={isSubmitting}
+            disabled={!selectedJadwal1 || !selectedJadwal2 || isSubmitting}
           >
-            <AiOutlineClose size={20} />
-          </button>
-        </div>
+            {isSubmitting ? "Menukar…" : "Tukar Mentor"}
+          </Button>
+        </>
+      }
+    >
+      <form id="form-switch-mentor" onSubmit={handleSubmit} className="space-y-4">
+        <Field label="Jadwal pertama">
+          {selectedJadwal1 ? (
+            <JadwalTicket
+              tanggal={getTanggalEfektif(selectedJadwal1)}
+              mulai={formatJam(getWaktuMulaiEfektif(selectedJadwal1))}
+              selesai={formatJam(getWaktuSelesaiEfektif(selectedJadwal1))}
+              mentor={selectedJadwal1.nama_mentor}
+              names={selectedJadwal1.nama_kelas ? [selectedJadwal1.nama_kelas] : []}
+              tipe={selectedJadwal1.type_pertemuan}
+            />
+          ) : (
+            <Alert tone="danger" title="Data jadwal tidak ditemukan." />
+          )}
+        </Field>
 
-        {/* ================================================================== */}
-        {/* FORM */}
-        {/* ================================================================== */}
-
-        <form onSubmit={handleSubmit} className="mt-6">
-          {/* ================================================================ */}
-          {/* JADWAL PERTAMA */}
-          {/* ================================================================ */}
-
-          <div>
-            <label className="mb-2 block text-sm font-semibold text-gray-700">
-              Jadwal Pertama
-            </label>
-
-            {selectedJadwal1 ? (
-              <div className="rounded-lg border border-yellow-300 bg-yellow-50 p-4">
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-[1.5fr_1.5fr_1fr_1fr]">
-                  {/* MENTOR */}
-                  <div className="min-w-0">
-                    <p className="mb-1 text-xs text-gray-400">Mentor</p>
-
-                    <p className="truncate text-sm font-semibold text-gray-800">
-                      {selectedJadwal1.nama_mentor || "-"}
-                    </p>
-                  </div>
-
-                  {/* KELAS */}
-                  <div className="min-w-0">
-                    <p className="mb-1 text-xs text-gray-400">Kelas</p>
-
-                    <p className="truncate text-sm text-gray-700">
-                      {selectedJadwal1.nama_kelas || "-"}
-                    </p>
-                  </div>
-
-                  {/* TANGGAL */}
-                  <div>
-                    <p className="mb-1 text-xs text-gray-400">Tanggal</p>
-
-                    <p className="text-sm text-gray-700">
-                      {formatTanggal(getTanggalEfektif(selectedJadwal1))}
-                    </p>
-                  </div>
-
-                  {/* WAKTU */}
-                  <div>
-                    <p className="mb-1 text-xs text-gray-400">Waktu</p>
-
-                    <p className="text-sm font-medium text-gray-700">
-                      {formatJam(getWaktuMulaiEfektif(selectedJadwal1))}
-                      {" - "}
-                      {formatJam(getWaktuSelesaiEfektif(selectedJadwal1))}
-                    </p>
-                  </div>
+        <Field label="Jadwal kedua" required hint={!selectedJadwal2 && searchJadwal.trim().length < 3 ? "Ketik minimal 3 karakter untuk mencari jadwal." : undefined}>
+          <div ref={dropdownRef}>
+            {selectedJadwal2 ? (
+              <div className="flex items-center gap-3 rounded-xl border border-accent/50 bg-accent-50 px-3 py-2.5">
+                <DateChip tanggal={getTanggalEfektif(selectedJadwal2)} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-fg">{selectedJadwal2.nama_mentor || "-"}</p>
+                  <p className="mt-0.5 truncate text-xs tabular-nums text-fg-muted">{ringkas(selectedJadwal2)}</p>
                 </div>
+                <IconButton label="Ganti jadwal" onClick={handleClearJadwal2} disabled={isSubmitting}>
+                  <FiX />
+                </IconButton>
               </div>
             ) : (
-              <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
-                Data jadwal tidak ditemukan.
+              <div className="space-y-2">
+                <SearchInput
+                  value={searchJadwal}
+                  onChange={handleSearchChange}
+                  onClear={handleClearJadwal2}
+                  onFocus={() => {
+                    if (searchJadwal.trim().length >= 3) setIsDropdownOpen(true);
+                  }}
+                  disabled={isSubmitting}
+                  placeholder="Cari mentor, kelas, topik, atau catatan…"
+                  aria-label="Cari jadwal kedua"
+                  className="w-full"
+                />
+                {isDropdownOpen && searchJadwal.trim().length >= 3 && (
+                  <div className="max-h-72 overflow-y-auto rounded-xl border border-line">
+                    {isLoading ? (
+                      <div className="p-3"><SkeletonText lines={3} /></div>
+                    ) : jadwal.length > 0 ? (
+                      jadwal.map((item) => (
+                        <JadwalOption key={item.id_jadwal} tanggal={getTanggalEfektif(item)} onClick={() => handleSelectJadwal(item)}>
+                          <p className="truncate font-semibold text-fg">{item.nama_mentor || "-"}</p>
+                          <p className="truncate text-xs tabular-nums text-fg-muted">{ringkas(item)}</p>
+                        </JadwalOption>
+                      ))
+                    ) : (
+                      <p className="px-3 py-4 text-center text-sm text-fg-muted">Jadwal tidak ditemukan. Coba kata kunci lain.</p>
+                    )}
+                  </div>
+                )}
               </div>
             )}
           </div>
+        </Field>
 
-          {/* ================================================================ */}
-          {/* JADWAL KEDUA */}
-          {/* ================================================================ */}
-
-          <div className="mt-5">
-            <label className="mb-2 block text-sm font-semibold text-gray-700">
-              Jadwal Kedua
-            </label>
-
-            <div ref={dropdownRef} className="relative">
-              {/* ============================================================ */}
-              {/* SELECTED JADWAL 2 */}
-              {/* ============================================================ */}
-
-              {selectedJadwal2 ? (
-                <div className="flex items-center justify-between rounded-lg border border-gray-300 bg-white px-4 py-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-gray-800">
-                      {selectedJadwal2.nama_mentor || "-"}
-                    </p>
-
-                    <p className="mt-1 truncate text-xs text-gray-500">
-                      {selectedJadwal2.nama_kelas || "-"} ·{" "}
-                      {formatTanggal(getTanggalEfektif(selectedJadwal2))} ·{" "}
-                      {formatJam(getWaktuMulaiEfektif(selectedJadwal2))}
-                      {" - "}
-                      {formatJam(getWaktuSelesaiEfektif(selectedJadwal2))}
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleClearJadwal2}
-                    disabled={isSubmitting}
-                    className="ml-3 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-red-50 hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-50"
-                    title="Ganti jadwal"
-                  >
-                    <AiOutlineClose size={18} />
-                  </button>
-                </div>
-              ) : (
-                <>
-                  {/* ======================================================== */}
-                  {/* SEARCH INPUT */}
-                  {/* ======================================================== */}
-
-                  <div className="relative">
-                    <AiOutlineSearch
-                      size={19}
-                      className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-                    />
-
-                    <input
-                      type="text"
-                      value={searchJadwal}
-                      onChange={handleSearchChange}
-                      onFocus={() => {
-                        if (searchJadwal.trim().length >= 3) {
-                          setIsDropdownOpen(true);
-                        }
-                      }}
-                      disabled={isSubmitting}
-                      placeholder="Cari mentor, kelas, topik, atau catatan..."
-                      className="w-full rounded-lg border border-gray-300 bg-white py-3 pl-10 pr-10 text-sm text-gray-700 outline-none transition-colors placeholder:text-gray-400 focus:border-yellow-500 focus:ring-2 focus:ring-yellow-200 disabled:cursor-not-allowed disabled:bg-gray-100"
-                    />
-
-                    {isLoading && (
-                      <AiOutlineLoading3Quarters
-                        size={18}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-yellow-500"
-                      />
-                    )}
-                  </div>
-
-                  {/* ======================================================== */}
-                  {/* MINIMUM SEARCH INFO */}
-                  {/* ======================================================== */}
-
-                  {searchJadwal.trim().length < 3 && (
-                    <p className="mt-2 text-xs text-gray-400">
-                      Ketik minimal 3 karakter untuk mencari jadwal.
-                    </p>
-                  )}
-
-                  {/* ======================================================== */}
-                  {/* SEARCH RESULT DROPDOWN */}
-                  {/* ======================================================== */}
-
-                  {isDropdownOpen && searchJadwal.trim().length >= 3 && (
-                    <div className="absolute left-0 right-0 top-full z-30 mt-2 max-h-80 overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-xl">
-                      {/* ==================================================== */}
-                      {/* DROPDOWN HEADER */}
-                      {/* ==================================================== */}
-
-                      <div className="sticky top-0 z-10 grid grid-cols-[1.5fr_1.5fr_1fr_1fr] gap-4 border-b border-gray-200 bg-gray-50 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-gray-400">
-                        <span>Mentor</span>
-                        <span>Kelas</span>
-                        <span>Tanggal</span>
-                        <span>Waktu</span>
-                      </div>
-
-                      {/* ==================================================== */}
-                      {/* LOADING */}
-                      {/* ==================================================== */}
-
-                      {isLoading ? (
-                        <div className="flex items-center justify-center gap-2 px-4 py-8 text-sm text-gray-400">
-                          <AiOutlineLoading3Quarters
-                            size={18}
-                            className="animate-spin text-yellow-500"
-                          />
-                          Mencari jadwal...
-                        </div>
-                      ) : jadwal.length > 0 ? (
-                        /* ==================================================== */
-                        /* SEARCH RESULTS */
-                        /* ==================================================== */
-                        jadwal.map(renderSearchResult)
-                      ) : (
-                        /* ==================================================== */
-                        /* EMPTY RESULT */
-                        /* ==================================================== */
-                        <div className="px-4 py-8 text-center">
-                          <p className="text-sm font-medium text-gray-500">
-                            Jadwal tidak ditemukan.
-                          </p>
-
-                          <p className="mt-1 text-xs text-gray-400">
-                            Coba gunakan kata kunci lain.
-                          </p>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </>
-              )}
+        {selectedJadwal1 && selectedJadwal2 && (
+          <div className="rounded-xl border border-accent/50 bg-accent-50 p-3">
+            <p className="text-sm font-bold text-fg">Konfirmasi pertukaran</p>
+            <p className="mb-3 text-xs text-fg-muted">Mentor kedua jadwal akan saling ditukar.</p>
+            <div className="grid items-center gap-2 md:grid-cols-[1fr_auto_1fr]">
+              <SwapCard title="Jadwal 1" item={selectedJadwal1} />
+              <AiOutlineSwap size={22} className="mx-auto rotate-90 text-accent-dark md:rotate-0" />
+              <SwapCard title="Jadwal 2" item={selectedJadwal2} />
             </div>
           </div>
-
-          {/* ================================================================ */}
-          {/* PREVIEW PERTUKARAN */}
-          {/* ================================================================ */}
-
-          {selectedJadwal1 && selectedJadwal2 && (
-            <div className="mt-5 rounded-xl border border-yellow-200 bg-yellow-50 p-4">
-              {/* ============================================================ */}
-              {/* PREVIEW HEADER */}
-              {/* ============================================================ */}
-
-              <div className="mb-4 flex items-center gap-2">
-                <AiOutlineSwap size={20} className="text-yellow-600" />
-
-                <div>
-                  <p className="text-sm font-bold text-gray-800">
-                    Konfirmasi Pertukaran
-                  </p>
-
-                  <p className="text-xs text-gray-500">
-                    Mentor kedua jadwal akan saling ditukar.
-                  </p>
-                </div>
-              </div>
-
-              {/* ============================================================ */}
-              {/* PREVIEW CONTENT */}
-              {/* ============================================================ */}
-
-              <div className="grid items-center gap-3 md:grid-cols-[1fr_auto_1fr]">
-                {/* ========================================================== */}
-                {/* JADWAL 1 */}
-                {/* ========================================================== */}
-
-                <div className="rounded-lg border border-gray-200 bg-white p-4">
-                  <p className="text-xs text-gray-400">Jadwal 1</p>
-
-                  <p className="mt-1 font-semibold text-gray-800">
-                    {selectedJadwal1.nama_mentor || "-"}
-                  </p>
-
-                  <p className="mt-1 text-xs text-gray-500">
-                    {selectedJadwal1.nama_kelas || "-"}
-                  </p>
-
-                  <p className="mt-2 text-xs text-gray-500">
-                    {formatTanggal(getTanggalEfektif(selectedJadwal1))} ·{" "}
-                    {formatJam(getWaktuMulaiEfektif(selectedJadwal1))}
-                    {" - "}
-                    {formatJam(getWaktuSelesaiEfektif(selectedJadwal1))}
-                  </p>
-                </div>
-
-                {/* ========================================================== */}
-                {/* SWAP ICON */}
-                {/* ========================================================== */}
-
-                <AiOutlineSwap
-                  size={24}
-                  className="mx-auto rotate-90 text-yellow-500 md:rotate-0"
-                />
-
-                {/* ========================================================== */}
-                {/* JADWAL 2 */}
-                {/* ========================================================== */}
-
-                <div className="rounded-lg border border-gray-200 bg-white p-4">
-                  <p className="text-xs text-gray-400">Jadwal 2</p>
-
-                  <p className="mt-1 font-semibold text-gray-800">
-                    {selectedJadwal2.nama_mentor || "-"}
-                  </p>
-
-                  <p className="mt-1 text-xs text-gray-500">
-                    {selectedJadwal2.nama_kelas || "-"}
-                  </p>
-
-                  <p className="mt-2 text-xs text-gray-500">
-                    {formatTanggal(getTanggalEfektif(selectedJadwal2))} ·{" "}
-                    {formatJam(getWaktuMulaiEfektif(selectedJadwal2))}
-                    {" - "}
-                    {formatJam(getWaktuSelesaiEfektif(selectedJadwal2))}
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ================================================================ */}
-          {/* ACTION */}
-          {/* ================================================================ */}
-
-          <div className="mt-6 flex justify-end gap-3 border-t border-gray-100 pt-5">
-            <button
-              type="button"
-              onClick={() => setShowModal(false)}
-              disabled={isSubmitting}
-              className="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              Batal
-            </button>
-
-            <button
-              type="submit"
-              disabled={!selectedJadwal1 || !selectedJadwal2 || isSubmitting}
-              className="flex items-center gap-2 rounded-lg bg-yellow-500 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-yellow-600 disabled:cursor-not-allowed disabled:bg-gray-300"
-            >
-              {isSubmitting ? (
-                <>
-                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                  Menukar...
-                </>
-              ) : (
-                <>
-                  <AiOutlineSwap size={18} />
-                  Tukar Mentor
-                </>
-              )}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        )}
+      </form>
+    </Modal>
   );
 };
 

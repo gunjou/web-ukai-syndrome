@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import Select from "react-select";
 import Api from "../../../utils/Api";
+import { FiKey, FiX } from "react-icons/fi";
+import { Field, Input, FormHeader, FormSection, AutoValue, FormFooter, Button, reactSelectStyles, Alert, IconButton } from "../../../components/ui";
 
 const TambahMentorForm = ({ showModal, fetchMentorData, onSuccess }) => {
   const [formData, setFormData] = useState({
@@ -95,207 +97,109 @@ const TambahMentorForm = ({ showModal, fetchMentorData, onSuccess }) => {
   if (!showModal) return null;
 
   return (
-    <div className="relative">
-      {/* Notifikasi Sukses */}
+    <form onSubmit={handleSubmit}>
+      <FormHeader
+        eyebrow="Mentor baru"
+        title={formData.nickname || formData.nama || "Tambah Mentor"}
+        description={formData.nickname && formData.nama ? formData.nama : "Akun langsung aktif setelah disimpan."}
+        name={formData.nama}
+      />
+
       {successMessage && (
-        <div className="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-full mt-32 bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded shadow-lg z-50 w-full max-w-md text-center whitespace-pre-line">
-          {successMessage}
-        </div>
+        <Alert tone="success" title={successMessage.split("\n")[0]} className="mb-5">
+          {successMessage.split("\n").slice(1).join(" · ")}
+        </Alert>
       )}
-
-      {/* Notifikasi Error */}
       {errorMessage && (
-        <div className="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-full mt-32 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded shadow-lg z-50 w-full max-w-md">
-          <strong className="font-bold">{errorMessage.message}</strong>
-          {errorMessage.data && (
-            <div className="mt-1 text-sm">
-              <div>Nama: {errorMessage.data.nama}</div>
-              <div>Email: {errorMessage.data.email}</div>
-            </div>
-          )}
-          <button
-            onClick={() => setErrorMessage(null)}
-            className="absolute top-1 right-2 text-red-700 font-bold"
-          >
-            ×
-          </button>
+        <div className="relative mb-5">
+          <Alert tone="danger" title={errorMessage.message} className="pr-10">
+            {errorMessage.data && (
+              <>
+                {errorMessage.data.nama} · {errorMessage.data.email}
+              </>
+            )}
+          </Alert>
+          <IconButton label="Tutup pesan" onClick={() => setErrorMessage(null)} className="absolute right-2 top-2">
+            <FiX />
+          </IconButton>
         </div>
       )}
 
-      <h2 className="text-lg font-bold mb-4 text-center">Tambah Mentor Baru</h2>
+      <div className="space-y-6">
+        <FormSection step="01" title="Identitas">
+          <Field label="Nama lengkap" required>
+            <Input name="nama" value={formData.nama} onChange={handleChange} required placeholder="Nama mentor" />
+          </Field>
+          <Field label="Nama panggilan" required hint="Tampil di jadwal & kelas">
+            <Input name="nickname" value={formData.nickname} onChange={handleChange} required placeholder="mis. Kak Dina" />
+          </Field>
+          <Field label="Email" required>
+            <Input type="email" name="email" value={formData.email} onChange={handleChange} required placeholder="nama@email.com" />
+          </Field>
+          <Field label="No HP" hint="Opsional">
+            <Input name="no_hp" value={formData.no_hp} onChange={handleChange} placeholder="08xxxx" />
+          </Field>
+        </FormSection>
 
-      <form className="space-y-4" onSubmit={handleSubmit}>
-        {/* Nama */}
-        <div>
-          <label className="block text-sm font-medium mb-1">Nama</label>
-          <input
-            type="text"
-            name="nama"
-            value={formData.nama}
-            onChange={handleChange}
-            required
-            placeholder="Nama Mentor"
-            className="w-full border rounded-md px-3 py-2"
-          />
-        </div>
+        <FormSection step="02" title="Penempatan">
+          <Field label="Kelas" className="sm:col-span-2">
+            <Select
+              options={kelasOptions.map((k) => ({
+                value: k.id_paketkelas,
+                id_paket: k.id_paket,
+                id_batch: k.id_batch,
+                label: k.nama_kelas,
+                paket: k.nama_paket,
+                batch: k.nama_batch,
+              }))}
+              value={
+                formData.id_paketkelas
+                  ? {
+                      value: formData.id_paketkelas,
+                      id_paket: formData.id_paket,
+                      id_batch: formData.id_batch,
+                      label: formData.nama_kelas,
+                      paket: formData.nama_paket,
+                      batch: formData.nama_batch,
+                    }
+                  : null
+              }
+              onChange={(selected) => {
+                setFormData((prev) => ({
+                  ...prev,
+                  id_paketkelas: selected?.value || "",
+                  id_paket: selected?.id_paket || "",
+                  id_batch: selected?.id_batch || "",
+                  nama_kelas: selected?.label || "",
+                  nama_paket: selected?.paket || "",
+                  nama_batch: selected?.batch || "",
+                }));
+              }}
+              placeholder="Cari kelas…"
+              isClearable
+              isSearchable
+              styles={reactSelectStyles}
+              menuPortalTarget={document.body}
+            />
+          </Field>
+          <AutoValue label="Paket" value={formData.nama_paket} />
+          <AutoValue label="Batch" value={formData.nama_batch} />
+        </FormSection>
 
-        {/* Nickname */}
-        <div>
-          <label className="block text-sm font-medium mb-1">
-            Nama Panggilan
-          </label>
-          <input
-            type="text"
-            name="nickname"
-            value={formData.nickname}
-            onChange={handleChange}
-            required
-            placeholder="Nama Panggilan"
-            className="w-full border rounded-md px-3 py-2"
-          />
+        <div className="flex items-center gap-3 rounded-xl border border-dashed border-line px-3.5 py-2.5">
+          <FiKey className="shrink-0 text-accent-dark" />
+          <p className="text-[13px] text-fg-muted">
+            Password awal <span className="font-mono font-bold text-fg">{formData.password}</span> — mentor bisa menggantinya setelah login.
+          </p>
         </div>
+      </div>
 
-        {/* Email */}
-        <div>
-          <label className="block text-sm font-medium mb-1">Email</label>
-          <input
-            type="email"
-            name="email"
-            value={formData.email}
-            onChange={handleChange}
-            required
-            placeholder="Email Mentor"
-            className="w-full border rounded-md px-3 py-2"
-          />
-        </div>
-
-        {/* Password (default, disabled) */}
-        <div>
-          <label className="block text-sm font-medium mb-1">Password</label>
-          <input
-            type="password"
-            name="password"
-            value={formData.password}
-            disabled
-            className="w-full border rounded-md px-3 py-2 bg-gray-100 text-gray-500"
-          />
-          <small className="text-gray-500">Password default 123456</small>
-        </div>
-
-        {/* No HP */}
-        <div>
-          <label className="block text-sm font-medium mb-1">No HP</label>
-          <input
-            type="text"
-            name="no_hp"
-            value={formData.no_hp}
-            onChange={handleChange}
-            placeholder="Nomor HP (opsional)"
-            className="w-full border rounded-md px-3 py-2"
-          />
-        </div>
-
-        {/* Kelas (searchable dropdown) */}
-        <div>
-          <label className="block text-sm font-medium mb-1">Kelas</label>
-          <Select
-            options={kelasOptions.map((k) => ({
-              value: k.id_paketkelas,
-              id_paket: k.id_paket,
-              id_batch: k.id_batch,
-              label: k.nama_kelas,
-              paket: k.nama_paket,
-              batch: k.nama_batch,
-            }))}
-            value={
-              formData.id_paketkelas
-                ? {
-                    value: formData.id_paketkelas,
-                    id_paket: formData.id_paket,
-                    id_batch: formData.id_batch,
-                    label: formData.nama_kelas,
-                    paket: formData.nama_paket,
-                    batch: formData.nama_batch,
-                  }
-                : null
-            }
-            onChange={(selected) => {
-              setFormData((prev) => ({
-                ...prev,
-                id_paketkelas: selected?.value || "",
-                id_paket: selected?.id_paket || "",
-                id_batch: selected?.id_batch || "",
-                nama_kelas: selected?.label || "",
-                nama_paket: selected?.paket || "",
-                nama_batch: selected?.batch || "",
-              }));
-            }}
-            placeholder="Pilih kelas..."
-            isClearable
-            isSearchable
-          />
-        </div>
-
-        {/* Paket (auto dari kelas, disabled) */}
-        <div>
-          <label className="block text-sm font-medium mb-1">Paket</label>
-          <input
-            type="text"
-            value={formData.nama_paket}
-            disabled
-            className="w-full border rounded-md px-3 py-2 bg-gray-100 text-gray-500"
-          />
-        </div>
-
-        {/* Batch (auto dari kelas, disabled) */}
-        <div>
-          <label className="block text-sm font-medium mb-1">Batch</label>
-          <input
-            type="text"
-            value={formData.nama_batch}
-            disabled
-            className="w-full border rounded-md px-3 py-2 bg-gray-100 text-gray-500"
-          />
-        </div>
-
-        {/* Tombol submit */}
-        <div className="flex justify-end">
-          <button
-            type="submit"
-            disabled={isLoading}
-            className={`px-4 py-1 rounded-xl flex items-center justify-center gap-2 ${
-              isLoading
-                ? "bg-gray-400 cursor-not-allowed"
-                : "bg-blue-600 hover:bg-blue-700 text-white"
-            }`}
-          >
-            {isLoading && (
-              <svg
-                className="animate-spin h-4 w-4 text-white"
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-              >
-                <circle
-                  className="opacity-25"
-                  cx="12"
-                  cy="12"
-                  r="10"
-                  stroke="currentColor"
-                  strokeWidth="4"
-                ></circle>
-                <path
-                  className="opacity-75"
-                  fill="currentColor"
-                  d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
-                ></path>
-              </svg>
-            )}
-            {isLoading ? "Menyimpan..." : "Simpan"}
-          </button>
-        </div>
-      </form>
-    </div>
+      <FormFooter note={<><span className="text-danger">*</span> wajib diisi</>}>
+        <Button type="submit" loading={isLoading}>
+          {isLoading ? "Menyimpan…" : "Simpan mentor"}
+        </Button>
+      </FormFooter>
+    </form>
   );
 };
 

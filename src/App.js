@@ -4,14 +4,16 @@ import {
   Routes,
   Route,
   useLocation,
+  Navigate,
 } from "react-router-dom";
-import { ToastContainer } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+import { Toaster } from "./components/ui/Notify";
 import "leaflet/dist/leaflet.css";
 
 import useAntiInspect from "./utils/useAntiInspect";
 import ProtectedRoute from "./utils/ProtectedRoute";
 import RedirectByRole from "./utils/RedirectByRole";
+import Header from "./components/admin/Header";
+import { PageSkeleton } from "./components/ui";
 import PrivateMentorshipLayout from "./pages/mentor/PrivateMentorshipLayout";
 import PrivateMateri from "./pages/mentor/PrivateMateri";
 import DaftarPayroll from "./pages/admin/DaftarPayroll";
@@ -66,6 +68,7 @@ function AppRoutes() {
     "/batch",
     "/kelompok",
     "/kelas",
+    "/booster",
     "/jadwal",
     "/daftarabsen",
     "/monitoring-materi",
@@ -73,14 +76,25 @@ function AppRoutes() {
     "/modul",
     "/materi",
     "/tryout",
+    "/video-cdn",
+    "/video-r2",
     "/laporan",
+    "/payroll",
   ].some((route) => pathname === route || pathname.startsWith(`${route}/`));
 
   useAntiInspect(!isAdminRoute);
 
   return (
     <div className={isAdminRoute ? "admin-page" : ""}>
-      <Suspense fallback={<div className="text-center p-10">Loading...</div>}>
+      <Suspense
+        fallback={
+          isAdminRoute && pathname !== "/admin-home" ? (
+            <PageSkeleton header={<Header />} />
+          ) : (
+            <div className="text-center p-10">Loading...</div>
+          )
+        }
+      >
         <Routes>
           {/* ROOT REDIRECT */}
           <Route path="/" element={<RedirectByRole />} />
@@ -216,13 +230,15 @@ function AppRoutes() {
           />
 
           <Route
-            path="/video-r2"
+            path="/video-cdn"
             element={
               <ProtectedRoute allow={["superadmin"]}>
                 <DaftarVideoR2 />
               </ProtectedRoute>
             }
           />
+          {/* alamat lama tetap jalan */}
+          <Route path="/video-r2" element={<Navigate to="/video-cdn" replace />} />
 
           <Route
             path="/monitoring-materi"
@@ -332,7 +348,7 @@ function AppRoutes() {
         </Routes>
       </Suspense>
 
-      <ToastContainer position="top-center" autoClose={3000} />
+      <Toaster />
     </div>
   );
 }

@@ -1,164 +1,147 @@
-import React from "react";
-import { AiOutlineClose } from "react-icons/ai";
+import React, { useEffect, useState } from "react";
+import { FiCheck, FiFilter } from "react-icons/fi";
+import {
+  Modal,
+  Button,
+  Field,
+  Input,
+  SearchInput,
+  SegmentedControl,
+} from "../../../../components/ui";
+
+const cn = (...c) => c.filter(Boolean).join(" ");
 
 export default function FilterLaporanModal({
   open,
   setOpen,
   listTryout,
   filters,
-  setFilters,
   onApply,
   onReset,
 }) {
+  const [cariTryout, setCariTryout] = useState("");
+  // Draf: perubahan baru berlaku saat "Terapkan"; tutup = batal.
+  const [draft, setDraft] = useState(filters);
+  useEffect(() => {
+    if (open) setDraft(filters);
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!open) return null;
 
+  const set = (key) => (e) => setDraft({ ...draft, [key]: e.target.value });
+
   const toggleTryout = (id) => {
-    setFilters({
-      ...filters,
-      selectedTryouts: [id], // hanya boleh satu
+    setDraft({
+      ...draft,
+      // hanya boleh satu; klik lagi = batal pilih
+      selectedTryouts: draft.selectedTryouts[0] === id ? [] : [id],
     });
   };
 
+  const tryoutTampil = listTryout.filter((t) =>
+    (t.judul || "").toLowerCase().includes(cariTryout.toLowerCase()),
+  );
+
   return (
-    <div
-      className="fixed inset-0 bg-black bg-opacity-40 backdrop-blur-sm flex items-center justify-center p-4 z-50"
-      onClick={() => setOpen(false)}
-    >
-      <div
-        className="bg-white w-full max-w-3xl rounded-lg p-6 shadow-lg"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="flex justify-between items-center mb-4">
-          <h2 className="text-lg font-semibold">Filter Lanjutan</h2>
-          <button onClick={() => setOpen(false)}>
-            <AiOutlineClose size={20} />
-          </button>
-        </div>
-
-        {/* Form */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="text-xs font-semibold">Status</label>
-            <select
-              className="border rounded-lg px-3 py-2 text-sm w-full"
-              value={filters.statusPengerjaan}
-              onChange={(e) =>
-                setFilters({ ...filters, statusPengerjaan: e.target.value })
-              }
-            >
-              <option value="">Semua Status</option>
-              <option value="submitted">Submitted</option>
-              <option value="ongoing">In Progress</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="text-xs font-semibold">Attempt Ke</label>
-            <input
-              className="border rounded-lg px-3 py-2 text-sm w-full"
-              value={filters.attemptKe}
-              onChange={(e) =>
-                setFilters({ ...filters, attemptKe: e.target.value })
-              }
-            />
-          </div>
-
-          <div>
-            <label className="text-xs font-semibold">Nilai Min</label>
-            <input
-              type="number"
-              className="border rounded-lg px-3 py-2 text-sm w-full"
-              value={filters.nilaiMin}
-              onChange={(e) =>
-                setFilters({ ...filters, nilaiMin: e.target.value })
-              }
-            />
-          </div>
-
-          <div>
-            <label className="text-xs font-semibold">Nilai Max</label>
-            <input
-              type="number"
-              className="border rounded-lg px-3 py-2 text-sm w-full"
-              value={filters.nilaiMax}
-              onChange={(e) =>
-                setFilters({ ...filters, nilaiMax: e.target.value })
-              }
-            />
-          </div>
-
-          <div>
-            <label className="text-xs font-semibold">Tanggal Mulai</label>
-            <input
-              type="date"
-              className="border rounded-lg px-3 py-2 text-sm w-full"
-              value={filters.tanggalMulai}
-              onChange={(e) =>
-                setFilters({ ...filters, tanggalMulai: e.target.value })
-              }
-            />
-          </div>
-
-          <div>
-            <label className="text-xs font-semibold">Tanggal Akhir</label>
-            <input
-              type="date"
-              className="border rounded-lg px-3 py-2 text-sm w-full"
-              value={filters.tanggalAkhir}
-              onChange={(e) =>
-                setFilters({ ...filters, tanggalAkhir: e.target.value })
-              }
-            />
-          </div>
-        </div>
-
-        {/* TRYOUT SINGLE SELECT */}
-        <div className="mt-4">
-          <p className="text-xs font-semibold mb-1">Pilih Tryout</p>
-
-          <div className="max-h-40 overflow-y-auto border rounded-lg p-3 space-y-2">
-            {listTryout.length === 0 && (
-              <p className="text-xs text-gray-500">Tidak ada tryout</p>
-            )}
-
-            {listTryout.map((t) => (
-              <label
-                key={t.id_tryout}
-                className="flex items-center gap-2 text-sm cursor-pointer"
-              >
-                <input
-                  type="radio"
-                  name="tryout"
-                  checked={filters.selectedTryouts[0] === t.id_tryout}
-                  onChange={() => toggleTryout(t.id_tryout)}
-                />
-                {t.judul}
-              </label>
-            ))}
-          </div>
-        </div>
-
-        {/* ACTIONS */}
-        <div className="mt-6 flex justify-end gap-2">
-          <button
-            onClick={onReset}
-            className="bg-gray-100 hover:bg-gray-200 px-4 py-2 text-sm rounded-lg"
-          >
-            Reset
-          </button>
-
-          <button
+    <Modal
+      open={open}
+      onClose={() => setOpen(false)}
+      size="lg"
+      icon={<FiFilter />}
+      eyebrow="Laporan tryout"
+      title="Filter Lanjutan"
+      description="Saring hasil tryout berdasarkan status, nilai, tanggal, dan tryout."
+      footer={
+        <>
+          <Button
+            variant="secondary"
             onClick={() => {
-              onApply(filters);
+              onReset();
               setOpen(false);
             }}
-            className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 text-sm rounded-lg"
           >
-            Terapkan
-          </button>
+            Reset
+          </Button>
+          <Button
+            onClick={() => {
+              onApply(draft);
+              setOpen(false);
+            }}
+          >
+            Terapkan Filter
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Field label="Status pengerjaan" className="sm:col-span-2">
+            <SegmentedControl
+              label="Status pengerjaan"
+              value={draft.statusPengerjaan}
+              onChange={(v) => setDraft({ ...draft, statusPengerjaan: v })}
+              options={[
+                { value: "", label: "Semua" },
+                { value: "submitted", label: "Submitted" },
+                { value: "ongoing", label: "In Progress" },
+              ]}
+            />
+          </Field>
+          <Field label="Tanggal mulai">
+            <Input type="date" value={draft.tanggalMulai ?? ""} onChange={set("tanggalMulai")} />
+          </Field>
+          <Field label="Tanggal akhir">
+            <Input type="date" value={draft.tanggalAkhir ?? ""} onChange={set("tanggalAkhir")} />
+          </Field>
+          <Field label="Rentang nilai">
+            <div className="flex items-center gap-2">
+              <Input type="number" placeholder="Min" value={draft.nilaiMin ?? ""} onChange={set("nilaiMin")} />
+              <span className="text-fg-subtle">–</span>
+              <Input type="number" placeholder="Max" value={draft.nilaiMax ?? ""} onChange={set("nilaiMax")} />
+            </div>
+          </Field>
+          <Field label="Attempt ke">
+            <Input placeholder="Semua attempt" value={draft.attemptKe ?? ""} onChange={set("attemptKe")} />
+          </Field>
         </div>
+
+        <Field label="Tryout" hint="Pilih satu tryout (klik lagi untuk batal). Kosongkan tanggal mulai untuk melihat semua tanggal.">
+          <div className="overflow-hidden rounded-2xl border border-line">
+            <div className="border-b border-line p-2">
+              <SearchInput
+                value={cariTryout}
+                onChange={(e) => setCariTryout(e.target.value)}
+                onClear={() => setCariTryout("")}
+                placeholder="Cari judul tryout…"
+              />
+            </div>
+            <ul role="radiogroup" aria-label="Tryout" className="max-h-52 overflow-y-auto p-1.5">
+              {tryoutTampil.length === 0 && (
+                <li className="px-3 py-4 text-center text-sm text-fg-subtle">Tidak ada tryout yang cocok.</li>
+              )}
+              {tryoutTampil.map((t) => {
+                const aktif = draft.selectedTryouts[0] === t.id_tryout;
+                return (
+                  <li key={t.id_tryout}>
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={aktif}
+                      onClick={() => toggleTryout(t.id_tryout)}
+                      className={cn(
+                        "flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm transition-colors",
+                        aktif ? "bg-accent-50 font-semibold text-fg" : "text-fg hover:bg-surface",
+                      )}
+                    >
+                      <span className="min-w-0 flex-1 truncate">{t.judul}</span>
+                      {aktif && <FiCheck className="shrink-0 text-accent-dark" />}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </Field>
       </div>
-    </div>
+    </Modal>
   );
 }

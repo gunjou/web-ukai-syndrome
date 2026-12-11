@@ -1,9 +1,10 @@
 // ListPesertaModal.jsx
 import { useEffect, useState } from "react";
-import { BsTrash3 } from "react-icons/bs";
+import { FiTrash2, FiUsers } from "react-icons/fi";
 import Api from "../../../utils/Api";
-import { toast } from "react-toastify";
+import { toast } from "../../../components/ui/Notify";
 import { ConfirmToast } from "./ConfirmToast.jsx";
+import { FormHeader, DataTable, IconButton } from "../../../components/ui";
 
 const ListPesertaModal = ({ idTarget, namaTarget, onRefresh }) => {
   const [pesertaData, setPesertaData] = useState([]);
@@ -64,69 +65,42 @@ const ListPesertaModal = ({ idTarget, namaTarget, onRefresh }) => {
     return `${day}-${month}-${year}`;
   };
 
-  return (
-    <div className="relative">
-      <div className="flex justify-between items-center mb-3">
-        <h2 className="text-lg font-bold">
-          Daftar Peserta Batch - {namaTarget}
-        </h2>
-      </div>
+  const columns = [
+    { key: "no", header: "No", numeric: true, muted: true, render: (_, i) => i + 1 },
+    { key: "nama", header: "Nama", nowrap: true, className: "font-semibold", render: (p) => toTitleCase(p.nama) },
+    { key: "email", header: "Email", muted: true },
+    { key: "no_hp", header: "No HP", nowrap: true, className: "tabular-nums", render: (p) => p.no_hp || "-" },
+    { key: "tanggal_join", header: "Tanggal Join", nowrap: true, className: "tabular-nums", render: (p) => formatDate(p.tanggal_join) },
+    {
+      key: "aksi",
+      header: "Aksi",
+      align: "right",
+      render: (p) => (
+        <IconButton label="Hapus dari batch" tone="danger" onClick={() => handleDelete(p.id_userbatch)}>
+          <FiTrash2 />
+        </IconButton>
+      ),
+    },
+  ];
 
-      {loading ? (
-        <div className="flex flex-col items-center justify-center py-8 space-y-2">
-          <div className="w-8 h-8 border-4 border-blue-500 border-dashed rounded-full animate-spin"></div>
-          <p className="text-gray-600">Memuat data kelas...</p>
-        </div>
-      ) : pesertaData.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-8 space-y-2">
-          <p className="text-center text-gray-500">Tidak ada kelas.</p>
-        </div>
-      ) : (
-        <div className="overflow-x-auto max-h-[400px] overflow-y-auto">
-          <table className="w-full border-collapse border text-sm">
-            <thead className="border border-gray-200 font-bold bg-white sticky top-0 z-10">
-              <tr className="bg-white">
-                <th className="border px-3 py-2">No</th>
-                <th className="border px-3 py-2">Nama</th>
-                <th className="border px-3 py-2">Email</th>
-                <th className="border px-3 py-2">No Hp</th>
-                <th className="border px-3 py-2">Tanggal Join</th>
-                <th className="border px-3 py-2">Aksi</th>
-              </tr>
-            </thead>
-            <tbody>
-              {pesertaData.map((peserta, index) => (
-                <tr key={index} className="bg-gray-100 hover:bg-gray-300">
-                  <td className="px-2 py-2 text-xs sm:text-sm border text-center">
-                    {index + 1}
-                  </td>
-                  <td className="border px-3 py-2 whitespace-nowrap">
-                    {toTitleCase(peserta.nama)}
-                  </td>
-                  <td className="border px-3 py-2 ">{peserta.email}</td>
-                  <td className="border px-3 py-2">{peserta.no_hp}</td>
-                  <td className="border px-3 py-2 whitespace-nowrap">
-                    {formatDate(peserta.tanggal_join)}
-                  </td>
-                  <td className="border px-3 py-2 text-xs sm:text-sm">
-                    <div className="relative group">
-                      <button
-                        onClick={() => handleDelete(peserta.id_userbatch)}
-                        className="p-1 rounded-full bg-red-500 hover:bg-red-600 text-white"
-                      >
-                        <BsTrash3 className="w-4 h-4" />
-                      </button>
-                      <span className="absolute bottom-full z-10 mb-1 left-1/2 -translate-x-1/2 hidden group-hover:block bg-gray-700 text-white text-xs px-2 py-1 rounded shadow-md whitespace-nowrap">
-                        Hapus data
-                      </span>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+  return (
+    <div>
+      <FormHeader
+        icon={<FiUsers size={22} />}
+        eyebrow="Batch"
+        title={namaTarget}
+        description={loading ? "Memuat peserta…" : `${pesertaData.length} peserta terdaftar`}
+      />
+      <div className="-mx-6 -mb-6 flex h-[60vh] flex-col overflow-hidden border-t border-line">
+        <DataTable
+          columns={columns}
+          rows={pesertaData}
+          rowKey={(p, i) => p.id_userbatch || i}
+          loading={loading}
+          empty={{ title: "Belum ada peserta", description: "Peserta yang bergabung ke batch ini akan muncul di sini." }}
+          minWidth={640}
+        />
+      </div>
     </div>
   );
 };

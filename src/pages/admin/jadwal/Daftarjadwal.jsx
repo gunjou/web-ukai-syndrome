@@ -6,21 +6,14 @@ import React, {
   useState,
 } from "react";
 import debounce from "lodash/debounce";
-import {
-  AiOutlineCalendar,
-  AiOutlinePlus,
-  AiOutlineSwap,
-} from "react-icons/ai";
+import { AiOutlinePlus, AiOutlineSwap } from "react-icons/ai";
 import { BsTrash3 } from "react-icons/bs";
-import {
-  LuCalendarClock,
-  LuChevronRight,
-  LuLayers,
-  LuPaperclip,
-  LuPencil,
-} from "react-icons/lu";
+import { LuCalendarClock, LuChevronRight, LuLayers, LuPaperclip, LuPencil } from "react-icons/lu";
 import { MdOutlineHistory } from "react-icons/md";
-import { toast } from "react-toastify";
+import {
+  AdminPage, PageHero, PageSheet, Card, Toolbar, SearchInput, FilterSelect, SegmentedControl, Input, Switch, Button, IconButton,
+  DataTable, Badge, toast,
+} from "../../../components/ui";
 
 import Header from "../../../components/admin/Header.jsx";
 import { ConfirmToast } from "../modal/ConfirmToast.jsx";
@@ -90,38 +83,6 @@ const getMonthDateRange = (monthValue) => {
     startDate: formatDate(firstDay),
     endDate: formatDate(lastDay),
   };
-};
-
-// ========================================================================
-// PAGINATION HELPER
-// <= 7 halaman: tampil semua (1 2 3 4 5 6 7)
-// >  7 halaman: 1 ... 4 5 6 ... 20 (halaman sekitar halaman aktif)
-// ========================================================================
-
-const getPageItems = (current, total) => {
-  if (total <= 7) {
-    return Array.from({ length: total }, (_, index) => index + 1);
-  }
-
-  let start = Math.max(2, current - 1);
-  let end = Math.min(total - 1, current + 1);
-
-  // Jaga jumlah tombol tetap stabil di dekat awal/akhir
-  if (current <= 3) {
-    start = 2;
-    end = 4;
-  } else if (current >= total - 2) {
-    start = total - 3;
-    end = total - 1;
-  }
-
-  const items = [1];
-  if (start > 2) items.push("ellipsis-start");
-  for (let page = start; page <= end; page += 1) items.push(page);
-  if (end < total - 1) items.push("ellipsis-end");
-  items.push(total);
-
-  return items;
 };
 
 // ========================================================================
@@ -628,26 +589,6 @@ const DaftarJadwal = () => {
   };
 
   // ========================================================================
-  // BADGE - TIPE PERTEMUAN
-  // ========================================================================
-
-  const getTypePertemuanBadge = (type) => {
-    if (type === "ONLINE") {
-      return (
-        <span className="whitespace-nowrap rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-800">
-          ONLINE
-        </span>
-      );
-    }
-
-    return (
-      <span className="whitespace-nowrap rounded-full bg-purple-100 px-3 py-1 text-xs font-semibold text-purple-800">
-        OFFLINE
-      </span>
-    );
-  };
-
-  // ========================================================================
   // FORMAT DATE
   // ========================================================================
 
@@ -698,633 +639,250 @@ const DaftarJadwal = () => {
     });
   };
 
-  // ========================================================================
-  // TABLE ROWS
-  // ========================================================================
+  const hasFilter = Boolean(
+    searchTerm.trim() ||
+      filterType ||
+      filterDestinationId ||
+      filterMonth !== getCurrentMonth() ||
+      filterStartDate ||
+      filterEndDate ||
+      !sortUpcoming ||
+      periodMode !== "month",
+  );
 
-  const renderTableRows = () => {
-    if (isLoading) {
-      return (
-        <tr>
-          <td
-            colSpan="8"
-            className="px-4 py-10 text-center text-sm text-gray-500"
-          >
-            Memuat data jadwal...
-          </td>
-        </tr>
-      );
-    }
-
-    if (error) {
-      return (
-        <tr>
-          <td
-            colSpan="8"
-            className="px-4 py-10 text-center text-sm text-red-500"
-          >
-            {error}
-          </td>
-        </tr>
-      );
-    }
-
-    if (jadwalData.length === 0) {
-      return (
-        <tr>
-          <td
-            colSpan="8"
-            className="px-4 py-10 text-center text-sm text-gray-500"
-          >
-            Tidak ada data jadwal.
-          </td>
-        </tr>
-      );
-    }
-
-    return jadwalData.map((jadwal, index) => {
-      const nomor = (currentPage - 1) * perPage + index + 1;
-
-      const tanggalEfektif = jadwal.tanggal_efektif || jadwal.tanggal;
-
-      const waktuMulai = jadwal.waktu_mulai_efektif || jadwal.waktu_mulai;
-
-      const waktuSelesai = jadwal.waktu_selesai_efektif || jadwal.waktu_selesai;
-
-      const targets = Array.isArray(jadwal.classes) ? jadwal.classes : [];
-      const jumlahTarget = jadwal.count ?? targets.length;
-      const firstTarget = targets[0];
-
-      return (
-        <tr
-          key={`${jadwal.id_mentor}-${jadwal.type_pertemuan}-${tanggalEfektif}-${waktuMulai}-${waktuSelesai}`}
-          className={`border-b text-sm transition-colors hover:bg-gray-50 ${
-            jadwal.is_selesai ? "bg-gray-50/60 opacity-60" : ""
-          }`}
-        >
-          {/* NOMOR */}
-          <td className="whitespace-nowrap px-4 py-3 text-gray-600">{nomor}</td>
-
-          {/* KELAS / KELOMPOK: 1 item = nama langsung, >1 = "{count} Kelas" */}
-          <td className="px-4 py-3">
-            {jumlahTarget === 1 ? (
-              <span className="font-semibold text-gray-800 whitespace-nowrap">
-                {getTargetName(firstTarget)}
-              </span>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setSelectedGroup(jadwal)}
-                title={`Lihat daftar ${getTargetLabel(targets).toLowerCase()}`}
-                className="inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-full bg-yellow-500 px-3 py-1 text-xs font-bold text-white shadow-sm ring-2 ring-yellow-200 transition hover:bg-yellow-600 hover:shadow-md focus:outline-none focus:ring-yellow-300 active:scale-95"
-              >
-                <LuLayers className="h-3.5 w-3.5" />
-                {jumlahTarget} {getTargetLabel(targets)}
-                <LuChevronRight className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </td>
-
-          {/* MENTOR */}
-          <td className="px-4 py-3 text-gray-700">
-            {jadwal.nama_mentor || "-"}
-          </td>
-
-          {/* TANGGAL & JAM */}
-          <td className="whitespace-nowrap px-4 py-3 text-center text-gray-700">
-            <div>{formatDate(tanggalEfektif)}</div>
-            <div className="text-xs text-gray-500">
-              {formatTime(waktuMulai)} - {formatTime(waktuSelesai)}
-            </div>
-          </td>
-
-          {/* TIPE PERTEMUAN */}
-          <td className="px-4 py-3 text-center">
-            {getTypePertemuanBadge(jadwal.type_pertemuan)}
-          </td>
-
-          {/* TOPIK */}
-          <td className="max-w-xs px-4 py-3 text-gray-700">
-            <div className="line-clamp-2">{jadwal.topik || "-"}</div>
-          </td>
-
-          {/* CATATAN */}
-          <td className="max-w-xs px-4 py-3 text-gray-600">
-            <div className="line-clamp-2">{jadwal.catatan || "-"}</div>
-          </td>
-
-          {/* AKSI GROUP (berlaku untuk semua jadwal dalam group) */}
-          <td className="px-4 py-3">
-            <div className="flex items-center justify-center gap-2">
-              {[
-                {
-                  label: "Edit jadwal",
-                  color: "bg-blue-500 hover:bg-blue-600",
-                  icon: <LuPencil className="h-4 w-4" />,
-                  // 1 kelas/kelompok: edit satuan (bisa ganti tipe & target).
-                  // >1: edit group (mentor/tanggal/jam/topik untuk semua).
-                  onClick: () =>
-                    jumlahTarget === 1 && firstTarget
-                      ? handleEditClick({
-                          ...jadwal,
-                          ...firstTarget,
-                          classes: undefined,
-                        })
-                      : openGroupAction("edit", jadwal),
-                },
-                {
-                  label: "Switch mentor",
-                  color: "bg-yellow-500 hover:bg-yellow-600",
-                  icon: <AiOutlineSwap className="h-4 w-4" />,
-                  onClick: () => openGroupAction("switch", jadwal),
-                },
-                {
-                  label: "Reschedule",
-                  color: "bg-orange-500 hover:bg-orange-600",
-                  icon: <LuCalendarClock className="h-4 w-4" />,
-                  onClick: () => openGroupAction("reschedule", jadwal),
-                },
-                {
-                  label: "Lampiran materi",
-                  color: "bg-emerald-500 hover:bg-emerald-600",
-                  icon: <LuPaperclip className="h-4 w-4" />,
-                  onClick: () => openGroupAction("lampiran", jadwal),
-                },
-                {
-                  label: "Hapus jadwal",
-                  color: "bg-red-500 hover:bg-red-600",
-                  icon: <BsTrash3 className="h-4 w-4" />,
-                  onClick: () => handleDeleteGroup(jadwal),
-                },
-              ].map((action) => (
-                <div key={action.label} className="group relative">
-                  <button
-                    type="button"
-                    onClick={action.onClick}
-                    className={`flex h-8 w-8 items-center justify-center rounded-full text-white transition-colors ${action.color}`}
-                    aria-label={action.label}
-                  >
-                    {action.icon}
-                  </button>
-
-                  <span className="absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded bg-gray-700 px-2 py-1 text-xs text-white shadow-md group-hover:block">
-                    {jumlahTarget > 1
-                      ? `${action.label} (${jumlahTarget} ${getTargetLabel(targets).toLowerCase()})`
-                      : action.label}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </td>
-        </tr>
-      );
-    });
+  const rowActions = (jadwal) => {
+    const targets = Array.isArray(jadwal.classes) ? jadwal.classes : [];
+    const jumlahTarget = jadwal.count ?? targets.length;
+    const firstTarget = targets[0];
+    const suffix = jumlahTarget > 1 ? ` (${jumlahTarget} ${getTargetLabel(targets).toLowerCase()})` : "";
+    return [
+      {
+        label: "Edit jadwal",
+        icon: <LuPencil />,
+        // 1 kelas/kelompok: edit satuan (bisa ganti tipe & target). >1: edit group.
+        onClick: () =>
+          jumlahTarget === 1 && firstTarget
+            ? handleEditClick({ ...jadwal, ...firstTarget, classes: undefined })
+            : openGroupAction("edit", jadwal),
+      },
+      { label: "Switch mentor", icon: <AiOutlineSwap />, onClick: () => openGroupAction("switch", jadwal) },
+      { label: "Reschedule", icon: <LuCalendarClock />, onClick: () => openGroupAction("reschedule", jadwal) },
+      { label: "Lampiran materi", icon: <LuPaperclip />, onClick: () => openGroupAction("lampiran", jadwal) },
+      { label: "Hapus jadwal", icon: <BsTrash3 />, tone: "danger", onClick: () => handleDeleteGroup(jadwal) },
+    ].map((action) => ({ ...action, label: action.label + suffix }));
   };
 
-  // ========================================================================
-  // RENDER
-  // ========================================================================
-
-  return (
-    <div className="user relative min-h-screen bg-brand px-4">
-      <Header />
-
-      <main className="px-4 py-3 md:px-5 md:py-4">
-        <div className="rounded-xl bg-white shadow-sm">
-          {/* HEADER */}
-          <div className="border-b px-4 py-3 md:px-5">
-            {/* TITLE, FILTER & ACTION (SATU BARIS) */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              {/* TITLE */}
-              <div className="min-w-0">
-                <h1 className="truncate text-lg font-bold text-gray-800">
-                  Daftar Jadwal
-                </h1>
-
-                <p className="mt-0.5 text-[11px] text-gray-500">
-                  Periode:{" "}
-                  <span className="font-semibold text-gray-700">
-                    {getPeriodLabel()}
-                  </span>
-                </p>
-              </div>
-
-              {/* FILTER + ACTION */}
-              <div className="flex flex-wrap items-center justify-end gap-1.5">
-                {/* SEARCH */}
-                <div className="relative w-64">
-                  <input
-                    type="text"
-                    value={searchTerm}
-                    onChange={handleSearchChange}
-                    placeholder="Cari kelas/kelompok/mentor/topik..."
-                    className="h-8 w-full rounded-md border border-gray-300 bg-white px-2.5 text-xs text-gray-700 outline-none transition focus:border-red-500 focus:ring-1 focus:ring-red-200"
-                  />
-                </div>
-
-                {/* MEETING TYPE */}
-                <div className="relative w-32">
-                  <select
-                    value={filterType}
-                    onChange={handleFilterTypeChange}
-                    aria-label="Filter tipe pertemuan"
-                    className="h-8 w-full appearance-none rounded-md border border-gray-300 bg-white px-2.5 pr-7 text-xs text-gray-700 outline-none transition focus:border-red-500 focus:ring-1 focus:ring-red-200"
-                  >
-                    <option value="">Semua Tipe</option>
-                    <option value="ONLINE">ONLINE</option>
-                    <option value="OFFLINE">OFFLINE</option>
-                  </select>
-
-                  <svg
-                    className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400"
-                    viewBox="0 0 20 20"
-                    fill="currentColor"
-                  >
-                    <path
-                      fillRule="evenodd"
-                      d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
-                      clipRule="evenodd"
-                    />
-                  </svg>
-                </div>
-
-                {/* CLASS OR GROUP */}
-                {filterType === "ONLINE" && (
-                  <div className="relative w-40">
-                    <select
-                      value={filterDestinationId}
-                      onChange={handleFilterDestinationChange}
-                      aria-label="Filter berdasarkan kelas"
-                      className="h-8 w-full appearance-none rounded-md border border-gray-300 bg-white px-2.5 pr-7 text-xs text-gray-700 outline-none transition focus:border-red-500 focus:ring-1 focus:ring-red-200"
-                    >
-                      <option value="">Semua Kelas</option>
-                      {kelasOptions.map((kelas) => (
-                        <option
-                          key={kelas.id_paketkelas}
-                          value={kelas.id_paketkelas}
-                        >
-                          {kelas.nama_kelas}
-                        </option>
-                      ))}
-                      {boosterOptions.length > 0 && (
-                        <optgroup label="Booster">
-                          {boosterOptions.map((booster) => (
-                            <option
-                              key={`b-${booster.id_booster}`}
-                              value={`b:${booster.id_booster}`}
-                            >
-                              {booster.nama_booster}
-                              {booster.nama_batch ? ` (${booster.nama_batch})` : ""}
-                            </option>
-                          ))}
-                        </optgroup>
-                      )}
-                    </select>
-                    <svg
-                      className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400"
-                      viewBox="0 0 20 20"
-                      fill="currentColor"
-                    >
-                      <path
-                        fillRule="evenodd"
-                        d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
-                        clipRule="evenodd"
-                      />
-                    </svg>
-                  </div>
-                )}
-
-                {filterType === "OFFLINE" && (
-                  <div className="relative w-44">
-                    <select
-                      value={filterDestinationId}
-                      onChange={handleFilterDestinationChange}
-                      aria-label="Filter berdasarkan kelompok"
-                      className="h-8 w-full appearance-none rounded-md border border-gray-300 bg-white px-2.5 pr-7 text-xs text-gray-700 outline-none transition focus:border-red-500 focus:ring-1 focus:ring-red-200"
-                    >
-                      <option value="">Semua Kelompok</option>
-                      {kelompokOptions.map((kelompok) => (
-                        <option
-                          key={kelompok.id_kelompok}
-                          value={kelompok.id_kelompok}
-                        >
-                          {kelompok.nama_kelompok}
-                          {kelompok.nama_batch
-                            ? ` (${kelompok.nama_batch})`
-                            : ""}
-                        </option>
-                      ))}
-                      {boosterOptions.length > 0 && (
-                        <optgroup label="Booster">
-                          {boosterOptions.map((booster) => (
-                            <option
-                              key={`b-${booster.id_booster}`}
-                              value={`b:${booster.id_booster}`}
-                            >
-                              {booster.nama_booster}
-                              {booster.nama_batch ? ` (${booster.nama_batch})` : ""}
-                            </option>
-                          ))}
-                        </optgroup>
-                      )}
-                    </select>
-                    <svg
-                      className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400"
-                      viewBox="0 0 20 20"
-                      fill="currentColor"
-                    >
-                      <path
-                        fillRule="evenodd"
-                        d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
-                        clipRule="evenodd"
-                      />
-                    </svg>
-                  </div>
-                )}
-
-                {/* MODE PERIODE */}
-                <div className="relative w-24">
-                  <select
-                    value={periodMode}
-                    onChange={handlePeriodModeChange}
-                    className="h-8 w-full appearance-none rounded-md border border-gray-300 bg-white px-2.5 pr-7 text-xs font-medium text-gray-700 outline-none transition focus:border-red-500 focus:ring-1 focus:ring-red-200"
-                  >
-                    <option value="month">Bulanan</option>
-                    <option value="range">Range</option>
-                  </select>
-
-                  <svg
-                    className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400"
-                    viewBox="0 0 20 20"
-                    fill="currentColor"
-                  >
-                    <path
-                      fillRule="evenodd"
-                      d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
-                      clipRule="evenodd"
-                    />
-                  </svg>
-                </div>
-
-                {/* BULAN */}
-                {periodMode === "month" && (
-                  <div className="relative w-36">
-                    <AiOutlineCalendar
-                      className="pointer-events-none absolute left-2.5 top-1/2 z-10 -translate-y-1/2 text-gray-400"
-                      size={14}
-                    />
-
-                    <input
-                      type="month"
-                      value={filterMonth}
-                      onChange={handleMonthChange}
-                      className="h-8 w-full rounded-md border border-gray-300 bg-white pl-8 pr-1.5 text-xs font-medium text-gray-700 outline-none transition focus:border-red-500 focus:ring-1 focus:ring-red-200"
-                    />
-                  </div>
-                )}
-
-                {/* RANGE */}
-                {periodMode === "range" && (
-                  <>
-                    {/* TANGGAL AWAL */}
-                    <div className="relative w-32">
-                      <AiOutlineCalendar
-                        className="pointer-events-none absolute left-2.5 top-1/2 z-10 -translate-y-1/2 text-gray-400"
-                        size={14}
-                      />
-
-                      <input
-                        type="date"
-                        value={filterStartDate}
-                        onChange={handleStartDateChange}
-                        className="h-8 w-full rounded-md border border-gray-300 bg-white pl-8 pr-1.5 text-xs font-medium text-gray-700 outline-none transition focus:border-red-500 focus:ring-1 focus:ring-red-200"
-                        aria-label="Tanggal awal"
-                      />
-                    </div>
-
-                    <span className="text-[10px] font-medium text-gray-400">
-                      s/d
-                    </span>
-
-                    {/* TANGGAL AKHIR */}
-                    <div className="relative w-32">
-                      <AiOutlineCalendar
-                        className="pointer-events-none absolute left-2.5 top-1/2 z-10 -translate-y-1/2 text-gray-400"
-                        size={14}
-                      />
-
-                      <input
-                        type="date"
-                        value={filterEndDate}
-                        min={filterStartDate || undefined}
-                        onChange={handleEndDateChange}
-                        className="h-8 w-full rounded-md border border-gray-300 bg-white pl-8 pr-1.5 text-xs font-medium text-gray-700 outline-none transition focus:border-red-500 focus:ring-1 focus:ring-red-200"
-                        aria-label="Tanggal akhir"
-                      />
-                    </div>
-                  </>
-                )}
-
-                {/* URUTAN: MULAI DARI SEKARANG */}
-                <label
-                  className="flex h-8 cursor-pointer select-none items-center gap-1.5 rounded-md border border-gray-300 bg-white px-2.5 text-xs font-medium text-gray-700"
-                  title="Aktif: jadwal yang belum selesai tampil lebih dulu, lalu yang sudah selesai. Nonaktif: urut kronologis."
-                >
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={sortUpcoming}
-                    onClick={() => setSortUpcoming((prev) => !prev)}
-                    className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
-                      sortUpcoming ? "bg-yellow-600" : "bg-gray-300"
-                    }`}
-                  >
-                    <span
-                      className={`inline-block h-3 w-3 rounded-full bg-white shadow transition-transform ${
-                        sortUpcoming ? "translate-x-3.5" : "translate-x-0.5"
-                      }`}
-                    />
-                  </button>
-                  <span>Upcoming</span>
-                </label>
-
-                {/* RESET */}
-                {(searchTerm.trim() ||
-                  filterType ||
-                  filterDestinationId ||
-                  filterMonth !== getCurrentMonth() ||
-                  filterStartDate ||
-                  filterEndDate ||
-                  !sortUpcoming ||
-                  periodMode !== "month") && (
-                  <button
-                    type="button"
-                    onClick={handleResetFilter}
-                    className="flex h-8 items-center justify-center rounded-md border border-gray-300 bg-white px-2.5 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-100"
-                  >
-                    Reset
-                  </button>
-                )}
-
-                {/* ACTION */}
-                <div className="ml-1 flex shrink-0 items-center gap-1.5 border-l border-gray-200 pl-2.5">
-                  {/* HISTORY IMPORT */}
-                  <button
-                    type="button"
-                    onClick={handleImportHistoryClick}
-                    className="flex h-8 items-center justify-center gap-1 rounded-md bg-gray-500 px-2.5 text-xs font-medium text-white transition-colors hover:bg-gray-600"
-                  >
-                    <MdOutlineHistory className="h-3.5 w-3.5" />
-                    <span>History</span>
-                  </button>
-
-                  {/* TAMBAH JADWAL */}
-                  <button
-                    type="button"
-                    onClick={handleTambahClick}
-                    className="flex h-8 items-center justify-center gap-1 rounded-md bg-yellow-500 px-2.5 text-xs font-semibold text-white transition-colors hover:bg-yellow-600"
-                  >
-                    <AiOutlinePlus className="h-3.5 w-3.5" />
-                    <span>Tambah</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* TABLE */}
-          <div className="max-h-[calc(100vh-260px)] overflow-auto">
-            <table className="min-w-full bg-white">
-              <thead className="sticky top-0 z-10 border-b bg-gray-200">
-                <tr className="text-[11px] uppercase text-gray-700">
-                  <th className="whitespace-nowrap px-3 py-2.5">No</th>
-
-                  <th className="whitespace-nowrap px-3 py-2.5">
-                    Kelas / Kelompok
-                  </th>
-
-                  <th className="whitespace-nowrap px-3 py-2.5">Mentor</th>
-
-                  <th className="whitespace-nowrap px-3 py-2.5 text-center">
-                    Tanggal &amp; Jam
-                  </th>
-
-                  <th className="whitespace-nowrap px-3 py-2.5 text-center">
-                    Tipe Pertemuan
-                  </th>
-
-                  <th className="whitespace-nowrap px-3 py-2.5">Topik</th>
-
-                  <th className="whitespace-nowrap px-3 py-2.5">Catatan</th>
-
-                  <th className="whitespace-nowrap px-3 py-2.5 text-center">
-                    Aksi
-                  </th>
-                </tr>
-              </thead>
-
-              <tbody>{renderTableRows()}</tbody>
-            </table>
-          </div>
-
-          {/* PAGINATION */}
-          <div className="flex flex-col items-center justify-between gap-2 border-t px-4 py-2.5 sm:flex-row md:px-5">
-            {/* PAGINATION INFO */}
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-1.5 rounded-md border bg-gray-50 px-2 py-1 text-[11px]">
-                <span className="font-bold text-gray-500">DATA:</span>
-
-                <select
-                  value={perPage}
-                  onChange={(event) => {
-                    const newPerPage = Number(event.target.value);
-
-                    setPerPage(newPerPage);
-                    setCurrentPage(1);
-
-                    fetchJadwalData(
-                      1,
-                      searchTerm,
-                      filterType,
-                      filterDestinationId,
-                      newPerPage,
-                      activeDateRange.startDate,
-                      activeDateRange.endDate,
-                    );
-                  }}
-                  className="cursor-pointer bg-transparent font-bold text-blue-600 focus:outline-none"
-                >
-                  <option value={10}>10</option>
-                  <option value={20}>20</option>
-                  <option value={50}>50</option>
-                  <option value={100}>100</option>
-                </select>
-              </div>
-
-              <p className="text-[10px] font-semibold text-gray-500">
-                Total: <span className="text-blue-600">{totalData}</span> Jadwal
-                | Hal <span className="text-blue-600">{currentPage}</span> dari{" "}
-                {totalPage}
-              </p>
-            </div>
-
-            {/* PAGINATION BUTTON */}
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                disabled={isLoading || currentPage <= 1}
-                onClick={() => handlePageChange(currentPage - 1)}
-                className={`rounded-md px-2.5 py-1 text-[11px] font-bold transition ${
-                  isLoading || currentPage <= 1
-                    ? "cursor-not-allowed bg-gray-100 text-gray-400"
-                    : "border border-blue-500 bg-white text-blue-500 hover:bg-blue-50"
-                }`}
-              >
-                Previous
-              </button>
-
-              {getPageItems(currentPage, totalPage).map((item) =>
-                typeof item === "number" ? (
-                  <button
-                    key={item}
-                    type="button"
-                    disabled={isLoading || item === currentPage}
-                    onClick={() => handlePageChange(item)}
-                    aria-current={item === currentPage ? "page" : undefined}
-                    className={`flex h-7 min-w-7 items-center justify-center rounded-full px-2 text-[11px] font-bold transition ${
-                      item === currentPage
-                        ? "bg-blue-600 text-white"
-                        : "border border-gray-300 bg-white text-gray-600 hover:border-blue-500 hover:text-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
-                    }`}
-                  >
-                    {item}
-                  </button>
-                ) : (
-                  <span
-                    key={item}
-                    className="px-0.5 text-[11px] font-bold text-gray-400"
-                  >
-                    ...
-                  </span>
-                ),
-              )}
-
-              <button
-                type="button"
-                disabled={isLoading || currentPage >= totalPage}
-                onClick={() => handlePageChange(currentPage + 1)}
-                className={`rounded-md px-2.5 py-1 text-[11px] font-bold transition ${
-                  isLoading || currentPage >= totalPage
-                    ? "cursor-not-allowed bg-gray-100 text-gray-400"
-                    : "border border-blue-500 bg-white text-blue-500 hover:bg-blue-50"
-                }`}
-              >
-                Next
-              </button>
-            </div>
+  const columns = [
+    { key: "no", header: "No", numeric: true, muted: true, render: (_, i) => (currentPage - 1) * perPage + i + 1 },
+    {
+      key: "target",
+      header: "Kelas / Kelompok",
+      primary: true,
+      nowrap: true,
+      render: (jadwal) => {
+        const targets = Array.isArray(jadwal.classes) ? jadwal.classes : [];
+        const jumlahTarget = jadwal.count ?? targets.length;
+        if (jumlahTarget === 1) return <span className="font-semibold">{getTargetName(targets[0])}</span>;
+        return (
+          <button
+            type="button"
+            onClick={() => setSelectedGroup(jadwal)}
+            title={`Lihat daftar ${getTargetLabel(targets).toLowerCase()}`}
+            className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-accent/50 bg-accent-50 px-2.5 py-0.5 text-xs font-semibold text-ink transition hover:bg-accent/20 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent/25"
+          >
+            <LuLayers className="h-3.5 w-3.5" />
+            {jumlahTarget} {getTargetLabel(targets)}
+            <LuChevronRight className="h-3.5 w-3.5" />
+          </button>
+        );
+      },
+    },
+    { key: "mentor", header: "Mentor", className: "min-w-[11rem]", render: (jadwal) => jadwal.nama_mentor || "-" },
+    {
+      key: "waktu",
+      header: "Tanggal & Jam",
+      nowrap: true,
+      render: (jadwal) => (
+        <div className="tabular-nums">
+          <div>{formatDate(jadwal.tanggal_efektif || jadwal.tanggal)}</div>
+          <div className="text-xs text-fg-subtle">
+            {formatTime(jadwal.waktu_mulai_efektif || jadwal.waktu_mulai)} – {formatTime(jadwal.waktu_selesai_efektif || jadwal.waktu_selesai)}
           </div>
         </div>
-      </main>
+      ),
+    },
+    {
+      key: "tipe",
+      header: "Tipe",
+      render: (jadwal) => (
+        <Badge tone={jadwal.type_pertemuan === "ONLINE" ? "info" : "neutral"}>
+          {jadwal.type_pertemuan === "ONLINE" ? "ONLINE" : "OFFLINE"}
+        </Badge>
+      ),
+    },
+    { key: "topik", header: "Topik", render: (jadwal) => <div className="line-clamp-2 max-w-xs">{jadwal.topik || "-"}</div> },
+    { key: "catatan", header: "Catatan", muted: true, render: (jadwal) => <div className="line-clamp-2 max-w-xs">{jadwal.catatan || "-"}</div> },
+    {
+      key: "aksi",
+      header: "Aksi",
+      align: "right",
+      render: (jadwal) => (
+        <div className="flex justify-end gap-1.5">
+          {rowActions(jadwal).map((action) => (
+            <IconButton key={action.label} label={action.label} tone={action.tone} onClick={action.onClick}>
+              {action.icon}
+            </IconButton>
+          ))}
+        </div>
+      ),
+    },
+  ];
+
+  const destinationFilter = filterType && (
+    <FilterSelect
+      label={filterType === "ONLINE" ? "Kelas" : "Kelompok"}
+      value={filterDestinationId}
+      onChange={handleFilterDestinationChange}
+      searchable
+      className="w-full sm:w-auto sm:max-w-[16rem]"
+    >
+      <option value="">Semua</option>
+      {filterType === "ONLINE"
+        ? kelasOptions.map((kelas) => (
+            <option key={kelas.id_paketkelas} value={kelas.id_paketkelas}>
+              {kelas.nama_kelas}
+            </option>
+          ))
+        : kelompokOptions.map((kelompok) => (
+            <option key={kelompok.id_kelompok} value={kelompok.id_kelompok}>
+              {`${kelompok.nama_kelompok}${kelompok.nama_batch ? ` (${kelompok.nama_batch})` : ""}`}
+            </option>
+          ))}
+      {boosterOptions.map((booster) => (
+        <option key={`b-${booster.id_booster}`} value={`b:${booster.id_booster}`}>
+          {`Booster · ${booster.nama_booster}${booster.nama_batch ? ` (${booster.nama_batch})` : ""}`}
+        </option>
+      ))}
+    </FilterSelect>
+  );
+
+  return (
+    <AdminPage>
+      <Header />
+      <PageHero
+        loading={isLoading}
+        crumb="Jadwal & Kehadiran"
+        title="Jadwal"
+        meta={`${Number(totalData).toLocaleString("id-ID")} jadwal · ${
+          periodMode === "month"
+            ? getPeriodLabel()
+            : filterStartDate || filterEndDate
+            ? `${formatDate(filterStartDate)} s/d ${formatDate(filterEndDate)}`
+            : "Semua periode"
+        }`}
+        actions={
+          <>
+            <Button variant="secondary" icon={<MdOutlineHistory />} onClick={handleImportHistoryClick}>
+              History import
+            </Button>
+            <Button icon={<AiOutlinePlus />} onClick={handleTambahClick}>
+              Tambah Jadwal
+            </Button>
+          </>
+        }
+      />
+      <PageSheet>
+        <Card fill>
+          <Toolbar
+            actions={
+              hasFilter && (
+                <Button variant="ghost" onClick={handleResetFilter}>
+                  Reset filter
+                </Button>
+              )
+            }
+          >
+            <SearchInput
+              value={searchTerm}
+              onChange={handleSearchChange}
+              onClear={() => setSearchTerm("")}
+              placeholder="Cari kelas, kelompok, mentor, topik…"
+              aria-label="Cari jadwal"
+              className="w-full sm:w-72"
+            />
+            <SegmentedControl
+              label="Tipe"
+              value={filterType}
+              onChange={(value) => handleFilterTypeChange({ target: { value } })}
+              options={[
+                { value: "", label: "Semua" },
+                { value: "ONLINE", label: "Online" },
+                { value: "OFFLINE", label: "Offline" },
+              ]}
+            />
+            {destinationFilter}
+            <SegmentedControl
+              label="Periode"
+              value={periodMode}
+              onChange={(value) => handlePeriodModeChange({ target: { value } })}
+              options={[
+                { value: "month", label: "Bulan" },
+                { value: "range", label: "Rentang" },
+              ]}
+            />
+            {periodMode === "month" ? (
+              <Input type="month" value={filterMonth} onChange={handleMonthChange} aria-label="Bulan" className="w-full sm:w-44" />
+            ) : (
+              <div className="flex w-full items-center gap-2 sm:w-auto">
+                <Input type="date" value={filterStartDate} onChange={handleStartDateChange} aria-label="Tanggal awal" className="min-w-0 flex-1 sm:w-[9.5rem] sm:flex-none" />
+                <span className="text-xs text-fg-subtle">s/d</span>
+                <Input
+                  type="date"
+                  value={filterEndDate}
+                  min={filterStartDate || undefined}
+                  onChange={handleEndDateChange}
+                  aria-label="Tanggal akhir"
+                  className="min-w-0 flex-1 sm:w-[9.5rem] sm:flex-none"
+                />
+              </div>
+            )}
+            <span title="Aktif: jadwal yang belum selesai tampil lebih dulu, lalu yang sudah selesai. Nonaktif: urut kronologis.">
+              <Switch checked={sortUpcoming} onChange={setSortUpcoming} label="Upcoming" />
+            </span>
+          </Toolbar>
+
+          <DataTable
+            columns={columns}
+            rows={jadwalData}
+            rowKey={(jadwal) =>
+              `${jadwal.id_mentor}-${jadwal.type_pertemuan}-${jadwal.tanggal_efektif || jadwal.tanggal}-${jadwal.waktu_mulai_efektif || jadwal.waktu_mulai}-${jadwal.waktu_selesai_efektif || jadwal.waktu_selesai}`
+            }
+            rowClassName={(jadwal) => (jadwal.is_selesai ? "opacity-60" : undefined)}
+            loading={isLoading}
+            error={error}
+            empty={
+              hasFilter
+                ? { title: "Tidak ada jadwal yang sesuai", description: "Coba ubah kata kunci, periode, atau reset filter." }
+                : { title: "Belum ada jadwal bulan ini", description: "Tambah jadwal baru atau pilih periode lain." }
+            }
+            minWidth={1100}
+            pagination={{
+              page: currentPage,
+              totalPages: totalPage,
+              total: totalData,
+              limit: perPage,
+              onPageChange: handlePageChange,
+              onLimitChange: (newPerPage) => {
+                setPerPage(newPerPage);
+                setCurrentPage(1);
+                fetchJadwalData(1, searchTerm, filterType, filterDestinationId, newPerPage, activeDateRange.startDate, activeDateRange.endDate);
+              },
+              limits: [10, 20, 50, 100],
+              unit: "jadwal",
+            }}
+          />
+        </Card>
+      </PageSheet>
 
       {/* MODAL - DAFTAR KELAS / KELOMPOK DALAM GROUP */}
       {selectedGroup && (
@@ -1433,7 +991,7 @@ const DaftarJadwal = () => {
           limit={perPage}
         />
       )}
-    </div>
+    </AdminPage>
   );
 };
 

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { AiOutlinePlus } from "react-icons/ai";
-import { BsTrash3 } from "react-icons/bs";
-import { toast } from "react-toastify";
+import { FiPlus, FiTrash2 } from "react-icons/fi";
+import { Button, IconButton, Select, Alert, Table, Th, Td, Tr, TableSkeleton, EmptyState } from "../../../components/ui";
+import { toast } from "../../../components/ui/Notify";
 import Api from "../../../utils/Api.jsx";
 import { ConfirmToast } from "../modal/ConfirmToast.jsx";
 import { getErrorMessage, formatDate } from "./boosterShared";
@@ -120,11 +120,12 @@ const RelasiTab = ({ idBooster, jenis }) => {
   return (
     <div>
       <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center">
-        <select
+        <Select
           value={selectedId}
           onChange={(event) => setSelectedId(event.target.value)}
           aria-label={`Pilih ${cfg.label.toLowerCase()}`}
-          className="w-full rounded-lg border bg-white px-3 py-2 text-sm sm:w-96"
+          placeholder={`Pilih ${cfg.label.toLowerCase()}...`}
+          className="sm:!w-96"
         >
           <option value="">Pilih {cfg.label.toLowerCase()}...</option>
           {availableOptions.map((item) => (
@@ -132,69 +133,48 @@ const RelasiTab = ({ idBooster, jenis }) => {
               {cfg.optionLabel(item)}
             </option>
           ))}
-        </select>
-        <button
-          type="button"
-          onClick={handleAdd}
-          disabled={!selectedId || isSaving}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-60"
-        >
-          <AiOutlinePlus size={16} />
-          {isSaving ? "Menyimpan..." : `Tambah ${cfg.label}`}
-        </button>
+        </Select>
+        <Button icon={<FiPlus />} onClick={handleAdd} loading={isSaving} disabled={!selectedId}>
+          {isSaving ? "Menyimpan…" : `Tambah ${cfg.label}`}
+        </Button>
       </div>
-      {cfg.note && <p className="mb-3 text-xs text-amber-700">{cfg.note}</p>}
+      {cfg.note && <Alert tone="warning" title={cfg.note} className="mb-3" />}
 
-      {isLoading ? (
-        <p className="py-8 text-center text-sm italic text-gray-500">Memuat...</p>
-      ) : (
-        <div className="max-h-[55vh] overflow-x-auto">
-          <table className="min-w-full bg-white text-sm">
-            <thead className="sticky top-0 border-b bg-gray-200">
-              <tr className="text-left text-xs uppercase text-gray-700">
-                <th className="px-3 py-2 text-center">No</th>
-                {cfg.columns.map(([title]) => (
-                  <th key={title} className="px-3 py-2">
-                    {title}
-                  </th>
-                ))}
-                <th className="px-3 py-2 text-center">Aksi</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.length > 0 ? (
-                rows.map((row, index) => (
-                  <tr key={row[cfg.rowId]} className="bg-gray-100 hover:bg-gray-200">
-                    <td className="border px-3 py-2 text-center">{index + 1}</td>
-                    {cfg.columns.map(([title, render]) => (
-                      <td key={title} className="border px-3 py-2">
-                        {render(row)}
-                      </td>
-                    ))}
-                    <td className="border px-3 py-2 text-center">
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(row)}
-                        className="text-red-600 hover:text-red-800"
-                        title={`Keluarkan ${cfg.label.toLowerCase()}`}
-                        aria-label={`Keluarkan ${cfg.label.toLowerCase()}`}
-                      >
-                        <BsTrash3 size={16} />
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              ) : (
+      <div className="overflow-hidden rounded-xl border border-line">
+        {isLoading ? (
+          <TableSkeleton rows={4} columns={[{ key: "no", header: "No" }, ...cfg.columns.map(([title]) => ({ key: title, header: title })), { key: "aksi", header: "Aksi" }]} />
+        ) : (
+          <>
+            <Table maxHeight="55vh">
+              <thead>
                 <tr>
-                  <td colSpan={cfg.columns.length + 2} className="px-3 py-8 text-center text-gray-500">
-                    Belum ada {cfg.label.toLowerCase()} pada booster ini.
-                  </td>
+                  <Th align="center" className="w-12">No</Th>
+                  {cfg.columns.map(([title]) => (
+                    <Th key={title}>{title}</Th>
+                  ))}
+                  <Th align="right">Aksi</Th>
                 </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      )}
+              </thead>
+              <tbody>
+                {rows.map((row, index) => (
+                  <Tr key={row[cfg.rowId]}>
+                    <Td muted className="text-center tabular-nums">{index + 1}</Td>
+                    {cfg.columns.map(([title, render]) => (
+                      <Td key={title}>{render(row)}</Td>
+                    ))}
+                    <Td className="text-right">
+                      <IconButton label={`Keluarkan ${cfg.label.toLowerCase()}`} tone="danger" onClick={() => handleDelete(row)}>
+                        <FiTrash2 />
+                      </IconButton>
+                    </Td>
+                  </Tr>
+                ))}
+              </tbody>
+            </Table>
+            {rows.length === 0 && <EmptyState title={`Belum ada ${cfg.label.toLowerCase()}`} description={`Belum ada ${cfg.label.toLowerCase()} pada booster ini.`} />}
+          </>
+        )}
+      </div>
     </div>
   );
 };

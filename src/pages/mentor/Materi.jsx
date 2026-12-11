@@ -11,7 +11,7 @@ import {
 } from "react-router-dom";
 import MateriListContent from "./MateriListContent";
 import Api, { CDN_ASSET_URL } from "../../utils/Api"; // menggunakan instance axios
-import { toast } from "react-toastify";
+import { toast } from "../../components/ui/Notify";
 
 // Komponen untuk daftar folder modul
 const MateriList = ({

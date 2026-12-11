@@ -9,7 +9,7 @@ import {
   useParams,
   useLocation,
 } from "react-router-dom";
-import { toast } from "react-toastify";
+import { toast } from "../../components/ui/Notify";
 import VideoListContent from "./VideoListContent";
 import Api, { CDN_ASSET_URL } from "../../utils/Api";
 

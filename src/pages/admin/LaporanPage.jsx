@@ -1,13 +1,30 @@
 import React, { useState, useEffect, useCallback } from "react";
 import {
-  AiOutlineBarChart,
-  AiOutlineFilePdf,
-  AiOutlineFileExcel,
-  AiOutlineSearch,
-  AiOutlineFilter,
-  AiOutlineReload,
-} from "react-icons/ai";
-import { BsTrophy, BsFolder2Open } from "react-icons/bs";
+  FiAward,
+  FiBarChart2,
+  FiDownload,
+  FiFileText,
+  FiFilter,
+  FiFolder,
+  FiMoreHorizontal,
+  FiRotateCcw,
+  FiTrash2,
+} from "react-icons/fi";
+import {
+  AdminPage,
+  PageHero,
+  PageSheet,
+  Card,
+  Toolbar,
+  DataTable,
+  SearchInput,
+  Button,
+  IconButton,
+  Badge,
+  DropdownMenu,
+  toast,
+  confirm,
+} from "../../components/ui";
 import Header from "../../components/admin/Header.jsx";
 import Api, { CDN_ASSET_URL } from "../../utils/Api.jsx";
 import StatistikTryoutModal from "./modal/laporan/StatistikTryoutModal.jsx";
@@ -106,7 +123,7 @@ export default function LaporanPage() {
     setFilters((prev) => ({
       ...prev,
       tanggalMulai: today.tanggal_mulai,
-      tanggalAkhir: today.tanggal_akhir,
+      tanggalAkhir: "",
     }));
 
     setLastAppliedParams(today);
@@ -147,7 +164,8 @@ export default function LaporanPage() {
       nilai_max: newFilters.nilaiMax || undefined,
       attempt_ke: newFilters.attemptKe || undefined,
       tanggal_mulai: newFilters.tanggalMulai || undefined,
-      tanggal_akhir: newFilters.tanggalAkhir || undefined,
+      // backend membandingkan timestamp: tanpa jam, hari terakhir ikut terbuang
+      tanggal_akhir: newFilters.tanggalAkhir ? `${newFilters.tanggalAkhir} 23:59:59` : undefined,
       id_tryout:
         newFilters.selectedTryouts.length > 0
           ? newFilters.selectedTryouts.join(",")
@@ -170,6 +188,7 @@ export default function LaporanPage() {
       nilaiMax: "",
       attemptKe: "",
       tanggalMulai: today.tanggal_mulai,
+      tanggalAkhir: "",
       selectedTryouts: [],
     });
 
@@ -240,7 +259,7 @@ export default function LaporanPage() {
 
   // Ringkasan singkat untuk summary di PDF
   const buildSummaryStats = () => {
-    const total = data.length;
+    const total = filteredData.length;
     if (total === 0) {
       return {
         total: 0,
@@ -251,14 +270,18 @@ export default function LaporanPage() {
         ongoing: 0,
       };
     }
-    const nilaiList = data.map((d) => Number(d.nilai) || 0);
+    // Hanya pengerjaan yang sudah dinilai (ongoing = nilai kosong, jangan dihitung 0)
+    const nilaiList = filteredData
+      .filter((d) => d.nilai != null && d.nilai !== "")
+      .map((d) => Number(d.nilai) || 0);
+    const ada = nilaiList.length > 0;
     return {
       total,
-      rataRata: (nilaiList.reduce((a, b) => a + b, 0) / total).toFixed(2),
-      tertinggi: Math.max(...nilaiList),
-      terendah: Math.min(...nilaiList),
-      submitted: data.filter((d) => d.status_pengerjaan === "submitted").length,
-      ongoing: data.filter((d) => d.status_pengerjaan === "ongoing").length,
+      rataRata: ada ? (nilaiList.reduce((a, b) => a + b, 0) / nilaiList.length).toFixed(2) : "-",
+      tertinggi: ada ? Math.max(...nilaiList) : "-",
+      terendah: ada ? Math.min(...nilaiList) : "-",
+      submitted: filteredData.filter((d) => d.status_pengerjaan === "submitted").length,
+      ongoing: filteredData.filter((d) => d.status_pengerjaan === "ongoing").length,
     };
   };
 
@@ -286,7 +309,7 @@ export default function LaporanPage() {
     wsSummary["!cols"] = [{ wch: 22 }, { wch: 20 }];
 
     // ===== SHEET 2: DATA =====
-    const excelData = data.map((d) => ({
+    const excelData = filteredData.map((d) => ({
       Nama: d.nama_user,
       Email: d.email,
       no_hp: d.no_hp,
@@ -353,7 +376,7 @@ export default function LaporanPage() {
     ].join("   |   ");
     doc.text(summaryText, 14, 27);
 
-    const tableData = data.map((d, i) => [
+    const tableData = filteredData.map((d, i) => [
       i + 1,
       d.nama_user,
       d.email,
@@ -407,7 +430,13 @@ export default function LaporanPage() {
   };
 
   const deleteHasil = async (id) => {
-    if (!window.confirm("Yakin ingin menghapus hasil tryout ini?")) return;
+    const ok = await confirm({
+      title: "Hapus hasil tryout?",
+      message: "Hasil tryout peserta ini akan dihapus dan tidak bisa dikembalikan.",
+      confirmLabel: "Hapus",
+      tone: "danger",
+    });
+    if (!ok) return;
 
     try {
       await Api.delete(`/hasil-tryout/${id}`);
@@ -415,220 +444,162 @@ export default function LaporanPage() {
       // Refresh data setelah hapus
       fetchData(lastAppliedParams);
 
-      alert("Data berhasil dihapus!");
+      toast.success("Data berhasil dihapus.");
     } catch (error) {
       console.error(error);
-      alert("Gagal menghapus data!");
+      toast.error("Gagal menghapus data.");
     }
   };
 
-  // UI
+  const STATUS_TONE = { submitted: "success", ongoing: "accent" };
+  const activeFilterCount = [
+    filters.statusPengerjaan,
+    filters.nilaiMin || filters.nilaiMax,
+    filters.attemptKe,
+    filters.tanggalAkhir,
+    filters.selectedTryouts.length,
+  ].filter(Boolean).length;
+
+  const columns = [
+    { key: "no", header: "No", numeric: true, muted: true, render: (_, i) => i + 1 },
+    {
+      key: "nama_user",
+      header: "Peserta",
+      primary: true,
+      render: (d) => (
+        <span className="block min-w-0">
+          <span className="block truncate font-semibold capitalize text-fg">{d.nama_user}</span>
+          <span className="block truncate text-xs font-normal capitalize text-fg-subtle">{d.judul_tryout}</span>
+        </span>
+      ),
+    },
+    { key: "attempt_ke", header: "Attempt", numeric: true, render: (d) => `#${d.attempt_ke}` },
+    {
+      key: "jawaban",
+      header: "Benar · Salah · Kosong",
+      render: (d) => (
+        <span className="whitespace-nowrap tabular-nums">
+          <span className="font-semibold text-success">{d.benar}</span>
+          <span className="text-fg-subtle"> · </span>
+          <span className="font-semibold text-danger">{d.salah}</span>
+          <span className="text-fg-subtle"> · {d.kosong}</span>
+        </span>
+      ),
+    },
+    {
+      key: "nilai",
+      header: "Nilai",
+      numeric: true,
+      render: (d) => <span className="text-base font-extrabold text-fg">{d.nilai == null || d.nilai === "" ? "-" : Number(d.nilai).toLocaleString("id-ID", { maximumFractionDigits: 2 })}</span>,
+    },
+    {
+      key: "waktu",
+      header: "Waktu",
+      muted: true,
+      render: (d) => (
+        <span className="block whitespace-nowrap text-xs leading-5">
+          <span className="block"><span className="text-fg-subtle">Mulai </span><span className="text-fg">{formatTanggal(d.start_time)}</span></span>
+          <span className="block"><span className="text-fg-subtle">Selesai </span><span className="text-fg">{formatTanggal(d.end_time)}</span></span>
+        </span>
+      ),
+    },
+    {
+      key: "status",
+      header: "Status",
+      render: (d) => (
+        <Badge tone={STATUS_TONE[d.status_pengerjaan] || "neutral"} className="capitalize">
+          {d.status_pengerjaan}
+        </Badge>
+      ),
+    },
+    {
+      key: "aksi",
+      header: "Aksi",
+      align: "right",
+      render: (d) => (
+        <IconButton label="Hapus hasil" tone="danger" onClick={() => deleteHasil(d.id_hasiltryout)}>
+          <FiTrash2 />
+        </IconButton>
+      ),
+    },
+  ];
+
   return (
-    <div className="bg-brand min-h-screen relative px-4">
+    <AdminPage>
       <Header />
-
-      {/* CARD */}
-      <div className="bg-white shadow-md rounded-[30px] mx-4 mt-8 pb-4 relative">
-        {/* TITLE */}
-        <div className="py-4 px-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
-          <h1 className="text-xl font-bold">Laporan Hasil Tryout</h1>
-
-          <div className="flex gap-2">
-            <div className="flex flex-wrap gap-2 mt-4">
-              <button
-                onClick={() => setIsStatModalOpen(true)}
-                className="flex items-center gap-2 bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm hover:shadow"
-              >
-                <AiOutlineBarChart size={18} /> Statistik
-              </button>
-
-              <button
-                onClick={() => {
-                  if (!data.length)
-                    return alert("Tidak ada data untuk direkap!");
-                  setSelectedUser(data[0].id_user || null);
-                  setIsRekapModalOpen(true);
-                }}
-                className="flex items-center gap-2 bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm hover:shadow"
-              >
-                <BsFolder2Open size={18} /> Rekapan
-              </button>
-
-              <button
-                onClick={() => setIsLeaderboardOpen(true)}
-                className="flex items-center gap-2 bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm hover:shadow"
-              >
-                <BsTrophy size={18} /> Leaderboard
-              </button>
-
-              <button
-                onClick={exportExcel}
-                className="flex items-center gap-2 bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm hover:shadow"
-              >
-                <AiOutlineFileExcel size={18} /> Excel
-              </button>
-
-              <button
-                onClick={exportPDF}
-                className="flex items-center gap-2 bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm hover:shadow"
-              >
-                <AiOutlineFilePdf size={18} /> PDF
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* SEARCH & FILTER */}
-        <div className="px-8 pb-4 flex flex-col md:flex-row gap-3 md:items-center md:justify-between">
-          {/* Search Box */}
-          <div className="flex gap-2 w-full md:w-2/3">
-            <div className="relative w-full">
-              <AiOutlineSearch
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-                size={18}
-              />
-              <input
-                value={search}
-                onChange={handleSearchChange}
-                placeholder="Cari user / judul tryout..."
-                className="border border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-300 outline-none pl-10 pr-3 py-2 rounded-lg text-sm w-full transition"
-              />
-            </div>
-          </div>
-
-          <p className="text-xs text-gray-500 mt-1">
-            Data ditampilkan default untuk <b>hari ini</b>. Gunakan filter untuk
-            melihat tanggal lain.
-          </p>
-
-          {/* Buttons */}
-          <div className="flex gap-2">
-            <button
-              onClick={() => setIsModalOpen(true)}
-              className="flex items-center gap-2 bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm hover:shadow"
-            >
-              <AiOutlineFilter size={18} /> Filter
-            </button>
-
-            <button
-              onClick={resetFilter}
-              className="flex items-center gap-2 bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm hover:shadow"
-            >
-              <AiOutlineReload size={18} /> Reset
-            </button>
-          </div>
-        </div>
-
-        {/* TABLE */}
-        {isLoading ? (
-          <div className="flex flex-col items-center py-8 space-y-2">
-            <div className="w-8 h-8 border-4 border-blue-500 border-dashed rounded-full animate-spin"></div>
-            <p className="text-gray-600">Memuat data...</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto max-h-[59vh] px-4">
-            <table className="min-w-full bg-white">
-              <thead className="border border-gray-200 font-bold bg-white sticky top-0 z-10">
-                <tr>
-                  <th className="px-4 py-2 text-sm">No</th>
-                  <th className="px-4 py-2 text-sm">Judul Tryout</th>
-                  <th className="px-4 py-2 text-sm">Nama Peserta</th>
-                  <th className="px-4 py-2 text-sm">Attempt Ke</th>
-                  <th className="px-4 py-2 text-sm">Benar</th>
-                  <th className="px-4 py-2 text-sm">Salah</th>
-                  <th className="px-4 py-2 text-sm">Kosong</th>
-                  <th className="px-4 py-2 text-sm">Nilai</th>
-                  {/* <th className="px-4 py-2 text-sm">Jawaban</th> */}
-                  <th className="px-4 py-2 text-sm">Mulai</th>
-                  <th className="px-4 py-2 text-sm">Selesai</th>
-                  {/* <th className="px-4 py-2 text-sm">Submit</th> */}
-                  <th className="px-4 py-2 text-sm">Status</th>
-                  <th className="px-4 py-2 text-sm text-center">Aksi</th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {filteredData.map((d, i) => (
-                  <tr key={i} className="bg-gray-100 hover:bg-gray-200">
-                    <td className="px-2 py-2 text-xs text-center border">
-                      {i + 1}
-                    </td>
-                    <td className="px-4 py-2 text-sm border capitalize">
-                      {d.judul_tryout}
-                    </td>
-                    <td className="px-4 py-2 text-sm border capitalize">
-                      {d.nama_user}
-                    </td>
-                    <td className="px-4 py-2 text-sm border text-center">
-                      {d.attempt_ke}
-                    </td>
-                    <td className="px-4 py-2 text-sm border text-center text-green-700">
-                      {d.benar}
-                    </td>
-                    <td className="px-4 py-2 text-sm border text-center text-red-700">
-                      {d.salah}
-                    </td>
-                    <td className="px-4 py-2 text-sm border text-center">
-                      {d.kosong}
-                    </td>
-                    <td className="px-4 py-2 text-sm border text-center">
-                      {d.nilai}
-                    </td>
-                    {/* <td className="px-4 py-2 text-sm border text-center">
-                      {ringkasJawaban(d.jawaban_user)}
-                    </td> */}
-                    <td className="px-4 py-2 text-sm border text-center">
-                      {formatTanggal(d.start_time)}
-                    </td>
-                    <td className="px-4 py-2 text-sm border text-center">
-                      {formatTanggal(d.end_time)}
-                    </td>
-                    {/* <td className="px-4 py-2 text-sm border text-center">
-                      {formatTanggal(d.tanggal_pengerjaan)}
-                    </td> */}
-                    <td className="px-4 py-2 text-sm border text-center">
-                      <span
-                        className={`
-      px-3 py-1 rounded-full text-xs font-semibold capitalize
-      ${
-        d.status_pengerjaan === "submitted"
-          ? "bg-green-100 text-green-700"
-          : d.status_pengerjaan === "ongoing"
-          ? "bg-yellow-100 text-yellow-700"
-          : "bg-gray-100 text-gray-700"
-      }
-    `}
-                      >
-                        {d.status_pengerjaan}
-                      </span>
-                    </td>
-                    <td className="px-4 py-2 text-sm border text-center">
-                      <button
-                        onClick={() => deleteHasil(d.id_hasiltryout)}
-                        className="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded text-xs"
-                      >
-                        Hapus
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-
-                {filteredData.length === 0 && (
-                  <tr>
-                    <td colSpan={13} className="text-center py-6 text-gray-500">
-                      Tidak ada data
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        <p className="pl-4 pt-2 text-xs font-semibold text-blue-600">
-          <sup>*</sup>Jumlah data: {data.length}
-        </p>
-      </div>
+      <PageHero
+        crumb="Keuangan & Laporan"
+        title="Laporan Hasil Tryout"
+        loading={isLoading}
+        meta={`${data.length} hasil · ${filters.tanggalAkhir ? `${filters.tanggalMulai} s/d ${filters.tanggalAkhir}` : filters.tanggalMulai || "semua tanggal"}`}
+        actions={
+          <>
+            <Button icon={<FiBarChart2 />} onClick={() => setIsStatModalOpen(true)}>
+              Statistik
+            </Button>
+            <DropdownMenu
+              trigger={<Button variant="secondary" icon={<FiMoreHorizontal />}>Lainnya</Button>}
+              items={[
+                { label: "Leaderboard", icon: <FiAward />, onClick: () => setIsLeaderboardOpen(true) },
+                {
+                  label: "Rekapan peserta",
+                  icon: <FiFolder />,
+                  onClick: () => {
+                    if (!data.length) return toast.warning("Tidak ada data untuk direkap.");
+                    setSelectedUser(data[0].id_user || null);
+                    setIsRekapModalOpen(true);
+                  },
+                },
+                { label: "Export Excel", icon: <FiFileText />, onClick: exportExcel },
+                { label: "Export PDF", icon: <FiDownload />, onClick: exportPDF },
+              ]}
+            />
+          </>
+        }
+      />
+      <PageSheet>
+        <Card fill>
+          <Toolbar
+            actions={
+              <>
+                {activeFilterCount > 0 || search ? (
+                  <Button variant="ghost" icon={<FiRotateCcw />} onClick={resetFilter}>
+                    Reset
+                  </Button>
+                ) : null}
+                <Button variant="secondary" icon={<FiFilter />} onClick={() => setIsModalOpen(true)}>
+                  Filter
+                  {activeFilterCount > 0 && (
+                    <span className="ml-1 rounded-full bg-accent px-1.5 text-[11px] font-bold text-ink">{activeFilterCount}</span>
+                  )}
+                </Button>
+              </>
+            }
+          >
+            <SearchInput
+              value={search}
+              onChange={handleSearchChange}
+              onClear={() => setSearch("")}
+              placeholder="Cari peserta atau judul tryout…"
+              className="w-full sm:w-80"
+            />
+            {!filters.tanggalAkhir && filters.tanggalMulai === getTodayDate().tanggal_mulai && (
+              <span className="text-xs text-fg-subtle">Default: hasil hari ini. Pakai Filter untuk tanggal lain.</span>
+            )}
+          </Toolbar>
+          <DataTable
+            columns={columns}
+            rows={filteredData}
+            rowKey={(d, i) => d.id_hasiltryout ?? i}
+            loading={isLoading}
+            minWidth={960}
+            empty={{
+              title: "Tidak ada hasil tryout",
+              description: "Belum ada pengerjaan pada rentang ini. Coba ubah filter atau kata kunci.",
+            }}
+          />
+        </Card>
+      </PageSheet>
 
       {/* MODAL */}
       <FilterLaporanModal
@@ -636,7 +607,6 @@ export default function LaporanPage() {
         setOpen={setIsModalOpen}
         listTryout={listTryout}
         filters={filters}
-        setFilters={setFilters}
         onApply={applyFilters}
         onReset={resetFilter}
       />
@@ -645,6 +615,7 @@ export default function LaporanPage() {
         open={isStatModalOpen}
         setOpen={setIsStatModalOpen}
         statistik={statistik}
+        idTryout={filters.selectedTryouts[0]}
       />
 
       <LeaderboardTryoutModal
@@ -657,7 +628,8 @@ export default function LaporanPage() {
         open={isRekapModalOpen}
         setOpen={setIsRekapModalOpen}
         idUser={selectedUser}
+        rows={data}
       />
-    </div>
+    </AdminPage>
   );
 }

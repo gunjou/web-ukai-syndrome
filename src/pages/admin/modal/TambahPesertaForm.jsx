@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import Select from "react-select";
 import Api from "../../../utils/Api";
+import { FiKey, FiX } from "react-icons/fi";
+import { Field, Input, FormHeader, FormSection, AutoValue, FormFooter, Alert, Button, IconButton, reactSelectStyles } from "../../../components/ui";
 
 const TambahPesertaForm = ({ setShowModal, fetchUsers }) => {
   const [formData, setFormData] = useState({
@@ -107,129 +109,74 @@ const TambahPesertaForm = ({ setShowModal, fetchUsers }) => {
   };
 
   return (
-    <>
-      <div className="relative">
-        {/* Notifikasi Sukses */}
-        {successMessage && (
-          <div className="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-full mt-10 bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded shadow-lg z-50 w-full max-w-md text-center whitespace-pre-line">
-            {successMessage}
-          </div>
-        )}
+    <form onSubmit={handleSubmit}>
+      <FormHeader
+        eyebrow="Peserta baru"
+        title={formData.nama || "Tambah Peserta"}
+        description="Akun langsung aktif setelah disimpan."
+        name={formData.nama}
+      />
 
-        {/* Notifikasi Error */}
-        {errorMessage && (
-          <div className="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-full mt-10 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded shadow-lg z-50 w-full max-w-md">
-            <strong className="font-bold">{errorMessage.message}</strong>
+      {successMessage && (
+        <Alert tone="success" title="Peserta berhasil ditambahkan" className="mb-5">
+          {successMessage.split("\n").slice(1).join(" · ")}
+        </Alert>
+      )}
+      {errorMessage && (
+        <div className="relative mb-5">
+          <Alert tone="danger" title={errorMessage.message} className="pr-10">
             {errorMessage.data && (
-              <div className="mt-1 text-sm">
-                <div>Nama: {errorMessage.data.nama}</div>
-                <div>Email: {errorMessage.data.email}</div>
-              </div>
+              <>
+                {errorMessage.data.nama} · {errorMessage.data.email}
+              </>
             )}
-            <button
-              onClick={() => setErrorMessage(null)}
-              className="absolute top-1 right-2 text-red-700 font-bold"
-            >
-              ×
-            </button>
-          </div>
-        )}
+          </Alert>
+          <IconButton label="Tutup pesan" onClick={() => setErrorMessage(null)} className="absolute right-2 top-2">
+            <FiX />
+          </IconButton>
+        </div>
+      )}
 
-        <h2 className="text-lg font-bold mb-4 text-center">
-          Tambah Peserta Baru
-        </h2>
-        <form className="space-y-4" onSubmit={handleSubmit}>
-          {/* Nama */}
-          <div>
-            <label className="block text-sm font-medium mb-1">Nama</label>
-            <input
-              type="text"
-              name="nama"
-              placeholder="Nama Peserta"
-              value={formData.nama}
-              onChange={handleChange}
-              className="w-full border rounded-md px-3 py-2"
-              required
-            />
-          </div>
+      <div className="space-y-6">
+        <FormSection step="01" title="Identitas">
+          <Field label="Nama lengkap" required className="sm:col-span-2">
+            <Input name="nama" placeholder="Nama peserta" value={formData.nama} onChange={handleChange} required />
+          </Field>
+          <Field label="Email" required>
+            <Input type="email" name="email" placeholder="nama@email.com" value={formData.email} onChange={handleChange} required />
+          </Field>
+          <Field label="No HP" hint="Opsional">
+            <Input name="no_hp" placeholder="08xxxx" value={formData.no_hp} onChange={handleChange} />
+          </Field>
+        </FormSection>
 
-          {/* Email */}
-          <div>
-            <label className="block text-sm font-medium mb-1">Email</label>
-            <input
-              type="email"
-              name="email"
-              placeholder="Email Peserta"
-              value={formData.email}
-              onChange={handleChange}
-              className="w-full border rounded-md px-3 py-2"
-              required
-            />
-          </div>
-
-          {/* Password (default & disabled) */}
-          <div>
-            <label className="block text-sm font-medium mb-1">Password</label>
-            <input
-              type="password"
-              name="password"
-              value={formData.password}
-              disabled
-              className="w-full border rounded-md px-3 py-2 bg-gray-100"
-            />
-            <p className="text-xs text-gray-500">Default: 123456</p>
-          </div>
-
-          {/* No HP */}
-          <div>
-            <label className="block text-sm font-medium mb-1">No HP</label>
-            <input
-              type="text"
-              name="no_hp"
-              placeholder="08xxxx"
-              value={formData.no_hp}
-              onChange={handleChange}
-              className="w-full border rounded-md px-3 py-2"
-            />
-          </div>
-
-          {/* Kelas (dropdown searchable) */}
-          <div>
-            <label className="block text-sm font-medium mb-1">Kelas</label>
+        <FormSection step="02" title="Penempatan">
+          <Field label="Kelas" className="sm:col-span-2">
             <Select
               options={kelasOptions}
               onChange={handleSelectKelas}
-              placeholder="Pilih kelas..."
+              placeholder="Cari kelas…"
               isSearchable
+              styles={reactSelectStyles}
+              menuPortalTarget={document.body}
             />
+          </Field>
+          <AutoValue label="Batch" value={formData.nama_batch} />
+          <div className="flex items-center gap-3 rounded-xl border border-dashed border-line px-3.5 py-2.5">
+            <FiKey className="shrink-0 text-accent-dark" />
+            <p className="text-[13px] leading-snug text-fg-muted">
+              Password awal <span className="font-mono font-bold text-fg">{formData.password}</span>
+            </p>
           </div>
-
-          {/* Batch (autofill, disabled) */}
-          <div>
-            <label className="block text-sm font-medium mb-1">Batch</label>
-            <input
-              type="text"
-              value={formData.nama_batch || ""}
-              disabled
-              className="w-full border rounded-md px-3 py-2 bg-gray-100"
-            />
-          </div>
-
-          {/* Tombol submit */}
-          <div className="text-right">
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className={`px-4 py-2 rounded-md text-white ${
-                isSubmitting ? "bg-gray-400" : "bg-blue-600 hover:bg-blue-700"
-              }`}
-            >
-              {isSubmitting ? "Menyimpan..." : "Simpan"}
-            </button>
-          </div>
-        </form>
+        </FormSection>
       </div>
-    </>
+
+      <FormFooter note={<><span className="text-danger">*</span> wajib diisi</>}>
+        <Button type="submit" loading={isSubmitting}>
+          {isSubmitting ? "Menyimpan…" : "Simpan peserta"}
+        </Button>
+      </FormFooter>
+    </form>
   );
 };
 

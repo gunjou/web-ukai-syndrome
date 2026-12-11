@@ -1,6 +1,7 @@
 import { useState } from "react";
 import Api from "../../../utils/Api";
-import { toast } from "react-toastify";
+import { toast } from "../../../components/ui/Notify";
+import { Field, Input, Select, Button, controlClass } from "../../../components/ui";
 import { VideoSourceInput } from "../components/VideoR2Panel.jsx";
 
 const TambahMateriPrivateForm = ({ idMentorship, setShowForm, onRefresh }) => {
@@ -44,117 +45,51 @@ const TambahMateriPrivateForm = ({ idMentorship, setShowForm, onRefresh }) => {
   };
 
   return (
-    <div className="bg-gray-50 p-4 rounded-xl border border-gray-200 mb-6 animate-fadeIn">
-      <h3 className="text-sm font-bold mb-4 text-gray-700 uppercase tracking-wider">
-        Tambah Materi Baru
-      </h3>
-      <form
-        onSubmit={handleSubmit}
-        className="grid grid-cols-1 md:grid-cols-2 gap-4"
-      >
-        {/* Judul */}
-        <div className="md:col-span-2">
-          <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">
-            Judul Materi
-          </label>
-          <input
-            type="text"
-            name="judul"
-            value={formData.judul}
-            onChange={handleChange}
-            placeholder="Masukkan judul materi"
-            className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-red-500"
-            required
-          />
-        </div>
-
-        {/* URL File */}
-        <div className="md:col-span-2">
-          <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">
-            {formData.tipe_materi === "video" ? "Sumber Video" : "URL File (GDrive/YouTube)"}
-          </label>
+    <div className="notify-pop mb-5 rounded-2xl border border-line bg-surface/70 p-4 sm:p-5">
+      <div className="mb-4 flex items-center gap-2">
+        <span className="h-2 w-2 rounded-full bg-accent" />
+        <h3 className="text-[13px] font-bold uppercase tracking-[.08em] text-fg">Tambah materi baru</h3>
+      </div>
+      <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <Field label="Judul materi" required className="md:col-span-2">
+          <Input name="judul" value={formData.judul} onChange={handleChange} placeholder="Masukkan judul materi" required />
+        </Field>
+        <Field label={formData.tipe_materi === "video" ? "Sumber video" : "URL file (GDrive/YouTube)"} className="md:col-span-2">
           {formData.tipe_materi === "video" ? (
             <VideoSourceInput
               urlFile={formData.url_file}
               onChange={(url_file) => setFormData((prev) => ({ ...prev, url_file }))}
-              inputClassName="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-red-500"
+              inputClassName={controlClass}
             />
           ) : (
-            <input
-              type="text"
-              name="url_file"
-              value={formData.url_file}
-              onChange={handleChange}
-              placeholder="https://..."
-              className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-red-500"
-            />
+            <Input name="url_file" value={formData.url_file} onChange={handleChange} placeholder="https://..." />
           )}
-        </div>
-
-        {/* Tipe Materi */}
-        <div>
-          <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">
-            Tipe Materi
-          </label>
-          <select
-            name="tipe_materi"
-            value={formData.tipe_materi}
-            onChange={handleChange}
-            className="w-full border rounded-lg px-3 py-2 text-sm outline-none"
-          >
+        </Field>
+        <Field label="Tipe materi">
+          <Select name="tipe_materi" value={formData.tipe_materi} onChange={handleChange}>
             <option value="document">Document (PDF)</option>
             <option value="video">Video</option>
-          </select>
-        </div>
-
-        {/* Visibility */}
-        <div>
-          <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">
-            Status (Visibility)
-          </label>
-          <select
-            name="visibility"
-            value={formData.visibility}
-            onChange={handleChange}
-            className="w-full border rounded-lg px-3 py-2 text-sm outline-none"
-          >
+          </Select>
+        </Field>
+        <Field label="Status (visibility)">
+          <Select name="visibility" value={formData.visibility} onChange={handleChange}>
             <option value="hold">Hold</option>
             <option value="open">Open</option>
-          </select>
-        </div>
-
-        {/* Downloadable */}
-        <div>
-          <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">
-            Bisa Didownload?
-          </label>
-          <select
-            name="is_downloadable"
-            value={formData.is_downloadable}
-            onChange={handleChange}
-            className="w-full border rounded-lg px-3 py-2 text-sm outline-none"
-          >
+          </Select>
+        </Field>
+        <Field label="Bisa didownload?">
+          <Select name="is_downloadable" value={formData.is_downloadable} onChange={handleChange}>
             <option value={0}>Tidak Boleh</option>
             <option value={1}>Boleh</option>
-          </select>
-        </div>
-
-        {/* Tombol Aksi */}
-        <div className="md:col-span-2 flex justify-end gap-2 pt-2">
-          <button
-            type="button"
-            onClick={() => setShowForm(false)}
-            className="px-4 py-2 text-xs font-bold text-gray-500 hover:text-gray-700"
-          >
+          </Select>
+        </Field>
+        <div className="flex items-end justify-end gap-2 md:col-span-2">
+          <Button variant="ghost" onClick={() => setShowForm(false)}>
             Batal
-          </button>
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="bg-red-700 hover:bg-red-800 text-white px-6 py-2 rounded-lg text-xs font-bold transition shadow-md disabled:opacity-50"
-          >
-            {isSubmitting ? "Menyimpan..." : "Simpan Materi"}
-          </button>
+          </Button>
+          <Button type="submit" loading={isSubmitting}>
+            {isSubmitting ? "Menyimpan…" : "Simpan materi"}
+          </Button>
         </div>
       </form>
     </div>

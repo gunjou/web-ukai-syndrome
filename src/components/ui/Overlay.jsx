@@ -4,36 +4,51 @@ import { FiX, FiAlertTriangle } from "react-icons/fi";
 import { Button } from "./Button";
 
 const cn = (...c) => c.filter(Boolean).join(" ");
-const SIZES = { sm: "max-w-sm", md: "max-w-lg", lg: "max-w-2xl", xl: "max-w-4xl" };
+// Esc hanya menutup lapisan paling atas (modal bertumpuk).
+const isTopOverlay = (el) => {
+  const all = document.querySelectorAll("[data-overlay]");
+  return !el || all[all.length - 1] === el;
+};
+
+const SIZES = { sm: "max-w-sm", md: "max-w-lg", lg: "max-w-2xl", xl: "max-w-4xl", "2xl": "max-w-6xl" };
 
 // Modal standar: judul, isi bisa scroll, footer tombol di kanan (Batal = secondary, aksi = primary/danger).
 // Tutup lewat Esc, klik latar, atau tombol X (kecuali dismissible=false saat proses simpan).
-export function Modal({ open, onClose, title, description, children, footer, size = "md", dismissible = true }) {
+// nested = dibuka dari dalam modal/lapisan lain → z-70 (UI-STANDARD §7a).
+// icon + eyebrow → kepala sama dengan FormHeader (standar tunggal kepala modal).
+export function Modal({ open, onClose, title, description, eyebrow, icon, children, footer, size = "md", dismissible = true, nested = false }) {
+  const ref = useRef(null);
   useEffect(() => {
     if (!open || !dismissible) return;
-    const onKey = (e) => e.key === "Escape" && onClose?.();
+    const onKey = (e) => e.key === "Escape" && isTopOverlay(ref.current) && onClose?.();
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [open, dismissible, onClose]);
 
   if (!open) return null;
   return createPortal(
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+    <div ref={ref} data-overlay className={cn("fixed inset-0 flex items-center justify-center p-4", nested ? "z-[70]" : "z-[60]")}>
       <div className="absolute inset-0 bg-[#1f1a1a]/55" onClick={dismissible ? onClose : undefined} />
       <div role="dialog" aria-modal="true" aria-label={title} className={cn("relative flex max-h-[90vh] w-full flex-col rounded-2xl bg-white shadow-2xl", SIZES[size])}>
-        <div className="flex items-start gap-3 border-b border-line px-5 py-4">
-          <div className="flex-1">
-            <h2 className="text-base font-bold text-fg">{title}</h2>
+        <div className="flex items-center gap-4 border-b border-line px-6 py-5">
+          {icon && (
+            <span aria-hidden="true" className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-accent-50 text-lg text-accent-dark">
+              {icon}
+            </span>
+          )}
+          <div className="min-w-0 flex-1">
+            {eyebrow && <p className="text-[11px] font-bold uppercase tracking-[.14em] text-fg-subtle">{eyebrow}</p>}
+            <h2 className={cn("leading-tight text-fg", icon ? "text-xl font-extrabold" : "text-base font-bold")}>{title}</h2>
             {description && <p className="mt-0.5 text-[13px] text-fg-muted">{description}</p>}
           </div>
           {dismissible && (
-            <button onClick={onClose} aria-label="Tutup" className="-mr-1 grid h-8 w-8 place-items-center rounded-full text-fg-subtle hover:bg-surface hover:text-fg">
+            <button onClick={onClose} aria-label="Tutup" className="-mr-1 grid h-8 w-8 shrink-0 place-items-center self-start rounded-full text-fg-subtle hover:bg-surface hover:text-fg">
               <FiX />
             </button>
           )}
         </div>
-        <div className="overflow-y-auto px-5 py-4">{children}</div>
-        {footer && <div className="flex justify-end gap-2 border-t border-line px-5 py-3.5">{footer}</div>}
+        <div className="overflow-y-auto px-6 py-5">{children}</div>
+        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-line px-6 py-4">{footer}</div>}
       </div>
     </div>,
     document.body
@@ -68,16 +83,34 @@ export function ConfirmDialog({ open, onClose, onConfirm, title = "Yakin?", mess
 
 // Bingkai modal untuk form lama yang sudah punya judul sendiri (TambahPesertaForm, dll.).
 // Perilaku sama dengan modal lama: tutup lewat klik latar atau tombol X.
-export function ModalShell({ onClose, children, size = "md" }) {
-  return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-[#1f1a1a]/55 p-4" onClick={onClose}>
-      <div className={cn("relative my-6 max-h-[90vh] w-full overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl", SIZES[size])} onClick={(e) => e.stopPropagation()}>
-        <button onClick={onClose} aria-label="Tutup" className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full text-fg-subtle hover:bg-surface hover:text-fg">
-          <FiX />
-        </button>
+// nested = dibuka dari dalam modal lain (z-70). bare = isi mengatur padding, scroll & tombol tutup sendiri
+// (header lengket / daftar ber-scroll internal). Klik latar & Esc → onClose.
+export function ModalShell({ onClose, children, size = "md", nested = false, bare = false }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const onKey = (e) => e.key === "Escape" && isTopOverlay(ref.current) && onClose?.();
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return createPortal(
+    <div ref={ref} data-overlay className={cn("fixed inset-0 flex items-center justify-center overflow-y-auto bg-[#1f1a1a]/55 p-4", nested ? "z-[70]" : "z-[60]")} onClick={onClose}>
+      <div
+        className={cn(
+          "relative my-6 max-h-[90vh] w-full rounded-2xl bg-white shadow-2xl",
+          bare ? "flex flex-col overflow-y-auto" : "overflow-y-auto p-6",
+          SIZES[size]
+        )}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {!bare && (
+          <button onClick={onClose} aria-label="Tutup" className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full text-fg-subtle hover:bg-surface hover:text-fg">
+            <FiX />
+          </button>
+        )}
         {children}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
